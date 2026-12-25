@@ -80,12 +80,12 @@ func TestEval(t *testing.T) {
 		t.Fatalf("Betrag im Kontext der Position: %+v", r)
 	}
 	for expr, want := range map[string]string{
-		"inv:number +* )":       "Unerwartet: „)“",
-		"count(":                "Der Ausdruck ist unvollständig",
-		"inv:number = 'a":       "Die Zeichenkette ist nicht geschlossen",
-		"unbekannt:x":           "Der Präfix unbekannt ist in der Vorlage nicht deklariert",
-		"sum(inv:number, 1, 2)": "sum() nimmt keine 3 Argumente",
-		"foo(1)":                "Die Funktion foo() gibt es nicht",
+		"inv:number +* )":       `Unexpected: ")"`,
+		"count(":                "The expression is incomplete",
+		"inv:number = 'a":       "The string is not closed",
+		"unbekannt:x":           "The prefix unbekannt is not declared in the template",
+		"sum(inv:number, 1, 2)": "sum() does not take 3 arguments",
+		"foo(1)":                "There is no function foo()",
 	} {
 		if r := Eval(expr, inv, ns, data); r.Error != want {
 			t.Errorf("%s: %q, erwartet %q", expr, r.Error, want)

@@ -70,7 +70,7 @@
     "/v1/render/{id}/batch": {
       "post": {
         "summary": "Render a batch",
-        "description": "Permission render. ZIP with XML files in the body, ZIP with one PDF per record and ergebnis.json as response. Errors of individual records are in ergebnis.json.",
+        "description": "Permission render. ZIP with XML files in the body, ZIP with one PDF per record and results.json as response. Errors of individual records are in results.json.",
         "parameters": [
           {"$ref": "#/components/parameters/id"},
           {"$ref": "#/components/parameters/version"},
@@ -238,14 +238,14 @@
       "Problem": {
         "type": "object", "required": ["type", "title", "status"],
         "properties": {
-          "type": {"type": "string"}, "title": {"type": "string"}, "status": {"type": "integer"},
+          "type": {"type": "string"}, "code": {"type": "string", "description": "Message code, see docs/messages.md"}, "title": {"type": "string"}, "status": {"type": "integer"},
           "detail": {"type": "string"},
           "findings": {"type": "array", "items": {"$ref": "#/components/schemas/Finding"}}
         }
       },
       "Finding": {
         "type": "object", "required": ["message"],
-        "properties": {"id": {"type": "string"}, "line": {"type": "integer"}, "col": {"type": "integer"}, "message": {"type": "string"}}
+        "properties": {"code": {"type": "string", "description": "Message code, see docs/messages.md"}, "id": {"type": "string"}, "line": {"type": "integer"}, "col": {"type": "integer"}, "message": {"type": "string"}}
       },
       "TemplateInfo": {
         "type": "object", "required": ["id"],
@@ -259,17 +259,17 @@
         }
       },
       "VerifyResult": {
-        "type": "object", "required": ["konform", "berichte"],
+        "type": "object", "required": ["conformant", "reports"],
         "properties": {
-          "konform": {"type": "boolean"},
-          "berichte": {"type": "array", "items": {
-            "type": "object", "required": ["profil", "konform"],
+          "conformant": {"type": "boolean"},
+          "reports": {"type": "array", "items": {
+            "type": "object", "required": ["profile", "conformant"],
             "properties": {
-              "profil": {"type": "string"}, "konform": {"type": "boolean"}, "ausnahme": {"type": "string"},
-              "befunde": {"type": "array", "items": {
-                "type": "object", "required": ["spezifikation", "klausel", "test", "beschreibung", "fehlschlaege"],
-                "properties": {"spezifikation": {"type": "string"}, "klausel": {"type": "string"}, "test": {"type": "string"},
-                  "beschreibung": {"type": "string"}, "fehlschlaege": {"type": "integer"}}}}
+              "profile": {"type": "string"}, "conformant": {"type": "boolean"}, "exception": {"type": "string"},
+              "findings": {"type": "array", "items": {
+                "type": "object", "required": ["specification", "clause", "test", "description", "failedChecks"],
+                "properties": {"specification": {"type": "string"}, "clause": {"type": "string"}, "test": {"type": "string"},
+                  "description": {"type": "string"}, "failedChecks": {"type": "integer"}}}}
             }}}
         }
       }

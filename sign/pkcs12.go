@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"crypto"
 	"crypto/x509"
-	"fmt"
 
+	"github.com/tim-riep/pdx/msg"
 	"software.sslmate.com/src/go-pkcs12"
 )
 
@@ -15,11 +15,11 @@ import (
 func LoadPKCS12(data []byte, password string) (*KeySigner, error) {
 	key, cert, chain, err := pkcs12.DecodeChain(data, password)
 	if err != nil {
-		return nil, fmt.Errorf("PKCS#12-Datei nicht lesbar: %w", err)
+		return nil, msg.Errorf("PDX-SIGN-127", "PKCS#12 file not readable: %w", err)
 	}
 	s, ok := key.(crypto.Signer)
 	if !ok {
-		return nil, fmt.Errorf("Schlüssel in der PKCS#12-Datei kann nicht signieren (%T)", key)
+		return nil, msg.Errorf("PDX-SIGN-128", "the key in the PKCS#12 file cannot sign (%T)", key)
 	}
 	// The root does not belong in the signature, intermediate certificates do.
 	all := append([]*x509.Certificate{cert}, nonRoot(chain)...)

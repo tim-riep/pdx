@@ -8,12 +8,12 @@ package dataschema
 
 import (
 	"encoding/xml"
-	"fmt"
 	"sort"
 	"strings"
 
 	"github.com/tim-riep/go-xslt/xsd"
 	"github.com/tim-riep/pdx/internal/xmlsafe"
+	"github.com/tim-riep/pdx/msg"
 )
 
 // Unbounded is Max for maxOccurs="unbounded".
@@ -54,7 +54,7 @@ type Model interface {
 func FromXSD(main string, files map[string][]byte) (Model, error) {
 	src, ok := files[main]
 	if !ok {
-		return nil, fmt.Errorf("Datenschema %s fehlt", main)
+		return nil, msg.Errorf("PDX-TPL-423", "data schema %s is missing", main)
 	}
 	docs := []string{string(src)}
 	var names []string
@@ -69,7 +69,7 @@ func FromXSD(main string, files map[string][]byte) (Model, error) {
 	}
 	for _, n := range append([]string{main}, names...) {
 		if err := xmlsafe.Check(files[n]); err != nil {
-			return nil, fmt.Errorf("Datenschema %s: %w", n, err)
+			return nil, msg.Errorf("PDX-TPL-424", "data schema %s: %w", n, err)
 		}
 	}
 	s, diags := xsd.Compile(xsd.Request{Schemas: docs})
@@ -78,7 +78,7 @@ func FromXSD(main string, files map[string][]byte) (Model, error) {
 		for _, d := range diags {
 			msgs = append(msgs, d.Message)
 		}
-		return nil, fmt.Errorf("Datenschema %s: %s", main, strings.Join(msgs, ", "))
+		return nil, msg.Errorf("PDX-TPL-425", "data schema %s: %s", main, strings.Join(msgs, ", "))
 	}
 	return &xsdModel{s: s}, nil
 }

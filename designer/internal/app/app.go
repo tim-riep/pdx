@@ -5,7 +5,6 @@
 package app
 
 import (
-	"errors"
 	"os"
 	"path/filepath"
 	"sync"
@@ -15,6 +14,7 @@ import (
 	"github.com/tim-riep/pdx/designer/internal/model"
 	"github.com/tim-riep/pdx/designer/internal/pipeline"
 	"github.com/tim-riep/pdx/designer/notices"
+	"github.com/tim-riep/pdx/msg"
 )
 
 // Emitter sends events to the UI.
@@ -30,7 +30,7 @@ type Filter struct {
 
 // ErrNoDialogs reports that there are no native file dialogs, for example in
 // the server build. The UI then asks for the path itself.
-var ErrNoDialogs = errors.New("Dateidialoge sind hier nicht verfügbar")
+var ErrNoDialogs = msg.New("PDX-DES-101", "file dialogs are not available here")
 
 // Dialogs opens native file dialogs. The server build has none, then the
 // methods return an error.
@@ -125,7 +125,7 @@ func (*AppService) Info() Info {
 }
 
 // Version is the version of the designer.
-const Version = "0.3.5"
+const Version = "0.4.0"
 
 // Core holds the shared state of all services: the open project and the
 // connection to the UI. The services are views on it, so that every

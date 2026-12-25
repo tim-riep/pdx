@@ -41,11 +41,11 @@ const extractFO = `<?xml version="1.0" encoding="UTF-8"?>
 // Reasons assigned by the import itself. On a repeated import, lines with
 // these prefixes are rewritten, all others stay in place.
 const (
-	ReasonUnsupported = "nicht im Teilumfang von pdx: "
-	ReasonFOPDisabled = "in FOP 2.11 deaktiviert: "
-	ReasonResources   = "braucht Dateien aus dem Testverzeichnis: "
-	ReasonFOPFails    = "FOP 2.11 setzt den Fall nicht: "
-	ReasonNoText      = "keine vergleichbaren Zeilen, FOP prüft hier nur Flächen"
+	ReasonUnsupported = "outside the subset of pdx: "
+	ReasonFOPDisabled = "disabled in FOP 2.11: "
+	ReasonResources   = "needs files from the test directory: "
+	ReasonFOPFails    = "FOP 2.11 does not typeset the case: "
+	ReasonNoText      = "no comparable lines, FOP only checks areas here"
 )
 
 // importReason reports whether a reason comes from the import. Reasons from
@@ -74,22 +74,15 @@ var (
 // yet, with their initial values and equivalent spellings. A case that sets a
 // different value lies outside the supported subset.
 var unsupportedProps = map[string][]string{
-	"column-count":                 {"1"},
-	"span":                         {"none"},
 	"writing-mode":                 {"lr-tb", "lr"},
 	"reference-orientation":        {"0"},
-	"baseline-shift":               {"baseline", "0pt", "0"},
 	"alignment-baseline":           {"auto"},
 	"dominant-baseline":            {"auto"},
 	"alignment-adjust":             {"auto"},
-	"vertical-align":               {"baseline"},
-	"letter-spacing":               {"normal", "0pt"},
-	"word-spacing":                 {"normal", "0pt"},
+	"vertical-align":               {"baseline", "super", "sub"},
 	"white-space-collapse":         {"true"},
 	"white-space-treatment":        {"ignore-if-surrounding-linefeed"},
 	"white-space":                  {"normal"},
-	"text-decoration":              {"none"},
-	"text-transform":               {"none"},
 	"font-variant":                 {"normal"},
 	"relative-position":            {"static"},
 	"visibility":                   {"visible"},
@@ -116,18 +109,21 @@ const nsFOX = "http://xmlgraphics.apache.org/fop/extensions"
 // subset, or "".
 func unsupported(fo string) string {
 	if strings.Contains(fo, nsFOX) {
-		return "nutzt FOP-Erweiterungen (fox)"
+		return "uses FOP extensions (fox)"
 	}
-	if m := foreignContent.FindStringSubmatch(fo); m != nil && m[1] != "pdx:barcode" {
-		return "fo:instream-foreign-object mit " + m[1] + ", unterstützt ist nur pdx:barcode"
+	if m := foreignContent.FindStringSubmatch(fo); m != nil && m[1] != "pdx:barcode" && m[1] != "svg" && m[1] != "svg:svg" {
+		return "fo:instream-foreign-object with " + m[1] + ", only pdx:barcode and SVG are supported"
 	}
 	if remoteSrc.MatchString(fo) {
-		return "Bild über das Netz, pdx lädt keine Daten nach"
+		return "image over the network, pdx loads no remote data"
 	}
 	for _, m := range attrRe.FindAllStringSubmatch(fo, -1) {
 		name, sub, v := m[1], m[2], strings.TrimSpace(m[3])
 		if strings.HasSuffix(sub, ".conditionality") && v == "retain" {
-			return "Eigenschaft " + name + sub + "=\"retain\""
+			return "property " + name + sub + "=\"retain\""
+		}
+		if sub == ".within-line" && v != "auto" {
+			return "property " + name + sub + "=\"" + v + "\""
 		}
 		defs, ok := unsupportedProps[name]
 		if !ok || sub != "" {
@@ -140,7 +136,7 @@ func unsupported(fo string) string {
 			}
 		}
 		if !known {
-			return "Eigenschaft " + name + "=\"" + v + "\""
+			return "property " + name + "=\"" + v + "\""
 		}
 	}
 	return ""
@@ -170,7 +166,7 @@ func ImportFOP(layoutDir, root string, disabled map[string]string) (int, error) 
 	}
 	sheet, diags := engine.Compile(engine.Request{Stylesheet: extractFO})
 	if sheet == nil {
-		return 0, fmt.Errorf("Auszug-XSLT: %v", diags)
+		return 0, fmt.Errorf("extract XSLT: %v", diags)
 	}
 	n := 0
 	for _, f := range files {
@@ -186,7 +182,7 @@ func ImportFOP(layoutDir, root string, disabled map[string]string) (int, error) 
 		}
 		res := sheet.Transform(engine.TransformRequest{Source: string(src)})
 		if res.HasErrors() || !strings.Contains(res.Output, "<fo:root") && !strings.Contains(res.Output, ":root") {
-			disabled[id] = ReasonUnsupported + "Testfall ohne fo:root"
+			disabled[id] = ReasonUnsupported + "test case without fo:root"
 			continue
 		}
 		fo := res.Output
@@ -210,7 +206,7 @@ func ImportFOP(layoutDir, root string, disabled map[string]string) (int, error) 
 			b.Write(h)
 			b.WriteString("\n")
 		}
-		b.WriteString("<!-- Aus Apache FOP 2.11, test/layoutengine/standard-testcases/" + filepath.Base(f) + " -->\n")
+		b.WriteString("<!-- From Apache FOP 2.11, test/layoutengine/standard-testcases/" + filepath.Base(f) + " -->\n")
 		b.WriteString(strings.TrimSpace(strings.TrimPrefix(fo, `<?xml version="1.0" encoding="UTF-8"?>`)))
 		b.WriteString("\n")
 		if err := os.WriteFile(filepath.Join(dst, name+".fo"), b.Bytes(), 0o644); err != nil {

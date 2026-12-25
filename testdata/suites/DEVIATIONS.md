@@ -211,3 +211,22 @@ first page nor the last page in the page-sequence." A page master with rest
 therefore does not apply to the last page. If no alternative matches, pdx uses the
 most recently used page master. FOP also applies rest to the last page (case
 list-item-with-ipd-change).
+
+## Superscript and subscript
+
+XSL 1.1 7.14.3 raises `baseline-shift="super"` "to the superscript position"
+of the nominal font and leaves its size to the font or the formatter. pdx
+raises by a third and lowers by a fifth of the font size of the parent, as
+browsers do. FOP uses half the ascender and half the x-height.
+
+## Initial column-gap
+
+XSL 1.1 7.27.3 gives `column-gap` the initial value 12pt. FOP uses 0.25 inch,
+so its columns are narrower if the property is missing.
+
+## Last page without room
+
+With `page-position="last"` the rest of the content may fit on the normal page
+but not on the page master for the last page. Neither master then satisfies
+all conditions. pdx ends the page sequence on the normal page. FOP appends an
+empty page with the master for the last page.

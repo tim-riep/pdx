@@ -8,6 +8,7 @@ import (
 
 	"github.com/boxesandglue/textshape/ot"
 	"github.com/tim-riep/pdx/areatree"
+	"github.com/tim-riep/pdx/msg"
 )
 
 // ShapeOptions controls shaping.
@@ -24,27 +25,39 @@ type MissingGlyphError struct {
 	Runes []rune
 }
 
-func (e *MissingGlyphError) Error() string {
+func (e *MissingGlyphError) Error() string { return msg.Join(e.MessageCode(), e.MessageText()) }
+
+// MessageText implements msg.Coded.
+func (e *MissingGlyphError) MessageText() string {
 	parts := make([]string, len(e.Runes))
 	for i, r := range e.Runes {
 		parts[i] = fmt.Sprintf("U+%04X %q", r, r)
 	}
-	return fmt.Sprintf("Schrift %s enthält die Zeichen %s nicht", e.Font, strings.Join(parts, ", "))
+	return fmt.Sprintf("font %s lacks the characters %s", e.Font, strings.Join(parts, ", "))
 }
+
+// MessageCode implements msg.Coded.
+func (e *MissingGlyphError) MessageCode() string { return "PDX-FONT-190" }
 
 // Shape shapes text at a font size into positioned glyphs. The first
 // glyph of a cluster carries the text of the cluster, subsequent glyphs stay empty.
-// Text in phase 0 always runs left to right.
+// Text always runs left to right, characters of scripts from right to left are
+// an error.
 func (f *Face) Shape(text string, size areatree.Length, opts ShapeOptions) (glyphs []areatree.Glyph, err error) {
 	defer func() {
 		if r := recover(); r != nil {
-			glyphs, err = nil, fmt.Errorf("Shaping mit %s fehlgeschlagen: %v", f.PostScript, r)
+			glyphs, err = nil, msg.Errorf("PDX-FONT-114", "shaping with %s failed: %v", f.PostScript, r)
 		}
 	}()
 	if text == "" {
 		return nil, nil
 	}
 	runes := []rune(text)
+	for _, r := range runes {
+		if RightToLeft(r) {
+			return nil, msg.Errorf("PDX-FONT-117", "text from right to left is not supported, found U+%04X in %q", r, text)
+		}
+	}
 	var missing []rune
 	for _, r := range runes {
 		if isIgnorable(r) {
@@ -69,7 +82,7 @@ func (f *Face) Shape(text string, size areatree.Length, opts ShapeOptions) (glyp
 	}
 	sh, err := f.shaper()
 	if err != nil {
-		return nil, fmt.Errorf("Shaper für %s: %w", f.PostScript, err)
+		return nil, msg.Errorf("PDX-FONT-115", "shaper for %s: %w", f.PostScript, err)
 	}
 	sh.Shape(buf, feats)
 	f.shapers.Put(sh)
@@ -114,6 +127,21 @@ func (f *Face) Shape(text string, size areatree.Length, opts ShapeOptions) (glyp
 		out[i] = g
 	}
 	return out, nil
+}
+
+// RightToLeft reports whether a character makes text run from right to left:
+// the Unicode blocks whose characters have the bidirectional class R, AL or AN
+// (Hebrew, Arabic, Syriac and others) and the control characters for this
+// direction.
+func RightToLeft(r rune) bool {
+	switch {
+	case r < 0x0590:
+		return false
+	case r <= 0x08ff, r >= 0xfb1d && r <= 0xfdff, r >= 0xfe70 && r <= 0xfefe,
+		r >= 0x10800 && r <= 0x10fff, r >= 0x1e800 && r <= 0x1efff:
+		return true
+	}
+	return r == 0x200f || r == 0x202b || r == 0x202e || r == 0x2067
 }
 
 // Metrics returns ascent, descent (positive) and line spacing of the font at

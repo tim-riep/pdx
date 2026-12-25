@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Footnotes with separator, a long footnote that continues on the next page, footnotes in a table
+     and in a list, fo:wrapper with ID and marker, regions at the sides. -->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:pdx="https://github.com/tim-riep/pdx/ns/fo/1" xml:lang="en" font-family="Liberation Sans" font-size="10pt">
+  <fo:layout-master-set>
+    <fo:simple-page-master master-name="page" page-width="148mm" page-height="105mm" margin="8mm">
+      <fo:region-body margin="12mm 10mm" />
+      <fo:region-before extent="8mm" precedence="true"/>
+      <fo:region-after extent="8mm" display-align="after"/>
+      <fo:region-start extent="7mm" display-align="center" background-color="#eef"/>
+      <fo:region-end extent="7mm" background-color="#efe"/>
+    </fo:simple-page-master>
+  </fo:layout-master-set>
+  <fo:declarations><pdx:metadata title="Footnotes"/></fo:declarations>
+  <fo:page-sequence master-reference="page">
+    <fo:static-content flow-name="xsl-region-before">
+      <fo:block font-size="8pt"><fo:retrieve-marker retrieve-class-name="chapter"/></fo:block>
+    </fo:static-content>
+    <fo:static-content flow-name="xsl-region-after">
+      <fo:block font-size="8pt" text-align="end"><fo:page-number/> / <fo:page-number-citation ref-id="end"/></fo:block>
+    </fo:static-content>
+    <fo:static-content flow-name="xsl-region-start"><fo:block text-align="center">S</fo:block></fo:static-content>
+    <fo:static-content flow-name="xsl-region-end"><fo:block text-align="center">E</fo:block></fo:static-content>
+    <fo:static-content flow-name="xsl-footnote-separator">
+      <fo:block line-height="4pt" font-size="4pt"><fo:leader leader-length="30mm" leader-pattern="rule" rule-thickness="0.5pt"/></fo:block>
+    </fo:static-content>
+    <fo:flow flow-name="xsl-region-body">
+      <fo:wrapper color="#003366" id="first">
+        <fo:marker marker-class-name="chapter">Chapter one</fo:marker>
+        <fo:block role="H1" font-size="14pt" space-after="6pt">Footnotes</fo:block>
+        <fo:block space-after="6pt">The wrapper passes its color on to the blocks inside it, <fo:wrapper color="#993300" font-weight="bold">another
+          one</fo:wrapper> to a part of the line.</fo:block>
+      </fo:wrapper>
+      <fo:block space-after="6pt">A footnote belongs to the page of its
+        citation<fo:footnote><fo:inline font-size="7pt" baseline-shift="super">1</fo:inline><fo:footnote-body><fo:block font-size="8pt">1
+          The first footnote with a <fo:basic-link internal-destination="end">link to the end</fo:basic-link>.</fo:block></fo:footnote-body></fo:footnote>.
+        Several of them<fo:footnote><fo:inline font-size="7pt" baseline-shift="super">2</fo:inline><fo:footnote-body><fo:block font-size="8pt">2
+          The second footnote.</fo:block></fo:footnote-body></fo:footnote> stand below each other.</fo:block>
+      <fo:table table-layout="fixed" width="100%" border-collapse="collapse" space-after="6pt">
+        <fo:table-header>
+          <fo:table-row>
+            <fo:table-cell border="0.5pt solid black" padding="2pt" role="TH" pdx:scope="Column"><fo:block>Item</fo:block></fo:table-cell>
+            <fo:table-cell border="0.5pt solid black" padding="2pt" role="TH" pdx:scope="Column"><fo:block>Price</fo:block></fo:table-cell>
+          </fo:table-row>
+        </fo:table-header>
+        <fo:table-body>
+          <fo:table-row>
+            <fo:table-cell border="0.5pt solid black" padding="2pt"><fo:block>Paper</fo:block></fo:table-cell>
+            <fo:table-cell border="0.5pt solid black" padding="2pt"><fo:block>4,00<fo:footnote><fo:inline font-size="7pt" baseline-shift="super">3</fo:inline><fo:footnote-body><fo:block font-size="8pt">3
+              Per 500 sheets.</fo:block></fo:footnote-body></fo:footnote></fo:block></fo:table-cell>
+          </fo:table-row>
+          <fo:table-row>
+            <fo:table-cell border="0.5pt solid black" padding="2pt"><fo:block>Ink<fo:footnote><fo:inline font-size="7pt" baseline-shift="super">4</fo:inline><fo:footnote-body><fo:block font-size="8pt">4
+              Black only.</fo:block></fo:footnote-body></fo:footnote></fo:block></fo:table-cell>
+            <fo:table-cell border="0.5pt solid black" padding="2pt"><fo:block>9,00</fo:block></fo:table-cell>
+          </fo:table-row>
+        </fo:table-body>
+      </fo:table>
+      <fo:block orphans="1">Some lines before the citation shorten the page so that the footnote does not fit on it completely and has to be
+        split. Some lines before the citation shorten the page so that the footnote does not fit on it completely and has to be
+        split. Some lines before the citation shorten the page so that the footnote does not fit on it completely and has to be
+        split. A very long footnote<fo:footnote><fo:inline font-size="7pt" baseline-shift="super">5</fo:inline><fo:footnote-body><fo:block font-size="8pt" line-height="11pt">5
+        This footnote is longer than half a page and therefore may continue. Its beginning stays with the citation, the rest
+        follows at the bottom of the next page. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod
+        tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores
+        et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet. Lorem ipsum dolor sit
+        amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed
+        diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata
+        sanctus est Lorem ipsum dolor sit amet. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod
+        tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores
+        et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet. Lorem ipsum dolor sit
+        amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore.</fo:block></fo:footnote-body></fo:footnote>
+        fills more than one page.</fo:block>
+      <fo:wrapper id="end"/>
+    </fo:flow>
+  </fo:page-sequence>
+</fo:root>

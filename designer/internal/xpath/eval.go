@@ -74,7 +74,7 @@ func Eval(expr, ctx string, ns map[string]string, data []byte) Result {
 		return Result{NoContext: true}
 	}
 	if len(lines) < 3 {
-		return Result{Error: "keine Auswertung möglich"}
+		return Result{Error: "no evaluation possible"}
 	}
 	n, _ := strconv.Atoi(lines[0])
 	r := Result{Count: n, Kind: lines[1], Truth: lines[2], Values: []string{}}
@@ -106,21 +106,21 @@ func message(d engine.Diagnostic) string {
 	if d.Code != "" && !strings.Contains(m, d.Code) {
 		m = d.Code + ": " + m
 	}
-	return "XPath-Fehler " + m
+	return "XPath error " + m
 }
 
 var translations = []struct {
 	re *regexp.Regexp
 	de string
 }{
-	{regexp.MustCompile(`expected [a-z ]+(?: \d+)?, got ""$`), "Der Ausdruck ist unvollständig"},
-	{regexp.MustCompile(`unexpected trailing token "(.*)"$`), "Unerwartet: „$1“"},
-	{regexp.MustCompile(`expected [a-z ]+(?: \d+)?, got "(.*)"$`), "Unerwartet: „$1“"},
-	{regexp.MustCompile(`unterminated string literal`), "Die Zeichenkette ist nicht geschlossen"},
-	{regexp.MustCompile(`prefix "(.*)" has no namespace binding`), "Der Präfix $1 ist in der Vorlage nicht deklariert"},
-	{regexp.MustCompile(`(\S+)\(\) does not accept (\d+) arguments?`), "$1() nimmt keine $2 Argumente"},
-	{regexp.MustCompile(`unknown function (\S+\(\))`), "Die Funktion $1 gibt es nicht"},
-	{regexp.MustCompile(`arithmetic operand is a sequence of (\d+) items`), "Gerechnet wird mit einzelnen Werten, hier sind es $1"},
+	{regexp.MustCompile(`expected [a-z ]+(?: \d+)?, got ""$`), "The expression is incomplete"},
+	{regexp.MustCompile(`unexpected trailing token "(.*)"$`), "Unexpected: \"$1\""},
+	{regexp.MustCompile(`expected [a-z ]+(?: \d+)?, got "(.*)"$`), "Unexpected: \"$1\""},
+	{regexp.MustCompile(`unterminated string literal`), "The string is not closed"},
+	{regexp.MustCompile(`prefix "(.*)" has no namespace binding`), "The prefix $1 is not declared in the template"},
+	{regexp.MustCompile(`(\S+)\(\) does not accept (\d+) arguments?`), "$1() does not take $2 arguments"},
+	{regexp.MustCompile(`unknown function (\S+\(\))`), "There is no function $1"},
+	{regexp.MustCompile(`arithmetic operand is a sequence of (\d+) items`), "Arithmetic needs single values, here there are $1"},
 }
 
 func attr(s string) string {

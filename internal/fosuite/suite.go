@@ -96,7 +96,7 @@ func ReadList(path string) (map[string]string, error) {
 		}
 		id, why, ok := strings.Cut(l, ":")
 		if !ok || strings.TrimSpace(why) == "" {
-			return nil, fmt.Errorf("%s:%d: Fall ohne Begründung", path, n)
+			return nil, fmt.Errorf("%s:%d: case without a reason", path, n)
 		}
 		out[strings.TrimSpace(id)] = strings.TrimSpace(why)
 	}
@@ -122,8 +122,8 @@ func WriteList(path, header string, m map[string]string) error {
 }
 
 // Categories in the order of the report.
-var Categories = []string{"Seitenfolgen", "Tabellen", "Listen", "Keeps", "Marker", "Verweise",
-	"Zeilenumbruch", "Silbentrennung", "Leader und Links", "Sonstiges"}
+var Categories = []string{"Page sequences", "Tables", "Lists", "Keeps", "Marker", "References",
+	"Line breaking", "Hyphenation", "Leaders and links", "Other"}
 
 // Category assigns a case to a category based on its name.
 func Category(suite, name string) string {
@@ -146,25 +146,25 @@ func Category(suite, name string) string {
 	}
 	switch {
 	case has("hyphenat"):
-		return "Silbentrennung"
+		return "Hyphenation"
 	case has("marker"):
 		return "Marker"
 	case has("keep", "widow", "orphan", "break-before", "break-after", "page-breaking", "breakbefore", "breakafter"):
 		return "Keeps"
 	case pre("table", "tcfo", "tfo", "tbfo", "trfo", "thfo", "tffo", "tcolfo"):
-		return "Tabellen"
+		return "Tables"
 	case pre("list", "lbfo", "lifo", "libfo", "lilfo"):
-		return "Listen"
+		return "Lists"
 	case has("citation", "page-number", "pagenumber", "pnfo"):
-		return "Verweise"
+		return "References"
 	case has("leader", "basic-link", "bookmark", "link"):
-		return "Leader und Links"
+		return "Leaders and links"
 	case has("page-sequence", "page-master", "page-position", "region", "page-height", "page-width",
 		"page-production", "force-page-count", "flow", "static-content", "pagelevel", "page-seq"):
-		return "Seitenfolgen"
+		return "Page sequences"
 	case has("line-break", "linebreak", "text-align", "justif", "word", "white-space", "whitespace",
 		"linefeed", "line-height", "text-indent", "letter-spacing", "inline", "block_", "space"):
-		return "Zeilenumbruch"
+		return "Line breaking"
 	}
-	return "Sonstiges"
+	return "Other"
 }

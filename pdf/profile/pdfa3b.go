@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/tim-riep/pdx/icc"
+	"github.com/tim-riep/pdx/msg"
 	"github.com/tim-riep/pdx/pdf"
 	"github.com/tim-riep/pdx/pdf/xmp"
 )
@@ -78,13 +79,13 @@ var pdfaClauses = map[int]map[pdf.Feature]string{
 }
 
 var pdfaReasons = map[pdf.Feature]string{
-	pdf.Encryption:      "verbietet das Encrypt-Dictionary",
-	pdf.LZW:             "verbietet LZWDecode",
-	pdf.ExternalContent: "verbietet Streams in externen Dateien",
-	pdf.UnembeddedFont:  "verlangt eingebettete Schriften",
-	pdf.JavaScript:      "verbietet JavaScript",
-	pdf.XFA:             "verbietet XFA",
-	pdf.UnmappedGlyph:   "verlangt für jede Glyphe eine Unicode-Zuordnung",
+	pdf.Encryption:      "forbids the Encrypt dictionary",
+	pdf.LZW:             "forbids LZWDecode",
+	pdf.ExternalContent: "forbids streams in external files",
+	pdf.UnembeddedFont:  "requires embedded fonts",
+	pdf.JavaScript:      "forbids JavaScript",
+	pdf.XFA:             "forbids XFA",
+	pdf.UnmappedGlyph:   "requires a Unicode mapping for every glyph",
 }
 
 // allowPDFA are the rules of PDF/A-2, PDF/A-3 and PDF/A-4. The levels U
@@ -113,11 +114,11 @@ var pdfaPart = regexp.MustCompile(`pdfaid:part(?:>|="|='|\s*=\s*["'])\s*([0-9])`
 func checkPDFAAttachment(profile, name string, data []byte, clause string, parts ...string) error {
 	allowed := "PDF/A-" + strings.Join(parts, ", PDF/A-")
 	if !bytes.HasPrefix(data, []byte("%PDF-")) {
-		return fmt.Errorf("Profil %s: Anhang %q ist kein PDF, %s erlaubt nur Anhänge in %s", profile, name, clause, allowed)
+		return msg.Errorf("PDX-CONF-107", "profile %s: attachment %q is not a PDF, %s only allows attachments in %s", profile, name, clause, allowed)
 	}
 	m := pdfaPart.FindSubmatch(data)
 	if m == nil || !slices.Contains(parts, string(m[1])) {
-		return fmt.Errorf("Profil %s: Anhang %q ist kein Dokument in %s (%s)", profile, name, allowed, clause)
+		return msg.Errorf("PDX-CONF-108", "profile %s: attachment %q is not a document in %s (%s)", profile, name, allowed, clause)
 	}
 	return nil
 }

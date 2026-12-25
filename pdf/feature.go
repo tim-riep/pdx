@@ -1,6 +1,10 @@
 package pdf
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/tim-riep/pdx/msg"
+)
 
 // Feature is a PDF feature whose use a conformance profile must
 // allow. The writer asks through Document.Use before every use.
@@ -32,15 +36,15 @@ const (
 )
 
 var featureNames = map[Feature]string{
-	Transparency:    "Transparenz",
-	Encryption:      "Verschlüsselung",
-	LZW:             "LZW-Kompression",
-	ExternalContent: "externe Inhalte",
+	Transparency:    "transparency",
+	Encryption:      "encryption",
+	LZW:             "LZW compression",
+	ExternalContent: "external content",
 	JavaScript:      "JavaScript",
 	XFA:             "XFA",
-	Attachment:      "Dateianhänge",
-	UnembeddedFont:  "nicht eingebettete Schriften",
-	UnmappedGlyph:   "Glyphen ohne Unicode-Zuordnung",
+	Attachment:      "file attachments",
+	UnembeddedFont:  "fonts that are not embedded",
+	UnmappedGlyph:   "glyphs without Unicode mapping",
 	NeedAppearances: "NeedAppearances",
 }
 
@@ -68,22 +72,28 @@ type FeatureError struct {
 	Reason  string
 }
 
-func (e *FeatureError) Error() string {
-	msg := fmt.Sprintf("Profil %s verbietet %s", e.Profile, e.Feature)
+func (e *FeatureError) Error() string { return msg.Join(e.MessageCode(), e.MessageText()) }
+
+// MessageCode implements msg.Coded.
+func (e *FeatureError) MessageCode() string { return "PDX-CONF-151" }
+
+// MessageText implements msg.Coded.
+func (e *FeatureError) MessageText() string {
+	text := fmt.Sprintf("profile %s forbids %s", e.Profile, e.Feature)
 	if e.Reason != "" {
-		msg += ": " + e.Reason
+		text += ": " + e.Reason
 	}
-	return msg
+	return text
 }
 
 // alwaysForbidden are features that pdx never writes, regardless of profile.
 var alwaysForbidden = map[Feature]string{
-	JavaScript: "pdx schreibt grundsätzlich kein JavaScript",
-	XFA:        "pdx schreibt grundsätzlich kein XFA",
-	Encryption: "pdx verschlüsselt nicht",
+	JavaScript: "pdx never writes JavaScript",
+	XFA:        "pdx never writes XFA",
+	Encryption: "pdx does not encrypt",
 	// Every field brings its own appearance. PDF/A forbids
 	// NeedAppearances (ISO 19005-2 6.4.1, ISO 19005-4 6.4.1).
-	NeedAppearances: "pdx schreibt jedes Erscheinungsbild selbst und setzt NeedAppearances nie",
+	NeedAppearances: "pdx writes every appearance itself and never sets NeedAppearances",
 }
 
 // ActionPolicy checks actions (ISO 32000-1 12.6). Profiles that do not

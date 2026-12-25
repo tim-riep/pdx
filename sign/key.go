@@ -5,7 +5,8 @@ import (
 	"crypto"
 	"crypto/rand"
 	"crypto/x509"
-	"errors"
+
+	"github.com/tim-riep/pdx/msg"
 )
 
 // KeySigner signs with a key in memory, for example from a
@@ -19,10 +20,10 @@ type KeySigner struct {
 // signing certificate, whose public key must match key.
 func NewKeySigner(key crypto.Signer, chain ...*x509.Certificate) (*KeySigner, error) {
 	if len(chain) == 0 {
-		return nil, errors.New("Signaturzertifikat fehlt")
+		return nil, msg.New("PDX-SIGN-107", "the signing certificate is missing")
 	}
 	if !samePublic(key.Public(), chain[0].PublicKey) {
-		return nil, errors.New("der Schlüssel passt nicht zum Signaturzertifikat")
+		return nil, msg.New("PDX-SIGN-108", "the key does not match the signing certificate")
 	}
 	return &KeySigner{key: key, chain: chain}, nil
 }

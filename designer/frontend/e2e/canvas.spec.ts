@@ -3,7 +3,7 @@ import { openMuster } from "./helpers";
 
 test("Canvas zeigt die Seiten aus der Engine", async ({ page }) => {
   await openMuster(page, true);
-  await expect(page.getByTestId("render-info")).toContainText("3 Seiten");
+  await expect(page.getByTestId("render-info")).toContainText("3 pages");
   // The first page is drawn: the canvas has pixels other than white.
   const inked = await page.locator('[data-page="1"] canvas').evaluate((c: HTMLCanvasElement) => {
     const d = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data;
@@ -14,9 +14,9 @@ test("Canvas zeigt die Seiten aus der Engine", async ({ page }) => {
   expect(inked).toBeGreaterThan(1000);
 
   // The draft shows placeholders with three line items, so one page.
-  await page.getByRole("tab", { name: "Entwurf" }).click();
+  await page.getByRole("tab", { name: "Design" }).click();
   await expect(page.locator("[data-page]")).toHaveCount(1);
   const before = await page.getByTestId("zoom").textContent();
-  await page.getByRole("button", { name: "Vergrößern" }).click();
+  await page.getByRole("button", { name: "Zoom in" }).click();
   await expect(page.getByTestId("zoom")).not.toHaveText(before!);
 });

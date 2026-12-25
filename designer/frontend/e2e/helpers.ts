@@ -7,7 +7,7 @@ export const muster = resolve(here, "../../../testdata/templates/musterrechnung"
 
 // openPath opens a package via the path prompt of the browser.
 export async function openPath(page: Page, path: string) {
-  await page.getByRole("button", { name: "Öffnen", exact: true }).first().click();
+  await page.getByRole("button", { name: "Open", exact: true }).first().click();
   const box = page.getByRole("dialog").getByRole("textbox");
   await box.fill(path);
   await box.press("Enter");
@@ -20,7 +20,7 @@ export async function openMuster(page: Page, preview = false) {
   await openPath(page, muster);
   await expect(page.getByTestId("doc-title")).toHaveText("musterrechnung");
   if (preview) {
-    await page.getByRole("tab", { name: "Vorschau" }).click();
+    await page.getByRole("tab", { name: "Preview" }).click();
     await expect(page.locator("[data-page]")).toHaveCount(3);
   }
   await expect(page.getByTestId("render-info")).toBeVisible();
@@ -51,7 +51,7 @@ export async function dragData(page: Page, source: Locator, target: Locator, pos
 // selectInTree expands the hierarchy down to an element and selects it.
 // ids are the ancestors from top to bottom, the last one is selected.
 export async function selectInTree(page: Page, ids: string[]) {
-  await page.getByRole("tab", { name: "Hierarchie" }).click();
+  await page.getByRole("tab", { name: "Hierarchy" }).click();
   const tree = page.getByTestId("hierarchy");
   const row = (id: string) => tree.getByRole("treeitem").filter({ has: page.locator(".id", { hasText: new RegExp(`^${id}$`) }) });
   // Wait for the row first, then expand by aria-expanded. A
@@ -60,7 +60,7 @@ export async function selectInTree(page: Page, ids: string[]) {
   for (const id of ids.slice(0, -1)) {
     const r = row(id);
     await expect(r).toBeVisible();
-    if ((await r.getAttribute("aria-expanded")) === "false") await r.getByRole("button", { name: "Aufklappen" }).click();
+    if ((await r.getAttribute("aria-expanded")) === "false") await r.getByRole("button", { name: "Expand" }).click();
     await expect(r).toHaveAttribute("aria-expanded", "true");
   }
   await row(ids[ids.length - 1]).locator("button.name").click();

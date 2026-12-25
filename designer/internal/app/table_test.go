@@ -71,7 +71,7 @@ func TestTableOps(t *testing.T) {
 	if _, err := ts.Table(TableOp{Op: "addSection", Ref: tbl.ID(), Kind: "footer"}); err != nil {
 		t.Fatal(err)
 	}
-	check("Fuß")
+	check("footer")
 	foot := tbl.First("footer").First("row")
 	res, err = ts.Table(TableOp{Op: "sum", Ref: foot.Elements("cell")[4].ID(), Kind: "subtotal"})
 	if err != nil {

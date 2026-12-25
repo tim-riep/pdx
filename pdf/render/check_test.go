@@ -54,13 +54,13 @@ func TestCheckAllErrors(t *testing.T) {
 		got = append(got, e.Error())
 	}
 	want := []string{
-		"Dokumenttitel fehlt (template/@title oder fo:declarations), ISO 14289-1 7.1 verlangt dc:title",
-		"Dokumentsprache fehlt (template/@lang oder xml:lang am fo:root), ISO 14289-1 7.2, ISO 19005-3 6.7",
-		"[titel] erste Überschrift ist H2 statt H1, ISO 14289-1 7.4.2",
-		"[logo] Abbildung ohne Alternativtext (alt oder altBind), ISO 14289-1 7.3, ISO 19005-3 6.7",
-		"[unter] Überschrift H4 folgt auf H2, Ebene H3 fehlt, ISO 14289-1 7.4.2",
-		"[tabelle] Tabelle ohne Kopfzellen (Kopfbereich oder scope an Zellen), ISO 14289-1 7.5",
-		"[kopf] Verweis in Kopf, Fuß oder Artefakt, ISO 14289-1 7.18.1 verlangt, dass jede Annotation im Strukturbaum steht",
+		"PDX-CONF-201: the document title is missing (template/@title or fo:declarations), ISO 14289-1 7.1 requires dc:title",
+		"PDX-CONF-202: the document language is missing (template/@lang or xml:lang on fo:root), ISO 14289-1 7.2, ISO 19005-3 6.7",
+		"[titel] PDX-CONF-204: the first heading is H2 instead of H1, ISO 14289-1 7.4.2",
+		"[logo] PDX-CONF-203: figure without alternative text (alt or altBind), ISO 14289-1 7.3, ISO 19005-3 6.7",
+		"[unter] PDX-CONF-205: heading H4 follows H2, level H3 is missing, ISO 14289-1 7.4.2",
+		"[tabelle] PDX-CONF-206: table without header cells (header section or scope on cells), ISO 14289-1 7.5",
+		"[kopf] PDX-CONF-210: link in header, footer or artifact, ISO 14289-1 7.18.1 requires every annotation in the structure tree",
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("Befunde:\n%q\nerwartet:\n%q", got, want)

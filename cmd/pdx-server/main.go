@@ -1,7 +1,7 @@
 // Command pdx-server is the rendering service of pdx over HTTP.
 //
 //	pdx-server -config pdx-server.json
-//	pdx-server hash-key < schluessel.txt
+//	pdx-server hash-key < key.txt
 //	pdx-server licenses
 //
 // The configuration is JSON (see server.Config), API keys appear in it
@@ -25,6 +25,7 @@ import (
 	"time"
 
 	"github.com/tim-riep/pdx"
+	"github.com/tim-riep/pdx/msg"
 	"github.com/tim-riep/pdx/server"
 	"github.com/tim-riep/pdx/sign"
 	"github.com/tim-riep/pdx/verapdf"
@@ -59,7 +60,7 @@ func configure(s *server.Server, cfg *server.Config) error {
 		}
 		pw, ok := os.LookupEnv("PDX_SIGN_PASSWORD")
 		if !ok {
-			return errors.New("PDX_SIGN_PASSWORD fehlt für den Signer")
+			return msg.New("PDX-SRV-301", "PDX_SIGN_PASSWORD is missing for the signer")
 		}
 		os.Unsetenv("PDX_SIGN_PASSWORD")
 		if s.Signer, err = sign.LoadPKCS12(data, pw); err != nil {
@@ -74,7 +75,7 @@ func configure(s *server.Server, cfg *server.Config) error {
 		}
 		s.Signer = rs
 	default:
-		return fmt.Errorf("Signer %q: erlaubt sind pkcs12:DATEI und remote:URL", cfg.Signer)
+		return msg.Errorf("PDX-SRV-302", "signer %q: allowed are pkcs12:FILE and remote:URL", cfg.Signer)
 	}
 	if cfg.TSA != "" {
 		s.TSA = &sign.TSA{URL: cfg.TSA}
@@ -95,7 +96,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		line, err := bufio.NewReader(stdin).ReadString('\n')
 		key := strings.TrimRight(line, "\r\n")
 		if (err != nil && err != io.EOF) || len(key) < 16 {
-			fmt.Fprintln(stderr, "pdx-server hash-key: Schlüssel mit mindestens 16 Zeichen auf der Standardeingabe erwartet")
+			fmt.Fprintf(stderr, "pdx-server hash-key: %v\n", msg.New("PDX-SRV-303", "expected a key of at least 16 characters on standard input"))
 			return 2
 		}
 		fmt.Fprintln(stdout, server.HashKey(key))
@@ -103,12 +104,12 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	}
 	fs := flag.NewFlagSet("pdx-server", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	cfgPath := fs.String("config", os.Getenv("PDX_SERVER_CONFIG"), "Konfigurationsdatei (JSON), Vorgabe aus PDX_SERVER_CONFIG")
+	cfgPath := fs.String("config", os.Getenv("PDX_SERVER_CONFIG"), "configuration file (JSON), default from PDX_SERVER_CONFIG")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
 	if *cfgPath == "" {
-		fmt.Fprintln(stderr, "pdx-server: -config oder PDX_SERVER_CONFIG fehlt")
+		fmt.Fprintf(stderr, "pdx-server: %v\n", msg.New("PDX-SRV-304", "-config or PDX_SERVER_CONFIG is missing"))
 		return 2
 	}
 	cfg, err := server.LoadConfig(*cfgPath)
@@ -117,7 +118,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return 2
 	}
 	if cfg.TemplateDir == "" {
-		fmt.Fprintln(stderr, "pdx-server: templateDir fehlt in der Konfiguration")
+		fmt.Fprintf(stderr, "pdx-server: %v\n", msg.New("PDX-SRV-305", "templateDir is missing in the configuration"))
 		return 2
 	}
 	log := slog.New(slog.NewJSONHandler(stdout, nil))
@@ -144,10 +145,10 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	defer stop()
 	errc := make(chan error, 1)
 	go func() { errc <- hs.ListenAndServe() }()
-	log.Info("gestartet", "adresse", cfg.Addr, "version", pdx.Version, "schluessel", len(cfg.Keys))
+	log.Info("started", "adresse", cfg.Addr, "version", pdx.Version, "keys", len(cfg.Keys))
 	select {
 	case err := <-errc:
-		log.Error("beendet", "fehler", err.Error())
+		log.Error("stopped", "error", err.Error())
 		return 1
 	case <-ctx.Done():
 	}
@@ -155,9 +156,9 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	sctx, cancel := context.WithTimeout(context.Background(), cfg.Timeout.Duration+5*time.Second)
 	defer cancel()
 	if err := hs.Shutdown(sctx); err != nil && !errors.Is(err, http.ErrServerClosed) {
-		log.Error("Herunterfahren", "fehler", err.Error())
+		log.Error("shutdown", "error", err.Error())
 		return 1
 	}
-	log.Info("beendet")
+	log.Info("stopped")
 	return 0
 }

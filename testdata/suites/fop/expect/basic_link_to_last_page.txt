@@ -1,0 +1,10 @@
+# Expectation from Apache FOP 2.11 (fop -r), generated with PDX_FOP=1 PDX_SUITE_UPDATE=1
+pages 4
+1 56.692 67.000 par
+2 56.692 67.000 par2
+3 56.692 67.000 par3
+4 56.692 67.000 before-title
+4 311.637 67.000 title2
+4 56.692 81.400 title
+4 311.637 81.400 siehe Seite 3
+4 56.692 95.800 siehe Seite 2

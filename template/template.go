@@ -20,6 +20,7 @@ import (
 	"strings"
 
 	"github.com/tim-riep/go-xslt/engine"
+	"github.com/tim-riep/pdx/msg"
 )
 
 // NS is the namespace of template format 1.
@@ -206,7 +207,16 @@ func (t *Template) Reindex() { t.index() }
 type Error struct {
 	ID        string
 	Line, Col int
+	Code      string
 	Msg       string
+}
+
+// MessageCode implements msg.Coded.
+func (e *Error) MessageCode() string { return e.Code }
+
+// MessageText implements msg.Coded.
+func (e *Error) MessageText() string {
+	return (&Error{ID: e.ID, Line: e.Line, Col: e.Col, Msg: e.Msg}).Error()
 }
 
 func (e *Error) Error() string {
@@ -217,7 +227,7 @@ func (e *Error) Error() string {
 	if e.Line > 0 {
 		fmt.Fprintf(&b, "%d:%d: ", e.Line, e.Col)
 	}
-	b.WriteString(e.Msg)
+	b.WriteString(msg.Join(e.Code, e.Msg))
 	return b.String()
 }
 
@@ -267,35 +277,38 @@ func parseTree(data []byte) (*Template, error) {
 			break
 		}
 		if err != nil {
-			return nil, &Error{Line: line, Col: col, Msg: "XML nicht wohlgeformt: " + err.Error()}
+			return nil, &Error{Line: line, Col: col, Code: "PDX-TPL-101", Msg: "XML not well-formed: " + err.Error()}
 		}
 		count++
 		if count > 2_000_000 {
-			return nil, &Error{Line: line, Col: col, Msg: "Vorlage hat zu viele Knoten"}
+			return nil, &Error{Line: line, Col: col, Code: "PDX-TPL-102", Msg: "the template has too many nodes"}
 		}
 		switch t := tok.(type) {
 		case xml.StartElement:
 			if t.Name.Space == LegacyNS {
 				legacy = true
 			} else if t.Name.Space != NS {
-				return nil, &Error{Line: line, Col: col, Msg: fmt.Sprintf("Element %s gehört nicht zum Namespace %s", t.Name.Local, NS)}
+				return nil, &Error{Line: line, Col: col, Code: "PDX-TPL-103", Msg: fmt.Sprintf("element %s does not belong to the namespace %s", t.Name.Local, NS)}
 			}
 			if len(stack) >= 128 {
-				return nil, &Error{Line: line, Col: col, Msg: "Vorlage ist zu tief verschachtelt"}
+				return nil, &Error{Line: line, Col: col, Code: "PDX-TPL-104", Msg: "the template is nested too deeply"}
 			}
 			n := &Node{Kind: Element, Name: t.Name.Local, Line: line, Col: col}
+			if n.Name == "einvoice" {
+				return nil, &Error{Line: line, Col: col, Code: "PDX-TPL-105", Msg: "the element einvoice was removed in pdx 0.4.0, embed the data with attachments/attachment instead"}
+			}
 			for _, a := range t.Attr {
 				if a.Name.Space == "xmlns" || a.Name.Space == "" && a.Name.Local == "xmlns" {
 					continue
 				}
 				if a.Name.Space != "" {
-					return nil, &Error{Line: line, Col: col, Msg: fmt.Sprintf("Attribut %s:%s ist nicht erlaubt", a.Name.Space, a.Name.Local)}
+					return nil, &Error{Line: line, Col: col, Code: "PDX-TPL-106", Msg: fmt.Sprintf("attribute %s:%s is not allowed", a.Name.Space, a.Name.Local)}
 				}
 				n.Attrs = append(n.Attrs, Attr{a.Name.Local, a.Value})
 			}
 			if len(stack) == 0 {
 				if root != nil {
-					return nil, &Error{Line: line, Col: col, Msg: "mehr als ein Wurzelelement"}
+					return nil, &Error{Line: line, Col: col, Code: "PDX-TPL-107", Msg: "more than one root element"}
 				}
 				root = n
 			} else {
@@ -314,7 +327,7 @@ func parseTree(data []byte) (*Template, error) {
 			s := string(t)
 			if !mixed[p.Name] {
 				if strings.TrimSpace(s) != "" {
-					return nil, &Error{ID: p.NearestID(), Line: line, Col: col, Msg: fmt.Sprintf("%s darf keinen Text enthalten", p.Name)}
+					return nil, &Error{ID: p.NearestID(), Line: line, Col: col, Code: "PDX-TPL-108", Msg: fmt.Sprintf("%s must not contain text", p.Name)}
 				}
 				continue
 			}
@@ -326,10 +339,10 @@ func parseTree(data []byte) (*Template, error) {
 		}
 	}
 	if root == nil {
-		return nil, &Error{Line: 1, Col: 1, Msg: "Vorlage ist leer"}
+		return nil, &Error{Line: 1, Col: 1, Code: "PDX-TPL-109", Msg: "the template is empty"}
 	}
 	if root.Name != "template" {
-		return nil, &Error{Line: root.Line, Col: root.Col, Msg: "Wurzelelement muss template sein"}
+		return nil, &Error{Line: root.Line, Col: root.Col, Code: "PDX-TPL-110", Msg: "the root element must be template"}
 	}
 	// Format 0 (up to pdx 0.1.0) has the same content, only the namespace
 	// and version change.
@@ -398,7 +411,7 @@ func (t *Template) Validate() error {
 		if d.Severity != engine.SeverityError {
 			continue
 		}
-		e := &Error{Msg: "Schema: " + d.Message}
+		e := &Error{Code: "PDX-TPL-111", Msg: "Schema: " + d.Message}
 		if n := ct.nodeAt(d.Line, d.Col); n != nil {
 			e.ID = n.NearestID()
 			if orig := t.ids[e.ID]; orig != nil {
@@ -408,7 +421,7 @@ func (t *Template) Validate() error {
 		errs = append(errs, e)
 	}
 	if len(errs) == 0 {
-		errs = append(errs, &Error{Msg: "Vorlage entspricht nicht dem Schema"})
+		errs = append(errs, &Error{Code: "PDX-TPL-112", Msg: "the template does not match the schema"})
 	}
 	return errs
 }

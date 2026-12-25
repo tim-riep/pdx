@@ -60,40 +60,40 @@ func (r *Report) OK() bool {
 // String summarizes the report.
 func (r *Report) String() string {
 	var b strings.Builder
-	state := "innerhalb der Toleranz"
+	state := "within the tolerance"
 	if !r.OK() {
-		state = "ABWEICHEND"
+		state = "DEVIATING"
 	}
-	fmt.Fprintf(&b, "%s: %s (Seiten pdx %d, FOP %d, Zeilen %d verglichen, %d abweichend, Blöcke %d verglichen, %d abweichend)\n",
+	fmt.Fprintf(&b, "%s: %s (pages pdx %d, FOP %d, %d lines compared, %d deviating, %d blocks compared, %d deviating)\n",
 		r.Name, state, r.PagesPDX, r.PagesFOP, r.LinesCompared, len(r.Lines), r.BlocksCompared, len(r.Blocks))
 	for i, l := range r.Lines {
 		if i == 10 {
-			fmt.Fprintf(&b, "  und %d weitere Zeilen\n", len(r.Lines)-10)
+			fmt.Fprintf(&b, "  and %d more lines\n", len(r.Lines)-10)
 			break
 		}
 		switch {
 		case l.PDX == "":
-			fmt.Fprintf(&b, "  Seite %d: Zeile nur in FOP: %q\n", l.Page, l.FOP)
+			fmt.Fprintf(&b, "  page %d: line only in FOP: %q\n", l.Page, l.FOP)
 		case l.FOP == "":
-			fmt.Fprintf(&b, "  Seite %d: Zeile nur in pdx: %q\n", l.Page, l.PDX)
+			fmt.Fprintf(&b, "  page %d: line only in pdx: %q\n", l.Page, l.PDX)
 		default:
-			fmt.Fprintf(&b, "  Seite %d: %q verschoben um %.2f pt waagerecht, %.2f pt senkrecht\n", l.Page, l.PDX, l.DX, l.DY)
+			fmt.Fprintf(&b, "  page %d: %q shifted by %.2f pt horizontally, %.2f pt vertically\n", l.Page, l.PDX, l.DX, l.DY)
 		}
 	}
 	for i, bl := range r.Blocks {
 		if i == 10 {
-			fmt.Fprintf(&b, "  und %d weitere Blöcke\n", len(r.Blocks)-10)
+			fmt.Fprintf(&b, "  and %d more blocks\n", len(r.Blocks)-10)
 			break
 		}
-		fmt.Fprintf(&b, "  Seite %d: Block %q oben %.2f pt, unten %.2f pt, Zeilen pdx %d FOP %d\n",
+		fmt.Fprintf(&b, "  page %d: block %q top %.2f pt, bottom %.2f pt, lines pdx %d FOP %d\n",
 			bl.Page, short(bl.FirstLine), bl.DTop, bl.DBottom, bl.LinesPDX, bl.LinesFOP)
 	}
 	for _, p := range r.Pixels {
 		mark := ""
 		if p.Ratio > r.Tol.MaxPixelRatio {
-			mark = " (über der Grenze)"
+			mark = " (above the limit)"
 		}
-		fmt.Fprintf(&b, "  Seite %d: %.3f %% abweichende Pixel%s\n", p.Page, p.Ratio*100, mark)
+		fmt.Fprintf(&b, "  page %d: %.3f %% deviating pixels%s\n", p.Page, p.Ratio*100, mark)
 	}
 	return b.String()
 }
@@ -120,7 +120,7 @@ func Compare(ctx context.Context, name string, pdxPDF []byte, pdxTree *areatree.
 	r.PagesPDX, r.PagesFOP = pn, fn
 	fb, fal, _, err := ParseAreaTreeLines(fop.AreaTree)
 	if err != nil {
-		return nil, fmt.Errorf("FOP-Area-Tree: %w", err)
+		return nil, fmt.Errorf("FOP area tree: %w", err)
 	}
 	// Text and vertical position (baseline) come from the area trees.
 	// Poppler derives line top edges from the /Ascent of the FontDescriptor,
@@ -160,9 +160,13 @@ var leaderDots = regexp.MustCompile(`\.{4,}`)
 // Norm normalizes a line text for the comparison.
 func Norm(s string) string { return norm(s) }
 
+// sameText equates characters that look the same. FOP hyphenates with
+// U+002D, pdx with U+2010 (XSL 1.1 7.10.3).
+var sameText = strings.NewReplacer("\u00a0", " ", "\u2010", "-")
+
 func norm(s string) string {
 	s = leaderDots.ReplaceAllString(s, "....")
-	return strings.Join(strings.Fields(strings.ReplaceAll(s, "\u00a0", " ")), " ")
+	return strings.Join(strings.Fields(sameText.Replace(s)), " ")
 }
 
 // withX adds X from Poppler to lines from the area tree, matched by
@@ -231,12 +235,16 @@ func PDXLines(d *areatree.Document) []ATLine {
 			areatree.Walk(c.Children, func(a areatree.Area) bool {
 				if g, ok := a.(*areatree.GlyphRun); ok && base < 0 {
 					// The start is the first visible glyph, as with Poppler.
-					ox := g.Origin.X
+					ox, blank := g.Origin.X, true
 					for _, gl := range g.Glyphs {
 						if strings.TrimSpace(gl.Text) != "" || gl.Text == "" {
+							blank = false
 							break
 						}
 						ox += gl.Advance
+					}
+					if blank {
+						return true
 					}
 					base, x = g.Origin.Y.Pt(), ox.Pt()
 				}

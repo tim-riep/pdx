@@ -1,9 +1,8 @@
 package render
 
 import (
-	"fmt"
-
 	"github.com/tim-riep/pdx/areatree"
+	"github.com/tim-riep/pdx/msg"
 	"github.com/tim-riep/pdx/pdf"
 )
 
@@ -11,7 +10,7 @@ import (
 func (r *renderer) dest(id string) (pdf.Array, error) {
 	d, ok := r.doc.Dests[id]
 	if !ok || d.Page < 0 || d.Page >= len(r.pageRefs) {
-		return nil, fmt.Errorf("Sprungziel %q fehlt", id)
+		return nil, msg.Errorf("PDX-PDF-218", "link target %q is missing", id)
 	}
 	h := r.doc.Pages[d.Page].Height.Pt()
 	return pdf.Array{r.pageRefs[d.Page], pdf.Name("XYZ"), pdf.Real(d.At.X.Pt()), pdf.Real(h - d.At.Y.Pt()), pdf.Null{}}, nil
@@ -60,7 +59,7 @@ func (pc *pageCtx) link(l *areatree.Link) error {
 		}
 		a.Set(goTo.key, goTo.val)
 	default:
-		return fmt.Errorf("Link ohne Ziel")
+		return msg.Errorf("PDX-PDF-219", "link without a target")
 	}
 	ref := pc.r.d.Reserve()
 	if pc.r.tag != nil {

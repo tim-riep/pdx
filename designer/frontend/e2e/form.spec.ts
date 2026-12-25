@@ -11,7 +11,7 @@ test("Formular: Vorschau, Tab-Reihenfolge, Palette", async ({ page }) => {
   await page.goto("/");
   await openPath(page, formular);
   await expect(page.getByTestId("doc-title")).toHaveText("formular");
-  await page.getByRole("tab", { name: "Vorschau" }).click();
+  await page.getByRole("tab", { name: "Preview" }).click();
 
   // Fillable fields above the widgets, without the signature field.
   const fill = page.getByTestId("fill");
@@ -25,20 +25,20 @@ test("Formular: Vorschau, Tab-Reihenfolge, Palette", async ({ page }) => {
   await expect(fill.locator('select[data-field="land"]')).toHaveValue("DE");
 
   // Tab order by structure tree: salutation first, signature last.
-  await page.getByRole("tab", { name: "Barrierefreiheit" }).click();
+  await page.getByRole("tab", { name: "Accessibility" }).click();
   await page.getByTestId("access-tabs").check();
   await expect(page.locator('.order.tab[data-ref="anrede"]').first()).toHaveAttribute("data-tab", "1");
   await expect(page.locator('.order.tab[data-ref="unterschrift"]')).toHaveAttribute("data-tab", "9");
 
   // Insert a text field from the palette: inspector with form field and
   // label under accessibility.
-  await page.getByRole("tab", { name: "Entwurf" }).click();
+  await page.getByRole("tab", { name: "Design" }).click();
   await selectInTree(page, ["inhalt", "unterschrift"]);
   await page.getByTestId("palette").locator('[data-kind="textField"]').click();
   const inspector = page.getByTestId("inspector");
-  await expect(inspector.locator("header strong")).toHaveText("Textfeld");
-  await expect(inspector.getByText("Formularfeld", { exact: true })).toBeVisible();
-  await expect(inspector.locator('[data-prop="label"] input')).toHaveValue("Textfeld");
+  await expect(inspector.locator("header strong")).toHaveText("Text field");
+  await expect(inspector.getByText("Form field", { exact: true })).toBeVisible();
+  await expect(inspector.locator('[data-prop="label"] input')).toHaveValue("Text field");
   await expect(inspector.locator('[data-prop="multiline"]')).toBeVisible();
-  await page.getByRole("button", { name: "Rückgängig", exact: true }).click();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
 });

@@ -5,8 +5,9 @@ package reader
 
 import (
 	"bytes"
-	"fmt"
 	"strconv"
+
+	"github.com/tim-riep/pdx/msg"
 )
 
 // Name is a PDF name without slash.
@@ -104,7 +105,7 @@ func (l *lexer) token() (Object, error) {
 			l.pos += 2
 			return Operator(">>"), nil
 		}
-		return nil, fmt.Errorf("unerwartetes > an Position %d", l.pos)
+		return nil, msg.Errorf("PDX-PDF-320", "unexpected > at position %d", l.pos)
 	case c == '[' || c == ']' || c == '{' || c == '}':
 		l.pos++
 		return Operator(string(c)), nil
@@ -116,7 +117,7 @@ func (l *lexer) token() (Object, error) {
 	w := l.b[start:l.pos]
 	if len(w) == 0 {
 		l.pos++
-		return nil, fmt.Errorf("unerwartetes Zeichen %q an Position %d", c, start)
+		return nil, msg.Errorf("PDX-PDF-321", "unexpected character %q at position %d", c, start)
 	}
 	switch string(w) {
 	case "true":
@@ -139,7 +140,7 @@ func (l *lexer) token() (Object, error) {
 	return Operator(w), nil
 }
 
-var errEOF = fmt.Errorf("unerwartetes Dateiende")
+var errEOF = msg.Errorf("PDX-PDF-322", "unexpected end of file")
 
 func unescapeName(b []byte) string {
 	if bytes.IndexByte(b, '#') < 0 {
@@ -270,7 +271,7 @@ func (l *lexer) complete(t Object, refs bool) (Object, error) {
 	case Operator:
 		if v == "[" || v == "<<" {
 			if l.depth >= maxDepth {
-				return nil, fmt.Errorf("Verschachtelung tiefer als %d an Position %d", maxDepth, l.pos)
+				return nil, msg.Errorf("PDX-PDF-323", "nested deeper than %d at position %d", maxDepth, l.pos)
 			}
 			l.depth++
 			defer func() { l.depth-- }()
@@ -304,7 +305,7 @@ func (l *lexer) complete(t Object, refs bool) (Object, error) {
 				}
 				k, ok := t.(Name)
 				if !ok {
-					return nil, fmt.Errorf("Schlüssel im Dictionary ist kein Name: %v", t)
+					return nil, msg.Errorf("PDX-PDF-324", "key in the dictionary is not a name: %v", t)
 				}
 				o, err := l.object(refs)
 				if err != nil {

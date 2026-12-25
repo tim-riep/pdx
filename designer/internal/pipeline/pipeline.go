@@ -20,6 +20,7 @@ import (
 	"github.com/tim-riep/pdx/areatree"
 	"github.com/tim-riep/pdx/font"
 	"github.com/tim-riep/pdx/image"
+	"github.com/tim-riep/pdx/msg"
 	"github.com/tim-riep/pdx/pdf/profile"
 	"github.com/tim-riep/pdx/pdf/render"
 	"github.com/tim-riep/pdx/template"
@@ -63,6 +64,7 @@ type FontRef struct {
 // Problem is a finding during typesetting with template ID, as far as known.
 type Problem struct {
 	Level string `json:"level"`
+	Code  string `json:"code"`
 	ID    string `json:"id"`
 	Msg   string `json:"msg"`
 }
@@ -211,7 +213,7 @@ func (p *Pipeline) Font(key string) ([]byte, bool) {
 	return f.Data(), true
 }
 
-// Image returns an image for the browser: JPEG unchanged, otherwise PNG.
+// Image returns an image for the browser: JPEG and SVG unchanged, otherwise PNG.
 func (p *Pipeline) Image(key string) ([]byte, string, bool) {
 	p.mu.Lock()
 	im, ok := p.images[key]
@@ -221,6 +223,9 @@ func (p *Pipeline) Image(key string) ([]byte, string, bool) {
 	}
 	if im.Format == image.JPEG {
 		return im.Data, "image/jpeg", true
+	}
+	if im.Format == image.SVG {
+		return im.Data, "image/svg+xml", true
 	}
 	b, err := encodePNG(im)
 	if err != nil {
@@ -241,7 +246,7 @@ func encodePNG(im *image.Image) ([]byte, error) {
 		for x := 0; x < im.Width; x++ {
 			i := (y*im.Width + x) * n
 			if i+n > len(im.Data) {
-				return nil, errors.New("Bilddaten unvollständig")
+				return nil, msg.New("PDX-DES-251", "image data incomplete")
 			}
 			c := stdcolor.NRGBA{A: 255}
 			if n == 1 {
@@ -289,13 +294,13 @@ func problems(err error) []Problem {
 	case errors.As(err, &es):
 		out := make([]Problem, 0, len(es))
 		for _, e := range es {
-			out = append(out, Problem{Level: "Fehler", ID: e.ID, Msg: e.Msg})
+			out = append(out, Problem{Level: "error", Code: e.Code, ID: e.ID, Msg: e.Msg})
 		}
 		return out
 	case errors.As(err, &e):
-		return []Problem{{Level: "Fehler", ID: e.ID, Msg: e.Msg}}
+		return []Problem{{Level: "error", Code: e.Code, ID: e.ID, Msg: e.Msg}}
 	}
-	return []Problem{{Level: "Fehler", Msg: err.Error()}}
+	return []Problem{{Level: "error", Code: msg.Code(err), Msg: msg.Text(err)}}
 }
 
 // AccessProfile is the profile Access checks against when the profile of the
@@ -349,7 +354,7 @@ func (p *Pipeline) Access(ctx context.Context, in Input) (*Access, error) {
 	tree, errs := render.Analyze(doc, c)
 	res.Tree = tree
 	for _, e := range errs {
-		res.Findings = append(res.Findings, Problem{Level: "Fehler", ID: e.ID, Msg: e.Msg})
+		res.Findings = append(res.Findings, Problem{Level: "error", Code: e.Code, ID: e.ID, Msg: e.Msg})
 	}
 	return res, nil
 }

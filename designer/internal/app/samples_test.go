@@ -22,7 +22,7 @@ func TestSamples(t *testing.T) {
 
 	// Generate edge cases: file in the package, selected, undoable.
 	// Fixed order: Undo below takes back the last one.
-	for _, kw := range [][2]string{{"minimal", "samples/rand-minimal.xml"}, {"maximal", "samples/rand-maximal.xml"}, {"lang", "samples/rand-lange-texte.xml"}} {
+	for _, kw := range [][2]string{{"minimal", "samples/edge-minimal.xml"}, {"maximal", "samples/edge-maximal.xml"}, {"lang", "samples/edge-long-texts.xml"}} {
 		kind, want := kw[0], kw[1]
 		if _, err := ss.Generate(kind); err != nil {
 			t.Fatalf("%s: %v", kind, err)
@@ -39,25 +39,25 @@ func TestSamples(t *testing.T) {
 		}
 	}
 	files := c.doc.Pkg.Files
-	if n := strings.Count(string(files["samples/rand-maximal.xml"]), "<inv:item>"); n != 60 {
+	if n := strings.Count(string(files["samples/edge-maximal.xml"]), "<inv:item>"); n != 60 {
 		t.Fatalf("maximal hat %d Positionen", n)
 	}
-	if strings.Contains(string(files["samples/rand-minimal.xml"]), "paymentTerms") {
+	if strings.Contains(string(files["samples/edge-minimal.xml"]), "paymentTerms") {
 		t.Fatal("minimal enthält optionale Knoten")
 	}
-	if !strings.Contains(string(files["samples/rand-lange-texte.xml"]), "Donaudampfschifffahrt") {
+	if !strings.Contains(string(files["samples/edge-long-texts.xml"]), "Donaudampfschifffahrt") {
 		t.Fatal("lange Texte fehlen")
 	}
 	// The edge cases typeset without errors.
 	for _, p := range runChecks(template.Write(c.doc.Pkg.Template), files) {
-		if p.Level == "Fehler" && p.Source != "beispiel" {
+		if p.Level == "error" && p.Source != "sample" {
 			t.Errorf("Befund %+v", p)
 		}
 	}
 	if _, err := NewTemplateService(c).Undo(); err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := c.doc.Pkg.Files["samples/rand-lange-texte.xml"]; ok {
+	if _, ok := c.doc.Pkg.Files["samples/edge-long-texts.xml"]; ok {
 		t.Fatal("Undo entfernt den Randfall nicht")
 	}
 

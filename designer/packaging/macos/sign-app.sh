@@ -6,9 +6,9 @@
 #   packaging/macos/sign-app.sh "../out/pdx Designer.app"
 set -eu
 . "$(dirname "$0")/lib.sh"
-app=${1:?App fehlt}
+app=${1:?App is missing}
 if [ -z "${MACOS_SIGN_IDENTITY:-}" ]; then
-  echo "sign-app: MACOS_SIGN_IDENTITY nicht gesetzt, App bleibt unsigniert"
+  echo "sign-app: MACOS_SIGN_IDENTITY is not set, the app stays unsigned"
   exit 0
 fi
 # Inside out: first the binary, then the bundle.

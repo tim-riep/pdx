@@ -1,13 +1,11 @@
 package font
 
 import (
-	"fmt"
-
 	"github.com/boxesandglue/textshape/ot"
 	"github.com/boxesandglue/textshape/subset"
-	"golang.org/x/text/encoding/charmap"
-
+	"github.com/tim-riep/pdx/msg"
 	"github.com/tim-riep/pdx/pdf"
+	"golang.org/x/text/encoding/charmap"
 )
 
 // Simple is a simple TrueType font with WinAnsiEncoding.
@@ -25,10 +23,10 @@ type Simple struct {
 // (ISO 19005-2 6.2.11.6). CFF fonts are not supported.
 func EmbedWinAnsi(d *pdf.Document, f *Face) (*Simple, error) {
 	if !f.Embeddable() {
-		return nil, fmt.Errorf("Schrift %s darf laut Lizenz (OS/2 fsType) nicht eingebettet werden", f.PostScript)
+		return nil, msg.Errorf("PDX-FONT-101", "font %s must not be embedded according to its license (OS/2 fsType)", f.PostScript)
 	}
 	if f.CFF {
-		return nil, fmt.Errorf("Schrift %s hat CFF-Konturen, Formularfelder brauchen eine TrueType-Schrift", f.PostScript)
+		return nil, msg.Errorf("PDX-FONT-116", "font %s has CFF outlines, form fields need a TrueType font", f.PostScript)
 	}
 	in := subset.NewInput()
 	in.Flags |= subset.FlagNoLayoutClosure | subset.FlagDropLayoutTables
@@ -51,11 +49,11 @@ func EmbedWinAnsi(d *pdf.Document, f *Face) (*Simple, error) {
 	}
 	plan, err := subset.CreatePlan(f.font, in)
 	if err != nil {
-		return nil, fmt.Errorf("Teilmenge von %s: %w", f.PostScript, err)
+		return nil, msg.Errorf("PDX-FONT-102", "subset of %s: %w", f.PostScript, err)
 	}
 	program, err := plan.Execute()
 	if err != nil {
-		return nil, fmt.Errorf("Teilmenge von %s: %w", f.PostScript, err)
+		return nil, msg.Errorf("PDX-FONT-102", "subset of %s: %w", f.PostScript, err)
 	}
 	base := subsetTag(f, gids) + "+" + f.PostScript
 	var widths pdf.Array

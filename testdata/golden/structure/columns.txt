@@ -1,0 +1,170 @@
+MarkInfo Marked true, language "en", 4 artifact texts
+Document lang="en"
+  H1 "Columns"
+  P "Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est."
+  P "Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est."
+  P "Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est."
+  H2 "A heading over all columns"
+  P "Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est. The footnote * is cited here."
+  P "Kept together: Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est."
+  Table
+    THead
+      TR
+        TH scope=Column
+          P "No."
+        TH scope=Column
+          P "Square"
+    TBody
+      TR
+        TD
+          P "1"
+        TD
+          P "1"
+      TR
+        TD
+          P "2"
+        TD
+          P "4"
+      TR
+        TD
+          P "3"
+        TD
+          P "9"
+      TR
+        TD
+          P "4"
+        TD
+          P "16"
+      TR
+        TD
+          P "5"
+        TD
+          P "25"
+      TR
+        TD
+          P "6"
+        TD
+          P "36"
+      TR
+        TD
+          P "7"
+        TD
+          P "49"
+      TR
+        TD
+          P "8"
+        TD
+          P "64"
+      TR
+        TD
+          P "9"
+        TD
+          P "81"
+      TR
+        TD
+          P "10"
+        TD
+          P "100"
+      TR
+        TD
+          P "11"
+        TD
+          P "121"
+      TR
+        TD
+          P "12"
+        TD
+          P "144"
+      TR
+        TD
+          P "13"
+        TD
+          P "169"
+      TR
+        TD
+          P "14"
+        TD
+          P "196"
+      TR
+        TD
+          P "15"
+        TD
+          P "225"
+      TR
+        TD
+          P "16"
+        TD
+          P "256"
+      TR
+        TD
+          P "17"
+        TD
+          P "289"
+      TR
+        TD
+          P "18"
+        TD
+          P "324"
+      TR
+        TD
+          P "19"
+        TD
+          P "361"
+      TR
+        TD
+          P "20"
+        TD
+          P "400"
+      TR
+        TD
+          P "21"
+        TD
+          P "441"
+      TR
+        TD
+          P "22"
+        TD
+          P "484"
+      TR
+        TD
+          P "23"
+        TD
+          P "529"
+      TR
+        TD
+          P "24"
+        TD
+          P "576"
+      TR
+        TD
+          P "25"
+        TD
+          P "625"
+      TR
+        TD
+          P "26"
+        TD
+          P "676"
+      TR
+        TD
+          P "27"
+        TD
+          P "729"
+      TR
+        TD
+          P "28"
+        TD
+          P "784"
+      TR
+        TD
+          P "29"
+        TD
+          P "841"
+      TR
+        TD
+          P "30"
+        TD
+          P "900"
+  Note
+    P "* It stands below all columns and takes the full width of the region."
+  P "After a column break. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est."

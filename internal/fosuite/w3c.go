@@ -163,7 +163,7 @@ func download(url, file, sum string) error {
 		return err
 	}
 	if got := sha(data); got != sum {
-		return fmt.Errorf("%s: SHA-256 %s, erwartet %s", url, got, sum)
+		return fmt.Errorf("%s: SHA-256 %s, expected %s", url, got, sum)
 	}
 	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
 		return err

@@ -1,12 +1,12 @@
 # pdx
 
-![pdx: PDF/A, PDF/UA and e-invoices from XSL-FO and templates](docs/assets/social-preview.png)
+![pdx: PDF/A and PDF/UA from XSL-FO and templates](docs/assets/social-preview.png)
 
-pdx creates PDF files from XSL-FO and templates: PDF/A-2, PDF/A-3 and PDF/A-4, accessible PDF/UA-1 and PDF/UA-2, and hybrid e-invoices after ZUGFeRD and Factur-X. It is written entirely in Go without cgo. An XSD describes the data interface, the desktop Designer lays out the document, and the engine typesets it. veraPDF is the reference validator for conformance.
+pdx creates PDF files from XSL-FO and templates: PDF/A-2, PDF/A-3 and PDF/A-4, and accessible PDF/UA-1 and PDF/UA-2. It is written entirely in Go without cgo. An XSD describes the data interface, the desktop Designer lays out the document, and the engine typesets it. veraPDF is the reference validator for conformance.
 
 The repository contains:
 
-* the layout engine for business documents (page sequences, tables, lists, keeps, markers, Knuth-Plass line breaking, hyphenation, links, bookmarks, barcodes)
+* the layout engine for business documents (page sequences, tables, lists, keeps, markers, Knuth-Plass line breaking, hyphenation, text decoration, links, bookmarks, barcodes, SVG as vector graphics)
 * template format 1 with a compiler to XSLT 3.0 and binding checks against the data XSD
 * fillable forms, PAdES signatures up to B-LTA and an HTTP render service
 * the desktop Designer (Wails and Svelte) in [`designer/`](designer/README.md), which can rebuild the sample invoice without writing XML
@@ -45,7 +45,7 @@ powershell -ExecutionPolicy Bypass -File install.ps1
 
 The Designer needs GTK 4 and WebKitGTK 6 on Linux and the WebView2 runtime on Windows (included in Windows 11, the Windows setup points to it if missing). On macOS the app, the `.pkg` and the command line tools are signed with Developer ID and notarized by Apple. On Windows the setup, the Designer and the command line tools are signed with a Certum Open Source Code Signing certificate.
 
-The Designer finds veraPDF on its own, also when started from Finder, Launchpad or the Start menu: it searches the `PATH`, `~/verapdf` (where the veraPDF installer puts it), `/usr/local/bin` and Homebrew, on Windows the user folder and Program Files, and uses Docker otherwise. A different location can be set in the conformance panel (Konformität, veraPDF).
+The Designer finds veraPDF on its own, also when started from Finder, Launchpad or the Start menu: it searches the `PATH`, `~/verapdf` (where the veraPDF installer puts it), `/usr/local/bin` and Homebrew, on Windows the user folder and Program Files, and uses Docker otherwise. A different location can be set in the conformance panel (Conformance, veraPDF).
 
 ## Usage
 
@@ -54,7 +54,7 @@ go build -o pdx ./cmd/pdx
 ```
 
 ```bash
-pdx render input.fo -o output.pdf --profile pdfa-3b --attach factur-x.xml:Alternative:text/xml --creation-date 2026-01-01T00:00:00Z
+pdx render input.fo -o output.pdf --profile pdfa-3b --attach data.xml:Data:text/xml --creation-date 2026-01-01T00:00:00Z
 ```
 
 ```bash
@@ -66,6 +66,8 @@ pdx verify output.pdf --profile pdfa-3b
 ```bash
 pdx structure output.pdf
 ```
+
+`render` warns about everything in the FO that has no effect: unknown properties, properties and values outside the implemented subset, foreign elements and attributes. Each warning has line and column, equal ones are counted. `--strict` turns warnings into an error. In Go they are in `Result.Warnings`, `Options.FailOnWarnings` makes them fatal.
 
 `structure` prints the logical structure tree: type, language, alternate text, header cell references and text in reading order for each element. Contradictions between the tree, the ParentTree and the marked content (unmarked content, missing or orphaned MCIDs) are reported as findings and give exit code 1.
 
@@ -86,6 +88,8 @@ pdx compile template.zip -o template.xsl --source-map template.map.json
 `--strict` validates the data against the data XSD of the package first, `--lang` selects text resources and format patterns, `--fo FILE` also writes the generated FO. `check` reports errors in template, package, translations and bindings with the ID of the template element (`--format json` for the Designer). `pdx fmt -w template.xml` writes the template in canonical form, `pdx pack directory -o template.zip` packs it deterministically.
 
 `verify` validates a file with veraPDF and prints every finding with specification, clause, test number, description and object context (`--format json` for machines). Exit codes: 0 conformant, 1 at least one failed test or an error, 2 usage error.
+
+Every message of the library, the command line, pdx-server and the Designer has a stable code such as `PDX-FO-111`. The code stays when the wording changes, so scripts should match the code. [docs/messages.md](docs/messages.md) lists all codes with an explanation. In Go, `msg.Code(err)` returns the code of an error.
 
 ## Architecture
 
@@ -110,7 +114,7 @@ XSL-FO ──fo/tree──▶ FO tree ──fo/layout──▶ area tree ──p
 | `fo/props` | lengths, colors, shorthands, inheritance, margins to indents |
 | `fo/linebreak` | box glue penalty model, `Breaker` interface, Knuth-Plass with the parameters of FOP, greedy as fallback |
 | `fo/layout` | galley and page breaking, page sequences, tables, lists, keeps, markers, multi-pass references, links, bookmarks, barcodes |
-| `hyph` | Liang hyphenation with patterns from hyph-utf8 (de-1996, en-us) |
+| `hyph` | Liang hyphenation with patterns from hyph-utf8 and rules, for all official languages of the EU |
 | `barcode` | QR, GiroCode (EPC069-12), DataMatrix, Code 128 as module grids |
 | `template` | template format 1: XSD, parser, canonical writer |
 | `template/pkg` | template packages from ZIP or directory, deterministic writing |
@@ -118,7 +122,8 @@ XSL-FO ──fo/tree──▶ FO tree ──fo/layout──▶ area tree ──p
 | `dataschema` | static check of bindings against the data XSD |
 | `check` | all checks of `pdx check` for CLI and Designer |
 | `font` | loading through textshape, shaping, subsetting, Type0 with Identity-H, `/W`, ToUnicode, registry with the Liberation fonts |
-| `image` | JPEG passed through, PNG to Flate, separate alpha |
+| `image` | JPEG passed through, PNG and GIF to Flate with separate alpha, CMYK JPEG with its ICC profile or converted to sRGB |
+| `svg` | SVG to paths, strokes, gradients and clipping areas |
 | `pdf` | object model, content streams, xref, trailer, check of the object graph against the policy |
 | `pdf/profile` | conformance profiles |
 | `pdf/xmp` | XMP with pdfaid and the pdfaExtension schema |
@@ -136,7 +141,7 @@ A profile implements `pdf.Policy` (`Allow(Feature)`) and `Prepare`. Every critic
 
 ### Reproducibility
 
-Fixed object order, sorted dictionary keys, fixed number formatting, an injectable creation date, subset prefixes from hashes and a file ID from the MD5 of the file bytes. The same input and date give byte-identical files (`TestReproducible`).
+Fixed object order, sorted dictionary keys, fixed number formatting, an injectable creation date, subset prefixes from hashes and a file ID from the MD5 of the file bytes. The compressor is a fixed copy in `internal/flate`, so the bytes do not depend on the Go version pdx is built with. The same input and date give byte-identical files (`TestReproducible`).
 
 ## Profiles
 
@@ -154,7 +159,7 @@ Fixed object order, sorted dictionary keys, fixed number formatting, an injectab
 
 Profiles can be combined, for example `--profile pdfa-3a,pdfua-1`. pdx rejects invalid combinations before rendering, with all reasons: different PDF versions (PDF/A-2, PDF/A-3 and PDF/UA-1 are based on PDF 1.7, PDF/A-4 and PDF/UA-2 on PDF 2.0), or two PDF/A or two PDF/UA parts. `pdx verify` checks every claimed standard with veraPDF in a separate run.
 
-With `pdfa-3a` and `pdfua-1`, pdx checks everything that cannot be filled in automatically before writing and reports all findings at once with the ID of the template element, for example `[girocode] Abbildung ohne Alternativtext (alt oder altBind), ISO 14289-1 7.3, ISO 19005-3 6.7`. Headers and footers are artifacts, `artifact="false"` moves content such as the address and invoice details into the structure tree. Repeated table headers, carry-overs and subtotals are artifacts.
+With `pdfa-3a` and `pdfua-1`, pdx checks everything that cannot be filled in automatically before writing and reports all findings at once with the ID of the template element, for example `PDX-CONF-203: [girocode] figure without alternative text (alt or altBind), ISO 14289-1 7.3, ISO 19005-3 6.7`. Headers and footers are artifacts, `artifact="false"` moves content such as the address and invoice details into the structure tree. Repeated table headers, carry-overs and subtotals are artifacts.
 
 Lists get `ListNumbering` from the text of their labels (digits Decimal, letters LowerAlpha or UpperAlpha, otherwise Disc, or Unordered under PDF 2.0).
 
@@ -177,12 +182,6 @@ VoiceOver (macOS) with Preview, checked on 18 October 2026 with the sample invoi
 Result: Preview gives VoiceOver the heading, the table as rows and cells and the image with alternate text from the structure tree, in the order of the tree. The same invoice without tags (`pdfa-3b`) has no heading, and Preview guesses the table rows from the layout. Preview does not evaluate everything PDF/UA describes, for example the header cell references. For a complete check use NVDA on Windows with a PDF reader that supports tagged PDF, or the PDF Accessibility Checker (PAC).
 
 NVDA (Windows): open the file, jump from heading to heading with H, to the table with T, and from cell to cell inside the table with Ctrl+Alt+arrow keys. NVDA announces the column headers.
-
-## E-invoices
-
-A template with the element `einvoice` produces hybrid invoices after ZUGFeRD 2 and Factur-X 1.0. The data must be a CII invoice (`rsm:CrossIndustryInvoice`), pdx rejects UBL with a message. The profile level is taken from the data (guideline ID, BT-24): MINIMUM, BASIC WL, BASIC, EN 16931, EXTENDED or XRECHNUNG. pdx embeds the data as `factur-x.xml` (`xrechnung.xml` for XRECHNUNG), with `AFRelationship` Data for MINIMUM and BASIC WL and Alternative otherwise (`afRelationship` on the element overrides this), and writes the XMP schema `fx`. The values are checked against the reference implementation Mustang.
-
-E-invoices require PDF/A-3, that is `pdfa-3b`, `pdfa-3u` or `pdfa-3a,pdfua-1`. pdx rejects other profiles with the ID of the element. pdx does not validate the invoice data against the Schematron rules of EN 16931 and XRechnung. Example: `testdata/templates/cii-rechnung` with data for the levels EN 16931 and XRECHNUNG.
 
 ## Forms
 
@@ -261,7 +260,7 @@ More limits: `maxBody` (data, 10 MiB), `maxTemplate` (package, 50 MiB), `maxPDF`
 | Endpoint | Right | Purpose |
 |---|---|---|
 | `POST /v1/render/{id}` | render | data XML to PDF, parameters `version`, `profile`, `lang`, `strict`, `creationDate` |
-| `POST /v1/render/{id}/batch` | render | ZIP with XML files to a ZIP with PDFs and `ergebnis.json` |
+| `POST /v1/render/{id}/batch` | render | ZIP with XML files to a ZIP with PDFs and `results.json` |
 | `POST /v1/templates/{id}` | templates | template package as a new version, `activate=true` activates it |
 | `GET /v1/templates`, `GET /v1/templates/{id}/versions` | templates | templates and versions |
 | `GET /v1/templates/{id}/versions/{version}` | templates | package of a version |
@@ -301,13 +300,21 @@ Agreed targets for the sample invoice (three pages, PDF/A-3b) with 8 parallel re
 
 ## Supported FO subset
 
-Page layout: `fo:simple-page-master` with all five regions, `fo:page-sequence-master` with `fo:single-page-master-reference`, `fo:repeatable-page-master-reference`, `fo:repeatable-page-master-alternatives` and `fo:conditional-page-master-reference` (`page-position`, `odd-or-even`, `blank-or-not-blank`), `force-page-count`, `initial-page-number`.
+Page layout: `fo:simple-page-master` with all five regions (`precedence`, `display-align`, `background-color`), columns with `column-count`, `column-gap` and `span`, `fo:page-sequence-master` with `fo:single-page-master-reference`, `fo:repeatable-page-master-reference`, `fo:repeatable-page-master-alternatives` and `fo:conditional-page-master-reference` (`page-position`, `odd-or-even`, `blank-or-not-blank`), `force-page-count`, `initial-page-number`.
 
-Blocks and inlines: `fo:block`, `fo:block-container` (also `absolute-position`), `fo:inline`, `fo:leader`, `fo:basic-link`, `fo:external-graphic`, `fo:instream-foreign-object`, `fo:page-number`, `fo:page-number-citation`, `fo:page-number-citation-last`.
+Blocks and inlines: `fo:block`, `fo:block-container` (also `absolute-position`), `fo:inline`, `fo:wrapper`, `fo:footnote`, `fo:leader`, `fo:basic-link`, `fo:external-graphic`, `fo:instream-foreign-object`, `fo:page-number`, `fo:page-number-citation`, `fo:page-number-citation-last`.
 
-Tables and lists: `fo:table` with fixed layout, proportional columns, repeated header and footer, cells spanning columns and rows, border models `separate` and `collapse` (simplified). `fo:list-block` with `label-end()` and `body-start()`.
+Columns and footnotes: content fills one column after the other. Before a block with `span="all"`, even an empty one, the columns are balanced. Footnotes stand at the bottom of the page of their citation below all columns, a footnote longer than half a page may continue on the next one. The static content `xsl-footnote-separator` separates them from the text. In tagged PDF a footnote is a `Note` (`FENote` in PDF 2.0).
 
-Breaking: `keep-together`, `keep-with-next`, `keep-with-previous` with strengths, `break-before`, `break-after`, `widows`, `orphans`. Line breaking with Knuth-Plass, justification with `text-align-last`, hyphenation with `hyphenate`, `language`, `hyphenation-character` and the minimum lengths.
+Text: `text-decoration` (underline, overline, line-through, through all descendants in the font and color of the element that sets it), `baseline-shift` and `vertical-align` with `super`, `sub` and lengths, `letter-spacing` and `word-spacing`, `text-transform`. Soft hyphens (U+00AD) and zero width spaces (U+200B) set break points.
+
+Images: JPEG, PNG, GIF and SVG, from a file or as `svg:svg` in `fo:instream-foreign-object`. `pdx:alt` carries the alternative text. CMYK JPEGs keep their values if they carry an ICC profile, others are converted to sRGB (inks as in offset printing on coated paper), since PDF/A allows no CMYK without a profile. SVG becomes vector graphics: shapes, paths, strokes with dashes, linear and radial gradients, `clip-path`, `use` and `symbol`, opacity, transforms and style sheets with type, class and id selectors. A `switch` takes the alternative without conditions. Text (convert it to paths), images, filters, masks and patterns inside an SVG are left out with a warning.
+
+Tables and lists: `fo:table` with fixed layout, proportional columns, repeated header and footer (footnotes cited in them stand on the first page of the table), cells spanning columns and rows, border models `separate` and `collapse` (simplified). `fo:list-block` with `label-end()` and `body-start()`.
+
+Breaking: `keep-together`, `keep-with-next`, `keep-with-previous` with strengths, `break-before`, `break-after` (`column`, `page`, `odd-page`, `even-page`), `widows`, `orphans`. Line breaking with Knuth-Plass, justification with `text-align-last`, hyphenation with `hyphenate`, `language`, `hyphenation-character` and the minimum lengths.
+
+Languages: hyphenation covers all 24 official languages of the European Union, with patterns from hyph-utf8 (licenses in `hyph/patterns/README.md`) and with cautious rules of its own for Czech, Finnish, Hungarian, Latvian, Maltese, Romanian and Swedish, for which there are no patterns under a license that fits the Apache License 2.0. English is hyphenated the American way, `en-GB`, `en-IE` and `en-MT` the British way. Text runs from left to right only: Hebrew, Arabic and other scripts from right to left, `writing-mode="rl-tb"` and `direction="rtl"` are errors (`PDX-FONT-117`, `PDX-FO-113`), so that no document comes out with its text in the wrong order.
 
 Markers and outlines: `fo:marker`, `fo:retrieve-marker` with all positions and boundaries, `fo:retrieve-table-marker` in table headers and footers, `fo:bookmark-tree`.
 
@@ -320,8 +327,8 @@ Namespace `https://github.com/tim-riep/pdx/ns/fo/1`. Metadata and attachments go
 ```xml
 <fo:declarations>
   <pdx:metadata title="Invoice" author="Example Ltd" subject="..." keywords="..." creator="..."/>
-  <pdx:attachment src="factur-x.xml" name="factur-x.xml" mime-type="text/xml"
-                  relationship="Alternative" description="Invoice data"/>
+  <pdx:attachment src="data.xml" name="data.xml" mime-type="text/xml"
+                  relationship="Data" description="Invoice data"/>
 </fo:declarations>
 
 <fo:instream-foreign-object content-width="30mm">
@@ -379,6 +386,8 @@ PDX_CONFORMANCE=1 go test ./...
 
 * `make test` runs all unit, golden file and reproducibility tests.
 * `make conformance` renders the corpus `testdata/fo` and the templates in `testdata/templates` with the CLI and validates every file with veraPDF.
+* `make conformance-test` runs the tests with veraPDF for every generated file: all profiles, forms, signatures, templates and the server.
+* GitHub Actions runs `make conformance-test` and the FOP cases of the FO suite for every push and pull request and before every release (`conformance.yml`), nothing is built or published if they fail. Every night `nightly.yml` adds the W3C cases, the comparison with FOP, the DSS validator, all fuzz targets and the tests with the newest Go version.
 * `make fo-conformance` typesets the FO test suites (selected cases from Apache FOP 2.11 and the W3C XSL test suite, which is downloaded on the first run) and compares them with expectations from FOP. Report per category in `out/fo-conformance.md`, disabled cases with reasons in `testdata/suites/disabled.txt`, known and open deviations in `testdata/suites/deviating.txt`. `make fo-reference` regenerates the expectations (Docker).
 * `make fop-compare` compares the corpus and the sample invoice with Apache FOP 2.11 (Docker, `PDX_FOP=1`). Tolerance: positions 1 pt, at most 0.5 % differing pixels per page at 72 dpi.
 * With `PDX_CONFORMANCE=1` the Go tests also call veraPDF.
@@ -389,7 +398,7 @@ PDX_CONFORMANCE=1 go test ./...
 
 ## License
 
-pdx is licensed under the Apache License 2.0, see `LICENSE` and `NOTICE`. `THIRD_PARTY_NOTICES.txt` contains the full license texts of all third-party components included in `pdx` and `pdx-server`: the embedded Liberation fonts (SIL Open Font License 1.1), the hyphenation patterns from hyph-utf8 (MIT, and free redistribution with notice), the Go runtime and all linked Go modules.
+pdx is licensed under the Apache License 2.0, see `LICENSE` and `NOTICE`. `THIRD_PARTY_NOTICES.txt` contains the full license texts of all third-party components included in `pdx` and `pdx-server`: the embedded Liberation fonts (SIL Open Font License 1.1), the hyphenation patterns from hyph-utf8 (MIT, BSD, MPL 1.1 for Hungarian, LPPL for Swedish, and free redistribution with notice), the Go runtime and all linked Go modules.
 
 ```bash
 pdx licenses --list

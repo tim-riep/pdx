@@ -68,14 +68,14 @@ func TestLookupCombinations(t *testing.T) {
 // Invalid combinations name all reasons at once.
 func TestLookupRejects(t *testing.T) {
 	cases := map[string][]string{
-		"test-a3a,test-ua2":          {"verlangt PDF 1.7", "verlangt PDF 2.0"},
-		"test-a4f,test-ua1":          {"verlangt PDF 2.0", "verlangt PDF 1.7"},
-		"pdfa-3b,pdf-1.7":            {"pdf-1.7 steht für PDF ohne Konformitätsanspruch"},
-		"pdfa-3b,test-a3a":           {"nur ein PDF/A-Profil je Datei"},
-		"pdfa-3b,test-a4f,test-ua1":  {"nur ein PDF/A-Profil", "verlangt PDF 2.0"},
-		"test-ua1,test-ua2":          {"nur ein PDF/UA-Profil", "verlangt PDF"},
-		"pdfa-3b,pdfa-3b,gibtsnicht": {"doppelt", "unbekanntes Profil \"gibtsnicht\""},
-		"":                           {"kein Profil angegeben"},
+		"test-a3a,test-ua2":          {"requires PDF 1.7", "requires PDF 2.0"},
+		"test-a4f,test-ua1":          {"requires PDF 2.0", "requires PDF 1.7"},
+		"pdfa-3b,pdf-1.7":            {"pdf-1.7 stands for PDF without a conformance claim"},
+		"pdfa-3b,test-a3a":           {"only one PDF/A profile per file"},
+		"pdfa-3b,test-a4f,test-ua1":  {"only one PDF/A profile", "requires PDF 2.0"},
+		"test-ua1,test-ua2":          {"only one PDF/UA profile", "requires PDF"},
+		"pdfa-3b,pdfa-3b,gibtsnicht": {"given twice", "unknown profile \"gibtsnicht\""},
+		"":                           {"no profile given"},
 	}
 	for spec, wants := range cases {
 		_, err := Lookup(spec)
@@ -108,9 +108,9 @@ func TestSetAllow(t *testing.T) {
 // no claim and cannot be combined.
 func TestPDF20Combinations(t *testing.T) {
 	for spec, want := range map[string]string{
-		"pdfa-4,pdfua-1":  "beide lassen sich nicht kombinieren",
-		"pdf-2.0,pdfua-1": "ohne Konformitätsanspruch",
-		"pdfa-4,pdfa-4f":  "nur ein PDF/A-Profil",
+		"pdfa-4,pdfua-1":  "the two cannot be combined",
+		"pdf-2.0,pdfua-1": "without a conformance claim",
+		"pdfa-4,pdfa-4f":  "only one PDF/A profile",
 	} {
 		if _, err := Lookup(spec); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: %v", spec, err)

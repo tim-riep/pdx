@@ -80,5 +80,5 @@ func shift(a areatree.Area, dx, dy areatree.Length) areatree.Area {
 func itoa(n int) string { return strconv.Itoa(n) }
 
 func errorAt(n *tree.Node, err error) error {
-	return tree.Errorf(n, "%v", err)
+	return tree.Errorf(n, "PDX-FO-313", "%v", err)
 }

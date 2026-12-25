@@ -8,6 +8,7 @@ import (
 
 	"github.com/tim-riep/pdx/areatree"
 	"github.com/tim-riep/pdx/font"
+	"github.com/tim-riep/pdx/msg"
 	"github.com/tim-riep/pdx/pdf"
 )
 
@@ -75,7 +76,7 @@ func (r *renderer) drFont(id areatree.FontID) (pdf.Name, error) {
 	}
 	face, ok := r.doc.Fonts[id].Source.(*font.Face)
 	if !ok {
-		return "", fmt.Errorf("Schrift %d hat keine ladbare Schriftquelle", id)
+		return "", msg.Errorf("PDX-PDF-205", "font %d has no loadable font source", id)
 	}
 	s, err := font.EmbedWinAnsi(r.d, face)
 	if err != nil {
@@ -95,7 +96,7 @@ func (pc *pageCtx) widget(w *areatree.Widget) error {
 	fs := r.forms()
 	f := w.Field
 	if w.W <= 0 || w.H <= 0 {
-		return fmt.Errorf("Feld %s hat keine Fläche", f.Name)
+		return msg.Errorf("PDX-PDF-208", "field %s has no area", f.Name)
 	}
 	annot := pdf.D(
 		"Type", pdf.Name("Annot"),
@@ -199,7 +200,7 @@ func (pc *pageCtx) widget(w *areatree.Widget) error {
 		annot.Set("V", pdf.TextString(f.Value))
 		dr, err := r.drFont(f.Font)
 		if err != nil {
-			return fmt.Errorf("Feld %s: %w", f.Name, err)
+			return msg.Errorf("PDX-PDF-209", "field %s: %w", f.Name, err)
 		}
 		annot.Set("DA", pdf.String(fmt.Sprintf("/%s %s Tf %s", dr, pdf.FormatNumber(f.Size.Pt()), colorOp(f.Color))))
 		ap, err := pc.appearance(w, "")
@@ -215,7 +216,7 @@ func (pc *pageCtx) widget(w *areatree.Widget) error {
 		}
 		annot.Set("AP", pdf.D("N", ap))
 	default:
-		return fmt.Errorf("Feld %s: Feldtyp %q ist unbekannt", f.Name, f.Type)
+		return msg.Errorf("PDX-PDF-210", "field %s: unknown field type %q", f.Name, f.Type)
 	}
 	if flags != 0 {
 		annot.Set("Ff", pdf.Int(flags))
@@ -317,7 +318,7 @@ func borderStyle(s areatree.BorderStyle) string {
 // states returns the state dictionary of a button: on and Off.
 func (pc *pageCtx) states(w *areatree.Widget, on pdf.Name) (*pdf.Dict, error) {
 	if on == "" || on == "Off" {
-		return nil, fmt.Errorf("Feld %s: Exportwert %q ist als Zustand nicht erlaubt", w.Field.Name, on)
+		return nil, msg.Errorf("PDX-PDF-211", "field %s: export value %q is not allowed as a state", w.Field.Name, on)
 	}
 	onRef, err := pc.appearance(w, "on")
 	if err != nil {

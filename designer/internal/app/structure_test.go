@@ -100,7 +100,7 @@ func TestDuplicateAndMove(t *testing.T) {
 	}
 	// All IDs of the copy are new.
 	for _, ch := range cp.Elements("") {
-		if strings.HasPrefix(ch.ID(), "rechnungsnummer") && !strings.Contains(ch.ID(), "kopie") {
+		if strings.HasPrefix(ch.ID(), "rechnungsnummer") && !strings.Contains(ch.ID(), "copy") {
 			t.Fatalf("ID übernommen: %s", ch.ID())
 		}
 	}

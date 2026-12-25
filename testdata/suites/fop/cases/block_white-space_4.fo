@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Licensed to the Apache Software Foundation (ASF) under one or more
+  contributor license agreements.  See the NOTICE file distributed with
+  this work for additional information regarding copyright ownership.
+  The ASF licenses this file to You under the Apache License, Version 2.0
+  (the "License"); you may not use this file except in compliance with
+  the License.  You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<!-- From Apache FOP 2.11, test/layoutengine/standard-testcases/block_white-space_4.xml -->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="normal" page-width="5in" page-height="5in">
+          <fo:region-body/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="normal">
+        <fo:flow flow-name="xsl-region-body">
+          <!-- for nbsp see block_white-space_2 and block_white-space_3 -->
+          <fo:block>
+            <fo:block background-color="yellow" id="l-sp">« text text »<fo:inline font-style="italic"> (normal space)</fo:inline></fo:block>
+            <fo:block background-color="orange" id="l-en-quad">« text text »<fo:inline font-style="italic"> (en quad, &amp;#x2000;)</fo:inline></fo:block>
+            <fo:block background-color="yellow" id="l-em-quad">« text text »<fo:inline font-style="italic"> (em quad, &amp;#x2001;)</fo:inline></fo:block>
+            <fo:block background-color="orange" id="l-en-space">« text text »<fo:inline font-style="italic"> (en space, &amp;#x2002;)</fo:inline></fo:block>
+            <fo:block background-color="yellow" id="l-em-space">« text text »<fo:inline font-style="italic"> (em space, &amp;#x2003;)</fo:inline></fo:block>
+            <fo:block background-color="orange" id="l-three-per-em-space">« text text »<fo:inline font-style="italic"> (three per em space, &amp;#x2004;)</fo:inline></fo:block>
+            <fo:block background-color="yellow" id="l-four-per-em-space">« text text »<fo:inline font-style="italic"> (four per em space, &amp;#x2005;)</fo:inline></fo:block>
+            <fo:block background-color="orange" id="l-six-per-em-space">« text text »<fo:inline font-style="italic"> (six per em space, &amp;#x2006;)</fo:inline></fo:block>
+            <fo:block background-color="yellow" id="l-figure-space">« text text »<fo:inline font-style="italic"> (figure space, &amp;#x2007;)</fo:inline></fo:block>
+            <fo:block background-color="orange" id="l-punctuation-space">« text text »<fo:inline font-style="italic"> (punctuation space, &amp;#x2008;)</fo:inline></fo:block>
+            <fo:block background-color="yellow" id="l-thin-space">« text text »<fo:inline font-style="italic"> (thin space, &amp;#x2009;)</fo:inline></fo:block>
+            <fo:block background-color="orange" id="l-hair-space">« text text »<fo:inline font-style="italic"> (hair space, &amp;#x200A;)</fo:inline></fo:block>
+            <fo:block background-color="yellow" id="l-zwsp">«​text text​»<fo:inline font-style="italic"> (zero width space, &amp;#x200B;)</fo:inline></fo:block>
+            <fo:block background-color="orange" id="l-nosp">«text text»<fo:inline font-style="italic"> (no spaces)</fo:inline></fo:block>
+          </fo:block>
+          <fo:block break-before="page" text-align="center">
+            <fo:block background-color="yellow" id="c-sp">« text text »<fo:inline font-style="italic"> (normal space)</fo:inline></fo:block>
+            <fo:block background-color="orange" id="c-en-quad">« text text »<fo:inline font-style="italic"> (en quad, &amp;#x2000;)</fo:inline></fo:block>
+            <fo:block background-color="yellow" id="c-em-quad">« text text »<fo:inline font-style="italic"> (em quad, &amp;#x2001;)</fo:inline></fo:block>
+            <fo:block background-color="orange" id="c-en-space">« text text »<fo:inline font-style="italic"> (en space, &amp;#x2002;)</fo:inline></fo:block>
+            <fo:block background-color="yellow" id="c-em-space">« text text »<fo:inline font-style="italic"> (em space, &amp;#x2003;)</fo:inline></fo:block>
+            <fo:block background-color="orange" id="c-three-per-em-space">« text text »<fo:inline font-style="italic"> (three per em space, &amp;#x2004;)</fo:inline></fo:block>
+            <fo:block background-color="yellow" id="c-four-per-em-space">« text text »<fo:inline font-style="italic"> (four per em space, &amp;#x2005;)</fo:inline></fo:block>
+            <fo:block background-color="orange" id="c-six-per-em-space">« text text »<fo:inline font-style="italic"> (six per em space, &amp;#x2006;)</fo:inline></fo:block>
+            <fo:block background-color="yellow" id="c-figure-space">« text text »<fo:inline font-style="italic"> (figure space, &amp;#x2007;)</fo:inline></fo:block>
+            <fo:block background-color="orange" id="c-punctuation-space">« text text »<fo:inline font-style="italic"> (punctuation space, &amp;#x2008;)</fo:inline></fo:block>
+            <fo:block background-color="yellow" id="c-thin-space">« text text »<fo:inline font-style="italic"> (thin space, &amp;#x2009;)</fo:inline></fo:block>
+            <fo:block background-color="orange" id="c-hair-space">« text text »<fo:inline font-style="italic"> (hair space, &amp;#x200A;)</fo:inline></fo:block>
+            <fo:block background-color="yellow" id="c-zwsp">«​text text​»<fo:inline font-style="italic"> (zero width space, &amp;#x200B;)</fo:inline></fo:block>
+            <fo:block background-color="orange" id="c-nosp">«text text»<fo:inline font-style="italic"> (no spaces)</fo:inline></fo:block>
+          </fo:block>
+          <fo:block break-before="page" text-align="justify" text-align-last="justify">
+            <fo:block background-color="yellow" id="j-sp">« text text »<fo:inline font-style="italic"> (normal space)</fo:inline></fo:block>
+            <fo:block background-color="orange" id="j-en-quad">« text text »<fo:inline font-style="italic"> (en quad, &amp;#x2000;)</fo:inline></fo:block>
+            <fo:block background-color="yellow" id="j-em-quad">« text text »<fo:inline font-style="italic"> (em quad, &amp;#x2001;)</fo:inline></fo:block>
+            <fo:block background-color="orange" id="j-en-space">« text text »<fo:inline font-style="italic"> (en space, &amp;#x2002;)</fo:inline></fo:block>
+            <fo:block background-color="yellow" id="j-em-space">« text text »<fo:inline font-style="italic"> (em space, &amp;#x2003;)</fo:inline></fo:block>
+            <fo:block background-color="orange" id="j-three-per-em-space">« text text »<fo:inline font-style="italic"> (three per em space, &amp;#x2004;)</fo:inline></fo:block>
+            <fo:block background-color="yellow" id="j-four-per-em-space">« text text »<fo:inline font-style="italic"> (four per em space, &amp;#x2005;)</fo:inline></fo:block>
+            <fo:block background-color="orange" id="j-six-per-em-space">« text text »<fo:inline font-style="italic"> (six per em space, &amp;#x2006;)</fo:inline></fo:block>
+            <fo:block background-color="yellow" id="j-figure-space">« text text »<fo:inline font-style="italic"> (figure space, &amp;#x2007;)</fo:inline></fo:block>
+            <fo:block background-color="orange" id="j-punctuation-space">« text text »<fo:inline font-style="italic"> (punctuation space, &amp;#x2008;)</fo:inline></fo:block>
+            <fo:block background-color="yellow" id="j-thin-space">« text text »<fo:inline font-style="italic"> (thin space, &amp;#x2009;)</fo:inline></fo:block>
+            <fo:block background-color="orange" id="j-hair-space">« text text »<fo:inline font-style="italic"> (hair space, &amp;#x200A;)</fo:inline></fo:block>
+            <fo:block background-color="yellow" id="j-zwsp">«​text text​»<fo:inline font-style="italic"> (zero width space, &amp;#x200B;)</fo:inline></fo:block>
+            <fo:block background-color="orange" id="j-nosp">«text text»<fo:inline font-style="italic"> (no spaces)</fo:inline></fo:block>
+          </fo:block>
+          <fo:block break-before="page" text-align="justify" text-align-last="justify" letter-spacing="2pt">
+            <fo:block background-color="yellow" id="lsj-sp">« text text »<fo:inline font-style="italic"> (normal space)</fo:inline></fo:block>
+            <fo:block background-color="orange" id="lsj-en-quad">« text text »<fo:inline font-style="italic"> (en quad, &amp;#x2000;)</fo:inline></fo:block>
+            <fo:block background-color="yellow" id="lsj-em-quad">« text text »<fo:inline font-style="italic"> (em quad, &amp;#x2001;)</fo:inline></fo:block>
+            <fo:block background-color="orange" id="lsj-en-space">« text text »<fo:inline font-style="italic"> (en space, &amp;#x2002;)</fo:inline></fo:block>
+            <fo:block background-color="yellow" id="lsj-em-space">« text text »<fo:inline font-style="italic"> (em space, &amp;#x2003;)</fo:inline></fo:block>
+            <fo:block background-color="orange" id="lsj-three-per-em-space">« text text »<fo:inline font-style="italic"> (three per em space, &amp;#x2004;)</fo:inline></fo:block>
+            <fo:block background-color="yellow" id="lsj-four-per-em-space">« text text »<fo:inline font-style="italic"> (four per em space, &amp;#x2005;)</fo:inline></fo:block>
+            <fo:block background-color="orange" id="lsj-six-per-em-space">« text text »<fo:inline font-style="italic"> (six per em space, &amp;#x2006;)</fo:inline></fo:block>
+            <fo:block background-color="yellow" id="lsj-figure-space">« text text »<fo:inline font-style="italic"> (figure space, &amp;#x2007;)</fo:inline></fo:block>
+            <fo:block background-color="orange" id="lsj-punctuation-space">« text text »<fo:inline font-style="italic"> (punctuation space, &amp;#x2008;)</fo:inline></fo:block>
+            <fo:block background-color="yellow" id="lsj-thin-space">« text text »<fo:inline font-style="italic"> (thin space, &amp;#x2009;)</fo:inline></fo:block>
+            <fo:block background-color="orange" id="lsj-hair-space">« text text »<fo:inline font-style="italic"> (hair space, &amp;#x200A;)</fo:inline></fo:block>
+            <fo:block background-color="yellow" id="lsj-zwsp">«​text text​»<fo:inline font-style="italic"> (zero width space, &amp;#x200B;)</fo:inline></fo:block>
+            <fo:block background-color="orange" id="lsj-nosp">«text text»<fo:inline font-style="italic"> (no spaces)</fo:inline></fo:block>
+          </fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

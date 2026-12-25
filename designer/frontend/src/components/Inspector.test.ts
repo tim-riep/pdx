@@ -57,19 +57,19 @@ beforeEach(() => {
 describe("Inspector", () => {
   it("zeigt die Eigenschaften gruppiert", () => {
     render(Inspector);
-    expect(screen.getByText("Teilformular")).toBeTruthy();
-    expect(screen.getByText("Allgemein")).toBeTruthy();
-    expect(screen.getByText("Lage und Größe")).toBeTruthy();
+    expect(screen.getByText("Subform")).toBeTruthy();
+    expect(screen.getByText("General")).toBeTruthy();
+    expect(screen.getByText("Position and size")).toBeTruthy();
     expect((screen.getByLabelText("X") as HTMLInputElement).value).toBe("20mm");
   });
 
   it("schickt eine Änderung als Befehl", async () => {
-    api.Apply.mockResolvedValue({ rev: 2, select: "box", history: { undo: "X ändern", redo: "", can: [true, false] } });
+    api.Apply.mockResolvedValue({ rev: 2, select: "box", history: { undo: "Change X", redo: "", can: [true, false] } });
     render(Inspector);
     const x = screen.getByLabelText("X") as HTMLInputElement;
     await fireEvent.input(x, { target: { value: "30mm" } });
     await fireEvent.change(x);
-    expect(api.Apply).toHaveBeenCalledWith("X ändern", { op: "setAttr", ref: "box", name: "x", value: "30mm" });
+    expect(api.Apply).toHaveBeenCalledWith("Change X", { op: "setAttr", ref: "box", name: "x", value: "30mm" });
   });
 
   it("setzt den Wert zurück, wenn der Befehl scheitert", async () => {
@@ -83,17 +83,17 @@ describe("Inspector", () => {
 
   it("filtert über die Suche", async () => {
     render(Inspector);
-    await fireEvent.input(screen.getByRole("searchbox"), { target: { value: "anord" } });
+    await fireEvent.input(screen.getByRole("searchbox"), { target: { value: "layou" } });
     expect(screen.queryByLabelText("X")).toBeNull();
-    expect(screen.getByLabelText("Anordnung*")).toBeTruthy();
+    expect(screen.getByLabelText("Layout*")).toBeTruthy();
   });
 
   it("zeigt Auswahlwerte und Barrierefreiheit auf Deutsch", () => {
     render(Inspector);
-    expect(screen.getByText("Barrierefreiheit")).toBeTruthy();
-    expect(screen.getByRole("option", { name: "frei platziert" })).toBeTruthy();
-    expect(screen.getByRole("option", { name: "Überschrift 1" })).toBeTruthy();
-    expect(screen.getByText(/statt des Bildes vorlesen/)).toBeTruthy();
+    expect(screen.getByText("Accessibility")).toBeTruthy();
+    expect(screen.getByRole("option", { name: "freely placed" })).toBeTruthy();
+    expect(screen.getByRole("option", { name: "Heading 1" })).toBeTruthy();
+    expect(screen.getByText(/instead of the image/)).toBeTruthy();
   });
 
   it("bietet Profile mit Erklärung an", async () => {
@@ -101,9 +101,9 @@ describe("Inspector", () => {
     render(Inspector);
     const sel = screen.getByTestId("profile-select") as HTMLSelectElement;
     expect(sel.value).toBe("pdfa-3a,pdfua-1");
-    expect(screen.getByTestId("profile-desc").textContent).toContain("barrierefrei");
+    expect(screen.getByTestId("profile-desc").textContent).toContain("accessible");
     api.Apply.mockResolvedValue({ rev: 2, select: "t", history: { undo: "", redo: "", can: [true, false] } });
     await fireEvent.change(sel, { target: { value: "pdfa-4f,pdfua-2" } });
-    expect(api.Apply).toHaveBeenCalledWith("Ausgabeprofil ändern", { op: "setAttr", ref: "t", name: "profile", value: "pdfa-4f,pdfua-2" });
+    expect(api.Apply).toHaveBeenCalledWith("Change Output profile", { op: "setAttr", ref: "t", name: "profile", value: "pdfa-4f,pdfua-2" });
   });
 });

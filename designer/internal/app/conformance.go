@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"encoding/xml"
-	"errors"
 	"maps"
 	"os"
 	"path/filepath"
@@ -15,6 +14,7 @@ import (
 
 	"github.com/tim-riep/pdx"
 	"github.com/tim-riep/pdx/designer/internal/pipeline"
+	"github.com/tim-riep/pdx/msg"
 	"github.com/tim-riep/pdx/pdf/render"
 	"github.com/tim-riep/pdx/template"
 	"github.com/tim-riep/pdx/verapdf"
@@ -122,7 +122,7 @@ func (s *ConformanceService) Check() (Conformance, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.doc == nil {
-		return Conformance{}, errors.New("keine Vorlage geöffnet")
+		return Conformance{}, msg.New("PDX-DES-105", "no template open")
 	}
 	if c.conf.cancel != nil {
 		c.conf.cancel()
@@ -299,7 +299,7 @@ func (c *Core) runConformance(ctx context.Context, gen int, in pipeline.Input, s
 	}
 	if len(probs) > 0 {
 		st.State, st.Problems = ConformanceError, probs
-		st.Error = "Das PDF ließ sich nicht erzeugen"
+		st.Error = "The PDF could not be created"
 		finish(st)
 		return
 	}
@@ -343,7 +343,7 @@ func (c *Core) runConformance(ctx context.Context, gen int, in pipeline.Input, s
 			return
 		}
 		if rep.Exception != "" {
-			fail(errors.New("veraPDF: " + rep.Exception))
+			fail(msg.Errorf("PDX-DES-160", "veraPDF: %s", rep.Exception))
 			return
 		}
 		compliant = compliant && rep.Compliant

@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/tim-riep/pdx"
+	"github.com/tim-riep/pdx/msg"
 	"github.com/tim-riep/pdx/template/pkg"
 )
 
@@ -18,16 +19,16 @@ import (
 func cmdExtract(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("extract-data", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	tplPath := fs.String("template", "", "Vorlage (ZIP oder Verzeichnis), mit der das Formular erzeugt wurde")
-	out := fs.String("o", "", "Ausgabedatei (Vorgabe: Eingabe mit Endung .xml)")
-	base := fs.String("data", "", "Grunddaten, in die die Werte eingesetzt werden (Vorgabe: im PDF eingebettete Daten)")
-	lang := fs.String("lang", "", "Sprache der Vorlage, wie beim Rendern")
+	tplPath := fs.String("template", "", "template (ZIP or directory) the form was created with")
+	out := fs.String("o", "", "output file (default: input with the extension .xml)")
+	base := fs.String("data", "", "base data into which the values are inserted (default: data embedded in the PDF)")
+	lang := fs.String("lang", "", "language of the template, as for rendering")
 	pos, err := parse(fs, args)
 	if err != nil {
 		return 2
 	}
 	if len(pos) != 1 || *tplPath == "" {
-		fmt.Fprintln(stderr, "pdx extract-data: genau eine PDF-Datei und --template erwartet")
+		fmt.Fprintf(stderr, "pdx extract-data: %v\n", msg.New("PDX-CLI-201", "expected exactly one PDF file and --template"))
 		return 2
 	}
 	pdf, err := os.ReadFile(pos[0])
@@ -61,7 +62,7 @@ func cmdExtract(args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintf(stderr, "pdx extract-data: %v\n", werr)
 			return 2
 		}
-		fmt.Fprintf(stderr, "pdx extract-data: %s geschrieben, aber ungültig:\n%v\n", *out, err)
+		fmt.Fprintf(stderr, "pdx extract-data: %s written, but invalid:\n%v\n", *out, err)
 		return 1
 	}
 	if err != nil {
@@ -72,6 +73,6 @@ func cmdExtract(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "pdx extract-data: %v\n", err)
 		return 2
 	}
-	fmt.Fprintf(stdout, "%s: Daten gültig nach dem Daten-XSD\n", *out)
+	fmt.Fprintf(stdout, "%s: data valid against the data XSD\n", *out)
 	return 0
 }

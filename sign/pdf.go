@@ -14,11 +14,11 @@ import (
 	"strings"
 	"time"
 
-	"golang.org/x/crypto/ocsp"
-
+	"github.com/tim-riep/pdx/msg"
 	"github.com/tim-riep/pdx/pdf"
 	"github.com/tim-riep/pdx/pdf/incr"
 	"github.com/tim-riep/pdx/pdf/reader"
+	"golang.org/x/crypto/ocsp"
 )
 
 // Level is a level of PAdES baseline (ETSI EN 319 142-1 6.1).
@@ -68,10 +68,10 @@ func SignPDF(ctx context.Context, in []byte, s Signer, opt PDFOptions) ([]byte, 
 	}
 	rank, ok := levelRank[opt.Level]
 	if !ok {
-		return nil, fmt.Errorf("Stufe %q ist unbekannt, erlaubt sind B-B, B-T, B-LT, B-LTA", opt.Level)
+		return nil, msg.Errorf("PDX-SIGN-109", "unknown level %q, allowed are B-B, B-T, B-LT, B-LTA", opt.Level)
 	}
 	if rank >= 1 && opt.TSA == nil {
-		return nil, fmt.Errorf("Stufe %s braucht einen Zeitstempeldienst (--tsa)", opt.Level)
+		return nil, msg.Errorf("PDX-SIGN-110", "level %s needs a time stamp service (--tsa)", opt.Level)
 	}
 	if opt.Time.IsZero() {
 		opt.Time = time.Now()
@@ -84,7 +84,7 @@ func SignPDF(ctx context.Context, in []byte, s Signer, opt PDFOptions) ([]byte, 
 	}
 	certs := s.Certificates()
 	if len(certs) == 0 {
-		return nil, errors.New("der Signer hat kein Zertifikat")
+		return nil, msg.New("PDX-SIGN-105", "the signer has no certificate")
 	}
 	if err := checkValidity(certs, opt.Time); err != nil {
 		return nil, err
@@ -105,14 +105,14 @@ func SignPDF(ctx context.Context, in []byte, s Signer, opt PDFOptions) ([]byte, 
 	if name == "" {
 		name = certs[0].Subject.CommonName
 	}
-	lines := []string{"Digital signiert von " + name, "Datum: " + opt.Time.UTC().Format("2006-01-02 15:04 MST")}
+	lines := []string{"Digitally signed by " + name, "Date: " + opt.Time.UTC().Format("2006-01-02 15:04 MST")}
 	if opt.Reason != "" {
-		lines = append(lines, "Grund: "+opt.Reason)
+		lines = append(lines, "Reason: "+opt.Reason)
 	}
 	if opt.Location != "" {
-		lines = append(lines, "Ort: "+opt.Location)
+		lines = append(lines, "Location: "+opt.Location)
 	}
-	out, err := signRevision(in, opt.Field, "Signatur", sig, lines, opt.Reserve, func(content []byte) ([]byte, error) {
+	out, err := signRevision(in, opt.Field, "Signature", sig, lines, opt.Reserve, func(content []byte) ([]byte, error) {
 		so := SignedOptions{Detached: true}
 		if rank >= 1 {
 			so.Unsigned = func(signature []byte) ([][]byte, error) {
@@ -141,7 +141,7 @@ func SignPDF(ctx context.Context, in []byte, s Signer, opt PDFOptions) ([]byte, 
 		"SubFilter", pdf.Name("ETSI.RFC3161"),
 	)
 	var docToken []byte
-	out, err = signRevision(out, "", "Zeitstempel", docTS, nil, 8<<10, func(content []byte) ([]byte, error) {
+	out, err = signRevision(out, "", "Timestamp", docTS, nil, 8<<10, func(content []byte) ([]byte, error) {
 		tok, err := opt.TSA.Timestamp(ctx, content)
 		docToken = tok
 		return tok, err
@@ -159,9 +159,9 @@ func checkValidity(certs []*x509.Certificate, at time.Time) error {
 	for _, c := range certs {
 		switch {
 		case at.After(c.NotAfter):
-			errs = append(errs, fmt.Errorf("Zertifikat %q ist seit %s abgelaufen", c.Subject.CommonName, c.NotAfter.Format(time.DateOnly)))
+			errs = append(errs, msg.Errorf("PDX-SIGN-111", "certificate %q expired on %s", c.Subject.CommonName, c.NotAfter.Format(time.DateOnly)))
 		case at.Before(c.NotBefore):
-			errs = append(errs, fmt.Errorf("Zertifikat %q gilt erst ab %s", c.Subject.CommonName, c.NotBefore.Format(time.DateOnly)))
+			errs = append(errs, msg.Errorf("PDX-SIGN-112", "certificate %q is only valid from %s", c.Subject.CommonName, c.NotBefore.Format(time.DateOnly)))
 		}
 	}
 	return errors.Join(errs...)
@@ -194,17 +194,17 @@ func signRevision(in []byte, fieldName, prefix string, sig *pdf.Dict, lines []st
 	if fieldName != "" {
 		r, ok := findField(f, f.Root()["AcroForm"], fieldName)
 		if !ok {
-			return nil, fmt.Errorf("Signaturfeld %q fehlt im PDF", fieldName)
+			return nil, msg.Errorf("PDX-SIGN-113", "signature field %q is missing in the PDF", fieldName)
 		}
 		fieldRef = pdf.Ref{Num: r.Num}
 		if field, err = u.Dict(fieldRef); err != nil {
 			return nil, err
 		}
 		if ft, _ := field.Get("FT").(pdf.Name); ft != "Sig" {
-			return nil, fmt.Errorf("Feld %q ist kein Signaturfeld", fieldName)
+			return nil, msg.Errorf("PDX-SIGN-114", "field %q is not a signature field", fieldName)
 		}
 		if field.Has("V") {
-			return nil, fmt.Errorf("Signaturfeld %q ist bereits signiert", fieldName)
+			return nil, msg.Errorf("PDX-SIGN-115", "signature field %q is already signed", fieldName)
 		}
 		// In pdx, field and widget are one object. The new image names the
 		// signer and the time, Contents carries the same text for
@@ -216,7 +216,7 @@ func signRevision(in []byte, fieldName, prefix string, sig *pdf.Dict, lines []st
 	} else {
 		pages, pageRefs := f.Pages()
 		if len(pages) == 0 {
-			return nil, errors.New("das PDF hat keine Seiten")
+			return nil, msg.New("PDX-SIGN-116", "the PDF has no pages")
 		}
 		page := pdf.Ref{Num: pageRefs[0].Num}
 		fieldRef = u.Reserve()
@@ -261,13 +261,13 @@ func signRevision(in []byte, fieldName, prefix string, sig *pdf.Dict, lines []st
 	bi := bytes.Index(data[start:], mark)
 	ci := bytes.Index(data[start:], []byte("/Contents <"))
 	if bi < 0 || ci < 0 {
-		return nil, errors.New("Platzhalter der Signatur nicht gefunden")
+		return nil, msg.New("PDX-SIGN-117", "placeholder of the signature not found")
 	}
 	bi += start + len("/ByteRange ")
 	cStart := start + ci + len("/Contents ")
 	cEnd := cStart + 2 + 2*reserve
 	if data[cEnd-1] != '>' {
-		return nil, errors.New("Platzhalter für Contents hat nicht die erwartete Länge")
+		return nil, msg.New("PDX-SIGN-118", "the placeholder for Contents does not have the expected length")
 	}
 	br := fmt.Sprintf("[0 %d %d %d", cStart, cEnd, len(data)-cEnd)
 	width := len(pdf.Serialize(byteRangeMark))
@@ -279,7 +279,7 @@ func signRevision(in []byte, fieldName, prefix string, sig *pdf.Dict, lines []st
 	}
 	hx := strings.ToUpper(hex.EncodeToString(c))
 	if len(hx) > 2*reserve {
-		return nil, fmt.Errorf("Signatur braucht %d Bytes, reserviert sind %d", len(c), reserve)
+		return nil, msg.Errorf("PDX-SIGN-119", "the signature needs %d bytes, %d are reserved", len(c), reserve)
 	}
 	copy(data[cStart+1:], hx)
 	return data, nil
@@ -308,7 +308,7 @@ func acroForm(u *incr.Update, cat *pdf.Dict) (*pdf.Dict, pdf.Ref, error) {
 	case nil:
 		return pdf.D("Fields", pdf.Array{}), pdf.Ref{}, nil
 	}
-	return nil, pdf.Ref{}, errors.New("AcroForm hat einen unerwarteten Typ")
+	return nil, pdf.Ref{}, msg.New("PDX-SIGN-120", "AcroForm has an unexpected type")
 }
 
 // findField looks up a field by its full name.
@@ -410,7 +410,7 @@ func addDSS(ctx context.Context, in []byte, certs []*x509.Certificate, tokens []
 			return nil, err
 		}
 		if err := checkValidity(info.Certificates[:min(1, len(info.Certificates))], time.Now()); err != nil {
-			return nil, fmt.Errorf("Zeitstempeldienst: %w", err)
+			return nil, msg.Errorf("PDX-SIGN-121", "time stamp service: %w", err)
 		}
 		v.chain(info.Certificates)
 	}
@@ -490,7 +490,7 @@ func (v *validation) chain(certs []*x509.Certificate) {
 			}
 		}
 		if issuer == nil {
-			v.errs = append(v.errs, fmt.Errorf("Aussteller von %q nicht gefunden (AIA fehlt oder ist nicht erreichbar)", c.Subject.CommonName))
+			v.errs = append(v.errs, msg.Errorf("PDX-SIGN-122", "issuer of %q not found (AIA missing or not reachable)", c.Subject.CommonName))
 			continue
 		}
 		pool = append(pool, issuer)
@@ -529,7 +529,7 @@ func (v *validation) revocation(c, issuer *x509.Certificate) {
 			continue
 		}
 		if r.Status == ocsp.Revoked {
-			v.errs = append(v.errs, fmt.Errorf("Zertifikat %q ist gesperrt seit %s", c.Subject.CommonName, r.RevokedAt.Format(time.DateOnly)))
+			v.errs = append(v.errs, msg.Errorf("PDX-SIGN-123", "certificate %q was revoked on %s", c.Subject.CommonName, r.RevokedAt.Format(time.DateOnly)))
 			return
 		}
 		if r.Status == ocsp.Good {
@@ -549,7 +549,7 @@ func (v *validation) revocation(c, issuer *x509.Certificate) {
 		}
 		for _, e := range crl.RevokedCertificateEntries {
 			if e.SerialNumber.Cmp(c.SerialNumber) == 0 {
-				v.errs = append(v.errs, fmt.Errorf("Zertifikat %q ist laut CRL gesperrt", c.Subject.CommonName))
+				v.errs = append(v.errs, msg.Errorf("PDX-SIGN-124", "certificate %q is revoked according to the CRL", c.Subject.CommonName))
 				return
 			}
 		}
@@ -558,7 +558,7 @@ func (v *validation) revocation(c, issuer *x509.Certificate) {
 		break
 	}
 	if !got {
-		v.errs = append(v.errs, fmt.Errorf("für Zertifikat %q ist weder OCSP noch CRL abrufbar", c.Subject.CommonName))
+		v.errs = append(v.errs, msg.Errorf("PDX-SIGN-125", "neither OCSP nor CRL can be fetched for certificate %q", c.Subject.CommonName))
 	}
 }
 
@@ -588,7 +588,7 @@ func (v *validation) do(req *http.Request) ([]byte, error) {
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%s antwortet mit %s", req.URL, resp.Status)
+		return nil, msg.Errorf("PDX-SIGN-126", "%s answers with %s", req.URL, resp.Status)
 	}
 	return io.ReadAll(io.LimitReader(resp.Body, maxFetch))
 }

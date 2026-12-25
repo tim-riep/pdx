@@ -35,9 +35,14 @@ jobs:
           fi
       - run: go vet ./...
       - run: CGO_ENABLED=0 go test ./...
+      - run: make notices-check messages-check
+
+  # No release without valid PDF/A and PDF/UA.
+  conformance:
+    uses: ./.github/workflows/conformance.yml
 
   cli:
-    needs: check
+    needs: [check, conformance]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -94,7 +99,7 @@ jobs:
   # macOS binaries are built on macOS, signed with Developer ID and
   # notarized (packaging/macos).
   cli-darwin:
-    needs: check
+    needs: [check, conformance]
     runs-on: macos-15
     env:
       MACOS_REQUIRE_NOTARIZATION: "1"
@@ -136,7 +141,7 @@ jobs:
           path: dist/*
 
   designer:
-    needs: check
+    needs: [check, conformance]
     strategy:
       matrix:
         include:
@@ -234,7 +239,7 @@ jobs:
           path: dist/*
 
   image:
-    needs: check
+    needs: [check, conformance]
     runs-on: ubuntu-24.04
     permissions:
       contents: read

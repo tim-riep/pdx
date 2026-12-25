@@ -5,11 +5,13 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"github.com/tim-riep/pdx/check"
 	"io"
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/tim-riep/pdx/check"
+	"github.com/tim-riep/pdx/msg"
 
 	"github.com/tim-riep/pdx"
 	"github.com/tim-riep/pdx/areatree"
@@ -40,15 +42,15 @@ func stripExt(p string) string {
 func cmdCompile(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("compile", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	out := fs.String("o", "", "Ausgabedatei (Vorgabe: Vorlage mit Endung .xsl)")
-	lang := fs.String("lang", "", "Sprache der Texte und Formate (Vorgabe: Sprache der Vorlage)")
-	srcmap := fs.String("source-map", "", "Quellzuordnung zusätzlich als JSON in diese Datei schreiben")
+	out := fs.String("o", "", "output file (default: template with the extension .xsl)")
+	lang := fs.String("lang", "", "language of the texts and formats (default: language of the template)")
+	srcmap := fs.String("source-map", "", "also write the source map as JSON to this file")
 	pos, err := parse(fs, args)
 	if err != nil {
 		return 2
 	}
 	if len(pos) != 1 {
-		fmt.Fprintln(stderr, "pdx compile: genau eine Vorlage (ZIP oder Verzeichnis) erwartet")
+		fmt.Fprintf(stderr, "pdx compile: %v\n", msg.New("PDX-CLI-208", "expected exactly one template (ZIP or directory)"))
 		return 2
 	}
 	p, err := pkg.Open(pos[0])
@@ -76,7 +78,7 @@ func cmdCompile(args []string, stdout, stderr io.Writer) int {
 			return 1
 		}
 	}
-	fmt.Fprintf(stdout, "%s: %d Zeilen XSLT\n", *out, strings.Count(string(res.XSLT), "\n"))
+	fmt.Fprintf(stdout, "%s: %d lines of XSLT\n", *out, strings.Count(string(res.XSLT), "\n"))
 	return 0
 }
 
@@ -129,7 +131,7 @@ func renderTemplate(tplPath, data, out string, opts pdx.TemplateOptions, foOut, 
 			return 1
 		}
 	}
-	fmt.Fprintf(stdout, "%s: %d Seiten, %d Bytes, Profil %s\n", out, len(res.Tree.Pages), len(res.PDF), opts.Profile)
+	fmt.Fprintf(stdout, "%s: %d pages, %d bytes, profile %s\n", out, len(res.Tree.Pages), len(res.PDF), opts.Profile)
 	return 0
 }
 
@@ -138,17 +140,17 @@ func renderTemplate(tplPath, data, out string, opts pdx.TemplateOptions, foOut, 
 func cmdCheck(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("check", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	format := fs.String("format", "text", "Ausgabeformat text oder json")
+	format := fs.String("format", "text", "output format text or json")
 	pos, err := parse(fs, args)
 	if err != nil {
 		return 2
 	}
 	if len(pos) != 1 {
-		fmt.Fprintln(stderr, "pdx check: genau eine Vorlage (ZIP oder Verzeichnis) erwartet")
+		fmt.Fprintf(stderr, "pdx check: %v\n", msg.New("PDX-CLI-208", "expected exactly one template (ZIP or directory)"))
 		return 2
 	}
 	if *format != "text" && *format != "json" {
-		fmt.Fprintf(stderr, "pdx check: Format %q unbekannt\n", *format)
+		fmt.Fprintf(stderr, "pdx check: %v\n", msg.Errorf("PDX-CLI-206", "unknown format %q", *format))
 		return 2
 	}
 	findings := check.Path(pos[0])
@@ -164,7 +166,7 @@ func cmdCheck(args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintln(stdout, f)
 		}
 		if len(findings) == 0 {
-			fmt.Fprintf(stdout, "%s: keine Befunde\n", pos[0])
+			fmt.Fprintf(stdout, "%s: no findings\n", pos[0])
 		}
 	}
 	if dataschema.HasErrors(findings) {
@@ -177,13 +179,13 @@ func cmdCheck(args []string, stdout, stderr io.Writer) int {
 func cmdFmt(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("fmt", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	write := fs.Bool("w", false, "Datei überschreiben statt auf die Standardausgabe zu schreiben")
+	write := fs.Bool("w", false, "overwrite the file instead of writing to standard output")
 	pos, err := parse(fs, args)
 	if err != nil {
 		return 2
 	}
 	if len(pos) != 1 {
-		fmt.Fprintln(stderr, "pdx fmt: genau eine template.xml erwartet")
+		fmt.Fprintf(stderr, "pdx fmt: %v\n", msg.New("PDX-CLI-209", "expected exactly one template.xml"))
 		return 2
 	}
 	src, err := os.ReadFile(pos[0])
@@ -208,7 +210,7 @@ func cmdFmt(args []string, stdout, stderr io.Writer) int {
 		printErr(stderr, "fmt", err)
 		return 1
 	}
-	fmt.Fprintf(stdout, "%s: neu formatiert\n", pos[0])
+	fmt.Fprintf(stdout, "%s: reformatted\n", pos[0])
 	return 0
 }
 
@@ -216,13 +218,13 @@ func cmdFmt(args []string, stdout, stderr io.Writer) int {
 func cmdPack(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("pack", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	out := fs.String("o", "", "Ausgabedatei (Vorgabe: Verzeichnis mit Endung .zip)")
+	out := fs.String("o", "", "output file (default: directory with the extension .zip)")
 	pos, err := parse(fs, args)
 	if err != nil {
 		return 2
 	}
 	if len(pos) != 1 {
-		fmt.Fprintln(stderr, "pdx pack: genau ein Vorlagenverzeichnis erwartet")
+		fmt.Fprintf(stderr, "pdx pack: %v\n", msg.New("PDX-CLI-210", "expected exactly one template directory"))
 		return 2
 	}
 	p, err := pkg.ReadDir(pos[0])
@@ -242,6 +244,6 @@ func cmdPack(args []string, stdout, stderr io.Writer) int {
 		printErr(stderr, "pack", err)
 		return 1
 	}
-	fmt.Fprintf(stdout, "%s: %d Dateien, %d Bytes\n", *out, len(p.Files)+1, len(b))
+	fmt.Fprintf(stdout, "%s: %d files, %d bytes\n", *out, len(p.Files)+1, len(b))
 	return 0
 }

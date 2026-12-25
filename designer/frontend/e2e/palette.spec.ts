@@ -23,14 +23,14 @@ test("Befehlspalette und Verschieben mit Pfeiltasten", async ({ page }) => {
   await expect(x).toHaveValue("21mm");
   await page.locator("body").press("Shift+ArrowDown");
   await expect(y).toHaveValue("55mm");
-  await page.getByRole("button", { name: "Rückgängig", exact: true }).click();
-  await page.getByRole("button", { name: "Rückgängig", exact: true }).click();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(x).toHaveValue("20mm");
   await expect(y).toHaveValue("45mm");
 
   // Run a command: switch the area.
   await page.keyboard.press("ControlOrMeta+k");
-  await page.keyboard.type("xpath zeigen");
+  await page.keyboard.type("Show xpath");
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("xpath-panel")).toBeVisible();
 
@@ -42,5 +42,5 @@ test("Befehlspalette und Verschieben mit Pfeiltasten", async ({ page }) => {
   // In flowing subforms the arrows move nothing.
   await selectInTree(page, ["inhalt", "titel"]);
   await page.locator("body").press("ArrowRight");
-  await expect(page.getByRole("button", { name: "Rückgängig", exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Undo", exact: true })).toBeDisabled();
 });

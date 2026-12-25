@@ -47,11 +47,11 @@ func TestParse(t *testing.T) {
 func TestErrors(t *testing.T) {
 	cases := map[string]string{
 		`<x/>`: "fo:root",
-		`<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format"><fo:float/></fo:root>`:            "fo:float wird noch nicht unterstützt",
-		`<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format"><fo:block/></fo:root>`:            "fo:block ist in fo:root nicht erlaubt",
-		`<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">Text</fo:root>`:                   "keinen Text",
-		`<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format"><fo:layout-master-set></fo:root>`: "nicht wohlgeformt",
-		``: "leer",
+		`<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format"><fo:float/></fo:root>`:            "fo:float is not supported",
+		`<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format"><fo:block/></fo:root>`:            "fo:block is not allowed in fo:root",
+		`<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">Text</fo:root>`:                   "must not contain text",
+		`<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format"><fo:layout-master-set></fo:root>`: "not well-formed",
+		``: "empty",
 	}
 	for in, want := range cases {
 		_, err := ParseBytes([]byte(in))

@@ -72,12 +72,12 @@ const minimal = `<template xmlns="https://github.com/tim-riep/pdx/ns/template/1"
 
 func TestRejects(t *testing.T) {
 	cases := map[string]map[string]string{
-		"unzulässig":   {"template.xml": minimal, "../etc/passwd": "x"},
-		"gehört nicht": {"template.xml": minimal, "readme.txt": "x"},
-		"fehlt":        {"assets/logo.png": "x"},
+		"is not allowed":  {"template.xml": minimal, "../etc/passwd": "x"},
+		"does not belong": {"template.xml": minimal, "readme.txt": "x"},
+		"is missing":      {"assets/logo.png": "x"},
 		// Entity declarations in schemas and samples go to the parser of go-xslt.
-		"schema/a.xsd: XML mit Entity": {"template.xml": minimal, "schema/a.xsd": `<!DOCTYPE s [<!ENTITY a "x">]><s/>`},
-		"ENTITY":                       {"template.xml": minimal, "samples/a.xml": `<!DOCTYPE r [<!ENTITY a "x">]><r>&a;</r>`},
+		"schema/a.xsd: XML with entity": {"template.xml": minimal, "schema/a.xsd": `<!DOCTYPE s [<!ENTITY a "x">]><s/>`},
+		"ENTITY":                        {"template.xml": minimal, "samples/a.xml": `<!DOCTYPE r [<!ENTITY a "x">]><r>&a;</r>`},
 	}
 	for want, files := range cases {
 		if _, err := Read(zipOf(files)); err == nil || !strings.Contains(err.Error(), want) {

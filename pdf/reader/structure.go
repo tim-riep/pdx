@@ -5,6 +5,8 @@ import (
 	"io"
 	"sort"
 	"strings"
+
+	"github.com/tim-riep/pdx/msg"
 )
 
 // Node is a structure element with the text of its marked content.
@@ -67,32 +69,32 @@ func (f *File) ReadStructure() (*Structure, error) {
 	for pi, p := range pages {
 		pc, err := f.Content(p)
 		if err != nil {
-			return nil, fmt.Errorf("Seite %d: %w", pi+1, err)
+			return nil, msg.Errorf("PDX-PDF-401", "page %d: %w", pi+1, err)
 		}
 		st.Artifacts += len(pc.ArtifactText)
 		for i := range pc.Marked {
 			m := &pc.Marked[i]
 			k := mcKey{pi, m.MCID}
 			if _, dup := content[k]; dup {
-				st.problem("Seite %d: MCID %d ist doppelt", pi+1, m.MCID)
+				st.problem("PDX-PDF-402", "page %d: MCID %d is a duplicate", pi+1, m.MCID)
 			}
 			content[k] = m
 		}
 		// Untagged files may have unmarked content.
 		if pc.Unmarked > 0 && (st.Marked || root["StructTreeRoot"] != nil) {
-			st.problem("Seite %d: %d zeichnende Operatoren ohne Markierung", pi+1, pc.Unmarked)
+			st.problem("PDX-PDF-403", "page %d: %d painting operators without marking", pi+1, pc.Unmarked)
 		}
 		if pc.Nested > 0 {
-			st.problem("Seite %d: %d Artefakte in Inhalt oder Inhalte in Artefakten", pi+1, pc.Nested)
+			st.problem("PDX-PDF-404", "page %d: %d artifacts in content or content in artifacts", pi+1, pc.Nested)
 		}
 		if len(pc.Marked) > 0 && p["StructParents"] == nil {
-			st.problem("Seite %d: /StructParents fehlt", pi+1)
+			st.problem("PDX-PDF-405", "page %d: /StructParents is missing", pi+1)
 		}
 	}
 	str := f.Dict(root["StructTreeRoot"])
 	if str == nil {
 		if len(content) > 0 {
-			st.problem("markierter Inhalt ohne StructTreeRoot")
+			st.problem("PDX-PDF-406", "marked content without StructTreeRoot")
 		}
 		return st, nil
 	}
@@ -106,7 +108,7 @@ func (f *File) ReadStructure() (*Structure, error) {
 		r, _ := o.(Ref)
 		if r.Num != 0 {
 			if seen[r] {
-				st.problem("Strukturelement %d kommt mehrfach vor", r.Num)
+				st.problem("PDX-PDF-407", "structure element %d occurs several times", r.Num)
 				return nil
 			}
 			seen[r] = true
@@ -156,11 +158,11 @@ func (f *File) ReadStructure() (*Structure, error) {
 				key := mcKey{page, mcid}
 				m, ok := content[key]
 				if !ok {
-					st.problem("%s verweist auf Seite %d MCID %d, die es nicht gibt", n.Type, page+1, mcid)
+					st.problem("PDX-PDF-408", "%s refers to page %d MCID %d, which does not exist", n.Type, page+1, mcid)
 					return
 				}
 				if used[key] {
-					st.problem("Seite %d MCID %d gehört zu mehreren Elementen", page+1, mcid)
+					st.problem("PDX-PDF-409", "page %d MCID %d belongs to several elements", page+1, mcid)
 				}
 				used[key] = true
 				owner[key] = r
@@ -194,9 +196,9 @@ func (f *File) ReadStructure() (*Structure, error) {
 						desc += fmt.Sprintf(" %q", textString(c))
 					}
 					if sp, ok := f.Int(a["StructParent"]); !ok {
-						st.problem("%s ohne /StructParent", desc)
+						st.problem("PDX-PDF-410", "%s without /StructParent", desc)
 					} else if pr, _ := parentTree[sp].(Ref); pr != r {
-						st.problem("ParentTree %d zeigt nicht auf das Element der %s", sp, desc)
+						st.problem("PDX-PDF-411", "ParentTree %d does not point to the element of the %s", sp, desc)
 					}
 					n.Annots = append(n.Annots, desc)
 					n.Items = append(n.Items, Item{Annot: desc})
@@ -217,7 +219,7 @@ func (f *File) ReadStructure() (*Structure, error) {
 				st.Root = c
 			} else {
 				st.Root.Kids = append(st.Root.Kids, c)
-				st.problem("StructTreeRoot hat mehr als ein Wurzelelement")
+				st.problem("PDX-PDF-412", "StructTreeRoot has more than one root element")
 			}
 		}
 	}
@@ -233,7 +235,7 @@ func (f *File) ReadStructure() (*Structure, error) {
 	})
 	for _, k := range keys {
 		if !used[k] {
-			st.problem("Seite %d MCID %d gehört zu keinem Element", k.page+1, k.mcid)
+			st.problem("PDX-PDF-413", "page %d MCID %d belongs to no element", k.page+1, k.mcid)
 			continue
 		}
 		sp, ok := f.Int(pages[k.page]["StructParents"])
@@ -242,16 +244,16 @@ func (f *File) ReadStructure() (*Structure, error) {
 		}
 		arr := f.Array(parentTree[sp])
 		if k.mcid >= len(arr) {
-			st.problem("ParentTree der Seite %d hat keinen Eintrag für MCID %d", k.page+1, k.mcid)
+			st.problem("PDX-PDF-414", "the ParentTree of page %d has no entry for MCID %d", k.page+1, k.mcid)
 		} else if r, _ := arr[k.mcid].(Ref); r != owner[k] {
-			st.problem("ParentTree der Seite %d zeigt für MCID %d auf ein anderes Element", k.page+1, k.mcid)
+			st.problem("PDX-PDF-415", "the ParentTree of page %d points to another element for MCID %d", k.page+1, k.mcid)
 		}
 	}
 	return st, nil
 }
 
-func (s *Structure) problem(format string, args ...any) {
-	s.Problems = append(s.Problems, fmt.Sprintf(format, args...))
+func (s *Structure) problem(code, format string, args ...any) {
+	s.Problems = append(s.Problems, msg.Join(code, fmt.Sprintf(format, args...)))
 }
 
 func (f *File) kidsOf(o Object) Array {
@@ -329,9 +331,9 @@ func joinText(parts []string) string {
 func (s *Structure) Format(w io.Writer) error {
 	var b strings.Builder
 	if s.Root == nil {
-		b.WriteString("kein Strukturbaum\n")
+		b.WriteString("no structure tree\n")
 	} else {
-		fmt.Fprintf(&b, "MarkInfo Marked %v, Sprache %q, %d Artefakttexte\n", s.Marked, s.Lang, s.Artifacts)
+		fmt.Fprintf(&b, "MarkInfo Marked %v, language %q, %d artifact texts\n", s.Marked, s.Lang, s.Artifacts)
 		var node func(n *Node, depth int)
 		node = func(n *Node, depth int) {
 			b.WriteString(strings.Repeat("  ", depth))
@@ -379,7 +381,7 @@ func (s *Structure) Format(w io.Writer) error {
 		node(s.Root, 0)
 	}
 	for _, p := range s.Problems {
-		b.WriteString("Befund: " + p + "\n")
+		b.WriteString("finding: " + p + "\n")
 	}
 	_, err := io.WriteString(w, b.String())
 	return err

@@ -206,7 +206,7 @@ func TestFormAccessible(t *testing.T) {
 	}
 	ids := map[string]bool{}
 	for _, e := range es {
-		if strings.Contains(e.Msg, "Formularfeld ohne Bezeichnung") {
+		if strings.Contains(e.Msg, "form field without a label") {
 			ids[e.ID] = true
 		}
 	}

@@ -26,15 +26,15 @@ import (
 )
 
 func main() {
-	base := flag.String("url", "http://127.0.0.1:8080", "Adresse von pdx-server")
-	id := flag.String("id", "rechnung", "Vorlage")
-	dataPath := flag.String("data", "", "Daten-XML")
-	prof := flag.String("profile", "pdfa-3b", "Profil")
-	conc := flag.Int("c", 8, "parallele Anfragen")
-	dur := flag.Duration("d", 30*time.Second, "Dauer")
-	warm := flag.Duration("warmup", 3*time.Second, "Aufwärmen vor der Messung")
-	maxP95 := flag.Duration("p95", 0, "Zielwert: p95 höchstens so lang (0 ohne Prüfung)")
-	minRate := flag.Float64("rate", 0, "Zielwert: mindestens so viele PDFs pro Sekunde (0 ohne Prüfung)")
+	base := flag.String("url", "http://127.0.0.1:8080", "address of pdx-server")
+	id := flag.String("id", "rechnung", "template")
+	dataPath := flag.String("data", "", "data XML")
+	prof := flag.String("profile", "pdfa-3b", "profile")
+	conc := flag.Int("c", 8, "parallel requests")
+	dur := flag.Duration("d", 30*time.Second, "duration")
+	warm := flag.Duration("warmup", 3*time.Second, "warm-up before measuring")
+	maxP95 := flag.Duration("p95", 0, "target: p95 at most this long (0 without check)")
+	minRate := flag.Float64("rate", 0, "target: at least this many PDFs per second (0 without check)")
 	flag.Parse()
 	data, err := os.ReadFile(*dataPath)
 	if err != nil {
@@ -88,25 +88,25 @@ func main() {
 		}
 		return lat[min(len(lat)-1, int(float64(len(lat))*p))].Round(time.Millisecond)
 	}
-	fmt.Printf("Profil %s, %d parallel, %s\n", *prof, *conc, total.Round(time.Second))
-	fmt.Printf("PDFs: %d (%.1f/s), Fehler: %d, Größe im Mittel %d KB\n", len(lat), float64(len(lat))/total.Seconds(), errs, bytes/int64(max(1, len(lat)))/1024)
+	fmt.Printf("profile %s, %d parallel, %s\n", *prof, *conc, total.Round(time.Second))
+	fmt.Printf("PDFs: %d (%.1f/s), errors: %d, average size %d KB\n", len(lat), float64(len(lat))/total.Seconds(), errs, bytes/int64(max(1, len(lat)))/1024)
 	fmt.Printf("p50 %v, p95 %v, p99 %v, max %v\n", pct(0.50), pct(0.95), pct(0.99), pct(1))
 	rate := float64(len(lat)) / total.Seconds()
 	var failed []string
 	if errs > 0 {
-		failed = append(failed, fmt.Sprintf("%d Fehler", errs))
+		failed = append(failed, fmt.Sprintf("%d errors", errs))
 	}
 	if *maxP95 > 0 && pct(0.95) > *maxP95 {
-		failed = append(failed, fmt.Sprintf("p95 %v über %v", pct(0.95), *maxP95))
+		failed = append(failed, fmt.Sprintf("p95 %v above %v", pct(0.95), *maxP95))
 	}
 	if *minRate > 0 && rate < *minRate {
-		failed = append(failed, fmt.Sprintf("%.1f PDFs/s unter %.1f", rate, *minRate))
+		failed = append(failed, fmt.Sprintf("%.1f PDFs/s below %.1f", rate, *minRate))
 	}
 	if len(failed) > 0 {
-		fmt.Println("Zielwerte verfehlt:", strings.Join(failed, ", "))
+		fmt.Println("targets missed:", strings.Join(failed, ", "))
 		os.Exit(1)
 	}
 	if *maxP95 > 0 || *minRate > 0 {
-		fmt.Println("Zielwerte erreicht")
+		fmt.Println("targets reached")
 	}
 }

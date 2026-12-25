@@ -5,7 +5,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
-	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -15,10 +14,12 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/tim-riep/pdx/msg"
 )
 
 // ErrNotFound reports a missing template or version.
-var ErrNotFound = errors.New("nicht gefunden")
+var ErrNotFound = msg.New("PDX-SRV-118", "not found")
 
 // Version describes a stored version of a template. Versions are
 // immutable and numbered consecutively.
@@ -128,7 +129,7 @@ func (d *DirStore) Get(_ context.Context, id, version string) ([]byte, string, e
 func (d *DirStore) Put(ctx context.Context, id string, raw []byte) (Version, bool, error) {
 	dir, err := d.path(id)
 	if err != nil {
-		return Version{}, false, fmt.Errorf("Vorlagen-ID %q ist ungültig", id)
+		return Version{}, false, msg.Errorf("PDX-SRV-119", "template ID %q is invalid", id)
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return Version{}, false, err
@@ -256,7 +257,7 @@ func (m *MemStore) Get(_ context.Context, id, version string) ([]byte, string, e
 
 func (m *MemStore) Put(_ context.Context, id string, raw []byte) (Version, bool, error) {
 	if !ValidID(id) {
-		return Version{}, false, fmt.Errorf("Vorlagen-ID %q ist ungültig", id)
+		return Version{}, false, msg.Errorf("PDX-SRV-119", "template ID %q is invalid", id)
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()

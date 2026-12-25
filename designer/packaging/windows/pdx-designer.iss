@@ -55,7 +55,6 @@ SignToolRetryCount=0
 #endif
 
 [Languages]
-Name: "de"; MessagesFile: "compiler:Languages\German.isl"
 Name: "en"; MessagesFile: "compiler:Default.isl"
 
 [Files]
@@ -89,5 +88,5 @@ end;
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if (CurStep = ssPostInstall) and not HasWebView2() and not WizardSilent() then
-    MsgBox('pdx Designer braucht die Microsoft Edge WebView2-Laufzeit. Sie ist in Windows 11 enthalten, unter Windows 10 bitte von https://developer.microsoft.com/microsoft-edge/webview2/ installieren.', mbInformation, MB_OK);
+    MsgBox('pdx Designer needs the Microsoft Edge WebView2 runtime. Windows 11 includes it, on Windows 10 please install it from https://developer.microsoft.com/microsoft-edge/webview2/.', mbInformation, MB_OK);
 end;

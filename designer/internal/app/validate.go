@@ -19,15 +19,17 @@ import (
 
 // Problem is a finding of the running check.
 type Problem struct {
-	// Level is error or hint.
+	// Level is error or warning.
 	Level string `json:"level"`
-	// Source is vorlage (template, references, compilation, bindings) or
-	// beispiel (sample data against the data XSD).
+	// Source is template (template, references, compilation, bindings) or
+	// sample (sample data against the data XSD).
 	Source string `json:"source"`
 	// Ref is the template element, empty for findings without reference.
 	Ref string `json:"ref"`
 	// File is the file in the package for sample data.
 	File string `json:"file"`
+	// Code is the message code, see docs/messages.md.
+	Code string `json:"code"`
 	Msg  string `json:"msg"`
 }
 
@@ -159,8 +161,8 @@ func presenceProblems(p *pkg.Package) []Problem {
 			if ctx, err := schema.Context(p.Template, n); err == nil {
 				probs, _ := xpath.Paths(sc, ctx, expr)
 				for _, pr := range probs {
-					out = append(out, Problem{Level: string(dataschema.Warning), Source: "vorlage", Ref: n.NearestID(),
-						Msg: "Präsenz: " + pr.Message})
+					out = append(out, Problem{Level: string(dataschema.Warning), Source: "template", Ref: n.NearestID(),
+						Code: "PDX-DES-146", Msg: "presence: " + pr.Message})
 				}
 			}
 		}
@@ -175,10 +177,10 @@ func presenceProblems(p *pkg.Package) []Problem {
 func problemsOf(fs []dataschema.Finding) []Problem {
 	out := make([]Problem, 0, len(fs))
 	for _, f := range fs {
-		p := Problem{Level: string(f.Level), Source: "vorlage", Ref: f.ID, Msg: f.Msg}
+		p := Problem{Level: string(f.Level), Source: "template", Ref: f.ID, Code: f.Code, Msg: f.Msg}
 		// Findings for sample data start with the file name.
 		if name, rest, ok := strings.Cut(f.Msg, " "); ok && f.ID == "" && strings.HasPrefix(name, "samples/") {
-			p.Source, p.File, p.Msg = "beispiel", name, rest
+			p.Source, p.File, p.Msg = "sample", name, rest
 		}
 		out = append(out, p)
 	}

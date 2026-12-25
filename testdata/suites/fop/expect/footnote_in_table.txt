@@ -1,0 +1,7 @@
+# Expectation from Apache FOP 2.11 (fop -r), generated with PDX_FOP=1 PDX_SUITE_UPDATE=1
+pages 1
+1 - 13.149 Footnote in normal block1).
+1 0.000 27.549 table-cell1
+1 - 30.390 Footnote in table2).
+1 - 332.331 1) The footnote from the normal block.
+1 - 349.572 2) The footnote from the table.

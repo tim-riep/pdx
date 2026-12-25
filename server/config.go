@@ -9,11 +9,12 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"os"
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/tim-riep/pdx/msg"
 )
 
 // Permissions of an API key.
@@ -103,7 +104,7 @@ func LoadConfig(path string) (*Config, error) {
 	dec := json.NewDecoder(strings.NewReader(string(b)))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&c); err != nil {
-		return nil, fmt.Errorf("Konfiguration %s: %v", path, err)
+		return nil, msg.Errorf("PDX-SRV-110", "configuration %s: %v", path, err)
 	}
 	return &c, c.Check()
 }
@@ -147,29 +148,29 @@ func (c *Config) Check() error {
 		k := &c.Keys[i]
 		h, err := hex.DecodeString(k.SHA256)
 		if err != nil || len(h) != sha256.Size {
-			errs = append(errs, fmt.Errorf("Schlüssel %q: sha256 ist kein SHA-256-Hash in Hex", k.Name))
+			errs = append(errs, msg.Errorf("PDX-SRV-111", "key %q: sha256 is not a SHA-256 hash in hex", k.Name))
 		}
 		k.hash = h
 		// The same hash would mean the same key with unclear permissions.
 		if other, dup := hashes[strings.ToLower(k.SHA256)]; dup && len(h) == sha256.Size {
-			errs = append(errs, fmt.Errorf("Schlüssel %q und %q haben denselben Hash", other, k.Name))
+			errs = append(errs, msg.Errorf("PDX-SRV-112", "keys %q and %q have the same hash", other, k.Name))
 		}
 		hashes[strings.ToLower(k.SHA256)] = k.Name
 		if k.Name == "" || names[k.Name] {
-			errs = append(errs, fmt.Errorf("Schlüssel %d: Name fehlt oder ist doppelt", i+1))
+			errs = append(errs, msg.Errorf("PDX-SRV-113", "key %d: the name is missing or a duplicate", i+1))
 		}
 		names[k.Name] = true
 		if len(k.Rights) == 0 {
-			errs = append(errs, fmt.Errorf("Schlüssel %q: keine Rechte", k.Name))
+			errs = append(errs, msg.Errorf("PDX-SRV-114", "key %q: no rights", k.Name))
 		}
 		for _, r := range k.Rights {
 			if !slices.Contains(allRights, r) {
-				errs = append(errs, fmt.Errorf("Schlüssel %q: Recht %q ist unbekannt, erlaubt sind %s", k.Name, r, strings.Join(allRights, ", ")))
+				errs = append(errs, msg.Errorf("PDX-SRV-115", "key %q: unknown right %q, allowed are %s", k.Name, r, strings.Join(allRights, ", ")))
 			}
 		}
 	}
 	if c.MaxBody < 0 || c.MaxConcurrent < 0 {
-		errs = append(errs, errors.New("maxBody und maxConcurrent dürfen nicht negativ sein"))
+		errs = append(errs, msg.New("PDX-SRV-116", "maxBody and maxConcurrent must not be negative"))
 	}
 	return errors.Join(errs...)
 }

@@ -11,12 +11,12 @@
   function open(task: Task): boolean {
     if (sd.done[task.id]) return false;
     const ps = problems.report?.problems ?? [];
-    if (task.samples) return ps.some((p) => p.source === "beispiel");
+    if (task.samples) return ps.some((p) => p.source === "sample");
     return task.refs.some((r) => node(r) && ps.some((p) => p.ref === r));
   }
 
   const list = $derived(entries());
-  const errors = $derived(list.filter((e) => e.level === "Fehler").length);
+  const errors = $derived(list.filter((e) => e.level === "error").length);
 
   // A click leads to the element: selection, hierarchy and canvas follow.
   function go(e: Entry) {
@@ -50,7 +50,7 @@
             <input type="checkbox" checked={!isOpen} aria-label={t("schemadiff.done")} onchange={(e) => (sd.done[task.id] = e.currentTarget.checked)} />
             <span class="text">{task.text}</span>
             {#each task.refs.filter((r) => node(r)) as r (r)}
-              <button class="ref" onclick={() => go({ level: "", source: "", ref: r, file: "", msg: "" })}>{r}</button>
+              <button class="ref" onclick={() => go({ level: "", source: "", ref: r, file: "", code: "", msg: "" })}>{r}</button>
             {/each}
           </li>
         {/each}
@@ -65,12 +65,12 @@
     </p>
     <ul>
       {#each list as e, i (i)}
-        <li class:error={e.level === "Fehler"} class:selected={!!e.ref && selection.ref === e.ref}>
+        <li class:error={e.level === "error"} class:selected={!!e.ref && selection.ref === e.ref}>
           <button disabled={!e.ref} title={e.ref ? t("problems.goto") : ""} onclick={() => go(e)} data-ref={e.ref}>
-            <span class="mark" aria-label={e.level}>{e.level === "Fehler" ? "✗" : "!"}</span>
+            <span class="mark" aria-label={e.level}>{e.level === "error" ? "✗" : "!"}</span>
             <span class="source">{t(`problems.source.${e.source}`)}</span>
             <span class="where">{where(e)}{#if e.ref && node(e.ref)}<code>{e.ref}</code>{/if}</span>
-            <span class="msg">{e.msg}</span>
+            <span class="msg">{e.msg}{#if e.code} <code>{e.code}</code>{/if}</span>
           </button>
         </li>
       {/each}

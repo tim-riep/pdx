@@ -1,13 +1,13 @@
 package app
 
 import (
-	"errors"
 	"fmt"
 	"sort"
 	"strings"
 
 	"github.com/tim-riep/pdx/designer/internal/model"
 	"github.com/tim-riep/pdx/designer/internal/schema"
+	"github.com/tim-riep/pdx/msg"
 	"github.com/tim-riep/pdx/template"
 )
 
@@ -39,11 +39,11 @@ func positioned(n *template.Node) bool {
 // buildDrop creates the command for a dragged data node.
 func buildDrop(t *template.Template, s *schema.Schema, drop Drop) (model.Command, string, error) {
 	if s == nil {
-		return model.Command{}, "", errors.New("die Vorlage hat kein Daten-XSD")
+		return model.Command{}, "", msg.New("PDX-DES-102", "the template has no data XSD")
 	}
 	node := s.Find(drop.Path)
 	if node == nil {
-		return model.Command{}, "", fmt.Errorf("Datenknoten %s nicht gefunden", drop.Path)
+		return model.Command{}, "", msg.Errorf("PDX-DES-103", "data node %s not found", drop.Path)
 	}
 	parent, err := model.Resolve(t, drop.Parent)
 	if err != nil {
@@ -59,7 +59,7 @@ func buildDrop(t *template.Template, s *schema.Schema, drop Drop) (model.Command
 	switch {
 	case parent.Name == "text" || parent.Name == "span":
 		if node.Type == "" {
-			return model.Command{}, "", errors.New("in einen Text lassen sich nur einfache Werte einfügen")
+			return model.Command{}, "", msg.New("PDX-DES-104", "only simple values can be inserted into a text")
 		}
 		el = b.field(node, rel)
 	case node.Repeated() && !node.Attr:
@@ -75,7 +75,7 @@ func buildDrop(t *template.Template, s *schema.Schema, drop Drop) (model.Command
 	top := el
 	if positioned(parent) {
 		if !hasPlacement(el) {
-			top = template.NewElement("subform", template.Attr{Name: "id", Value: b.id(el.ID() + "-bereich")},
+			top = template.NewElement("subform", template.Attr{Name: "id", Value: b.id(el.ID() + "-area")},
 				template.Attr{Name: "layout", Value: "flowed"}, template.Attr{Name: "w", Value: "120mm"})
 			top.InsertChild(-1, el)
 		}
@@ -190,19 +190,19 @@ func (b *builder) table(n *schema.Node, bind string) *template.Node {
 		cols = []*schema.Node{n}
 	}
 	for range cols {
-		tbl.InsertChild(-1, template.NewElement("column", template.Attr{Name: "id", Value: b.id(id + "-sp")}, template.Attr{Name: "width", Value: "1*"}))
+		tbl.InsertChild(-1, template.NewElement("column", template.Attr{Name: "id", Value: b.id(id + "-col")}, template.Attr{Name: "width", Value: "1*"}))
 	}
-	head := template.NewElement("header", template.Attr{Name: "id", Value: b.id(id + "-kopf")}, template.Attr{Name: "repeat", Value: "true"})
-	hrow := template.NewElement("row", template.Attr{Name: "id", Value: b.id(id + "-kopfzeile")})
-	rows := template.NewElement("rows", template.Attr{Name: "id", Value: b.id(id + "-zeilen")})
-	row := template.NewElement("row", template.Attr{Name: "id", Value: b.id(id + "-zeile")})
+	head := template.NewElement("header", template.Attr{Name: "id", Value: b.id(id + "-header")}, template.Attr{Name: "repeat", Value: "true"})
+	hrow := template.NewElement("row", template.Attr{Name: "id", Value: b.id(id + "-header-row")})
+	rows := template.NewElement("rows", template.Attr{Name: "id", Value: b.id(id + "-rows")})
+	row := template.NewElement("row", template.Attr{Name: "id", Value: b.id(id + "-row")})
 	for _, c := range cols {
-		hc := template.NewElement("cell", template.Attr{Name: "id", Value: b.id(id + "-k-" + sanitize(c.Name))})
-		txt := template.NewElement("text", template.Attr{Name: "id", Value: b.id(id + "-kt-" + sanitize(c.Name))})
+		hc := template.NewElement("cell", template.Attr{Name: "id", Value: b.id(id + "-h-" + sanitize(c.Name))})
+		txt := template.NewElement("text", template.Attr{Name: "id", Value: b.id(id + "-ht-" + sanitize(c.Name))})
 		txt.InsertChild(-1, template.NewText(title(c.Name)))
 		hc.InsertChild(-1, txt)
 		hrow.InsertChild(-1, hc)
-		cell := template.NewElement("cell", template.Attr{Name: "id", Value: b.id(id + "-z-" + sanitize(c.Name))})
+		cell := template.NewElement("cell", template.Attr{Name: "id", Value: b.id(id + "-c-" + sanitize(c.Name))})
 		bind := localStep(c)
 		if c == n {
 			bind = "."

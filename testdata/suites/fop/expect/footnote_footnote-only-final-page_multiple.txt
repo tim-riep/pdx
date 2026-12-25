@@ -1,0 +1,12 @@
+# Expectation from Apache FOP 2.11 (fop -r), generated with PDX_FOP=1 PDX_SUITE_UPDATE=1
+pages 2
+1 0.000 236.000 .... cities (1) , veggies (2) , and fruits (3) .
+1 0.000 253.093 1. Lisbon, Chicago, London
+1 0.000 266.293 2. Lettuce.
+1 0.000 279.493 2. Garlic.
+2 0.000 213.493 2. Potato.
+2 0.000 226.693 3. Apple, Coconut, Plum, Kiwi, Canteloupe, Tomato,
+2 0.000 239.893 Clementine, Grapefruit, Guava, Quincy, Lemon, Blueberry,
+2 0.000 253.093 Raspberry, Pomegranate, Watermelon, Orange, Cherry, Peach,
+2 0.000 266.293 Banana, Mango, Pear, Melon, Apricot, Pineapple, Strawberry,
+2 0.000 279.493 Persimon, Medlar.

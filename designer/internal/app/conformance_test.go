@@ -158,11 +158,17 @@ func TestConformanceVeraPDF(t *testing.T) {
 // of the template with its namespace.
 func TestPlaceholderFromDataRoot(t *testing.T) {
 	c := NewCore(&recorder{}, nil, t.TempDir())
-	if _, err := NewProjectService(c).Open("../../../testdata/templates/cii-rechnung"); err != nil {
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "template.xml"), []byte(`<template xmlns="https://github.com/tim-riep/pdx/ns/template/1" id="t" version="1" lang="en" dataRoot="b:order">
+  <namespaces><ns prefix="b" uri="urn:example:order"/></namespaces>
+  <pageSet id="p"><pageMaster id="m" use="any"/></pageSet>
+  <body id="k"/>
+</template>`), 0o644)
+	if _, err := NewProjectService(c).Open(dir); err != nil {
 		t.Fatal(err)
 	}
 	got := string(c.placeholderLocked())
-	want := `<rsm:CrossIndustryInvoice xmlns:rsm="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100"/>`
+	want := `<b:order xmlns:b="urn:example:order"/>`
 	if got != want {
 		t.Errorf("%s", got)
 	}

@@ -11,6 +11,7 @@ import (
 	"github.com/tim-riep/go-xslt/engine"
 	"github.com/tim-riep/pdx/compile"
 	"github.com/tim-riep/pdx/dataschema"
+	"github.com/tim-riep/pdx/msg"
 	"github.com/tim-riep/pdx/template"
 	"github.com/tim-riep/pdx/template/pkg"
 )
@@ -35,11 +36,11 @@ func Package(p *pkg.Package) []dataschema.Finding {
 	main, files := p.Schemas()
 	if main == "" {
 		return append(findings, dataschema.Finding{Level: dataschema.Warning, ID: p.Template.Root.ID(),
-			Msg: "die Vorlage nennt kein Daten-XSD (template/@schema), Bindungen bleiben ungeprüft"})
+			Code: "PDX-TPL-451", Msg: "the template names no data XSD (template/@schema), bindings are not checked"})
 	}
 	m, err := dataschema.FromXSD(main, files)
 	if err != nil {
-		return append(findings, dataschema.Finding{Level: dataschema.Error, ID: p.Template.Root.ID(), Msg: err.Error()})
+		return append(findings, dataschema.Finding{Level: dataschema.Error, ID: p.Template.Root.ID(), Code: msg.Code(err), Msg: msg.Text(err)})
 	}
 	findings = append(findings, dataschema.Check(p.Template, m)...)
 	return append(findings, Samples(p, main, files)...)
@@ -54,13 +55,13 @@ func FromError(err error) []dataschema.Finding {
 	case errors.As(err, &es):
 		out := make([]dataschema.Finding, 0, len(es))
 		for _, e := range es {
-			out = append(out, dataschema.Finding{Level: dataschema.Error, ID: e.ID, Line: e.Line, Col: e.Col, Msg: e.Msg})
+			out = append(out, dataschema.Finding{Level: dataschema.Error, ID: e.ID, Line: e.Line, Col: e.Col, Code: e.Code, Msg: e.Msg})
 		}
 		return out
 	case errors.As(err, &e):
-		return []dataschema.Finding{{Level: dataschema.Error, ID: e.ID, Line: e.Line, Col: e.Col, Msg: e.Msg}}
+		return []dataschema.Finding{{Level: dataschema.Error, ID: e.ID, Line: e.Line, Col: e.Col, Code: e.Code, Msg: e.Msg}}
 	default:
-		return []dataschema.Finding{{Level: dataschema.Error, Msg: err.Error()}}
+		return []dataschema.Finding{{Level: dataschema.Error, Code: msg.Code(err), Msg: msg.Text(err)}}
 	}
 }
 
@@ -85,7 +86,7 @@ func Samples(p *pkg.Package, main string, files map[string][]byte) []dataschema.
 		for _, d := range res.Diagnostics {
 			if d.Severity == engine.SeverityError {
 				out = append(out, dataschema.Finding{Level: dataschema.Error,
-					Msg: fmt.Sprintf("%s %d:%d entspricht nicht %s: %s", s, d.Line, d.Col, main, d.Message)})
+					Code: "PDX-TPL-452", Msg: fmt.Sprintf("%s %d:%d does not match %s: %s", s, d.Line, d.Col, main, d.Message)})
 			}
 		}
 	}

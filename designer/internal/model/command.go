@@ -2,11 +2,10 @@ package model
 
 import (
 	"bytes"
-	"errors"
-	"fmt"
 	"slices"
 	"strings"
 
+	"github.com/tim-riep/pdx/msg"
 	"github.com/tim-riep/pdx/template"
 	"github.com/tim-riep/pdx/template/pkg"
 )
@@ -66,7 +65,7 @@ func (d *Document) Apply(label string, c Command) error {
 // Undo takes back the last step.
 func (d *Document) Undo() (string, error) {
 	if len(d.undo) == 0 {
-		return "", errors.New("nichts zum Rückgängigmachen")
+		return "", msg.New("PDX-DES-201", "nothing to undo")
 	}
 	e := d.undo[len(d.undo)-1]
 	redo, err := d.apply(e.undo)
@@ -84,7 +83,7 @@ func (d *Document) Undo() (string, error) {
 // Redo repeats the most recently undone step.
 func (d *Document) Redo() (string, error) {
 	if len(d.redo) == 0 {
-		return "", errors.New("nichts zum Wiederholen")
+		return "", msg.New("PDX-DES-202", "nothing to redo")
 	}
 	e := d.redo[len(d.redo)-1]
 	undo, err := d.apply(e.do)
@@ -135,7 +134,7 @@ func (d *Document) apply(c Command) (Command, error) {
 	}
 	if err != nil {
 		if _, rerr := exec(t, d.Pkg.Files, inv); rerr != nil {
-			return Command{}, fmt.Errorf("%v (Zurücknehmen fehlgeschlagen: %v)", err, rerr)
+			return Command{}, msg.Errorf("PDX-DES-203", "%v (reverting failed: %v)", err, rerr)
 		}
 		t.Reindex()
 		return Command{}, err
@@ -148,7 +147,7 @@ func exec(t *template.Template, files map[string][]byte, c Command) (Command, er
 	switch c.Op {
 	case "setFile":
 		if c.Name == "" || c.Name == "template.xml" {
-			return Command{}, fmt.Errorf("Datei %q ist im Paket nicht zulässig", c.Name)
+			return Command{}, msg.Errorf("PDX-DES-204", "file %q is not allowed in the package", c.Name)
 		}
 		old, had := files[c.Name]
 		if c.Data == nil {
@@ -168,16 +167,16 @@ func exec(t *template.Template, files map[string][]byte, c Command) (Command, er
 		}
 		old, had := n.Attr(c.Name)
 		if c.Name == "" {
-			return Command{}, errors.New("setAttr ohne Namen")
+			return Command{}, msg.New("PDX-DES-205", "setAttr without a name")
 		}
 		cat, err := LoadCatalog()
 		if err != nil {
 			return Command{}, err
 		}
 		if et := cat.TypeOf(n); et == nil {
-			return Command{}, fmt.Errorf("%s hat keinen bekannten Typ", c.Ref)
+			return Command{}, msg.Errorf("PDX-DES-206", "%s has no known type", c.Ref)
 		} else if p, ok := et.Property(c.Name); !ok {
-			return Command{}, fmt.Errorf("%s hat keine Eigenschaft %s", c.Ref, c.Name)
+			return Command{}, msg.Errorf("PDX-DES-207", "%s has no property %s", c.Ref, c.Name)
 		} else if err := checkValue(p, c.Value); err != nil {
 			return Command{}, err
 		}
@@ -229,7 +228,7 @@ func exec(t *template.Template, files map[string][]byte, c Command) (Command, er
 			return Command{}, err
 		}
 		if n.Parent == nil {
-			return Command{}, errors.New("die Wurzel lässt sich nicht entfernen")
+			return Command{}, msg.New("PDX-DES-208", "the root cannot be removed")
 		}
 		parent := n.Parent
 		parentRef := Ref(parent)
@@ -246,12 +245,12 @@ func exec(t *template.Template, files map[string][]byte, c Command) (Command, er
 		}
 		for p := target; p != nil; p = p.Parent {
 			if p == n {
-				return Command{}, errors.New("ein Element lässt sich nicht in sich selbst verschieben")
+				return Command{}, msg.New("PDX-DES-209", "an element cannot be moved into itself")
 			}
 		}
 		from := n.Parent
 		if from == nil {
-			return Command{}, errors.New("die Wurzel lässt sich nicht verschieben")
+			return Command{}, msg.New("PDX-DES-210", "the root cannot be moved")
 		}
 		fromRef := Ref(from)
 		oldIndex := from.RemoveChild(n)
@@ -295,7 +294,7 @@ func exec(t *template.Template, files map[string][]byte, c Command) (Command, er
 		slices.Reverse(inv)
 		return Command{Op: "batch", Cmds: inv}, nil
 	}
-	return Command{}, fmt.Errorf("Befehl %q unbekannt", c.Op)
+	return Command{}, msg.Errorf("PDX-DES-211", "unknown command %q", c.Op)
 }
 
 // refAfter returns the ID of an element after its ID was renamed.
@@ -321,7 +320,7 @@ func refAfterMove(from *template.Node, fromRef string, _ *template.Node, _ *temp
 func parseContent(xml string) ([]*template.Node, error) {
 	t, err := template.ParseTree([]byte(`<template xmlns="` + template.NS + `"><text>` + xml + `</text></template>`))
 	if err != nil {
-		return nil, fmt.Errorf("Inhalt: %v", err)
+		return nil, msg.Errorf("PDX-DES-212", "content: %v", err)
 	}
 	wrap := t.Root.First("text")
 	out := slices.Clone(wrap.Children)
@@ -358,7 +357,7 @@ func parseFragment(xml string) ([]*template.Node, error) {
 	b.WriteString(`</template>`)
 	t, err := template.ParseTree(b.Bytes())
 	if err != nil {
-		return nil, fmt.Errorf("Einfügen: %v", err)
+		return nil, msg.Errorf("PDX-DES-213", "insert: %v", err)
 	}
 	var out []*template.Node
 	for _, c := range slices.Clone(t.Root.Children) {
@@ -368,7 +367,7 @@ func parseFragment(xml string) ([]*template.Node, error) {
 		}
 	}
 	if len(out) == 0 {
-		return nil, errors.New("Einfügen: kein Element")
+		return nil, msg.New("PDX-DES-214", "insert: no element")
 	}
 	return out, nil
 }

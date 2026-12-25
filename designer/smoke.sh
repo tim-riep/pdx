@@ -16,8 +16,8 @@ else
 fi
 code=${PIPESTATUS[0]}
 if [ "$code" -ne 0 ] && [ "${RUNNER_OS:-}" = "Windows" ] \
-  && grep -q "smoke: [1-9][0-9]* Seiten" "$log" && grep -q "WebView2 controller did not complete" "$log"; then
-  echo "::warning::WebView2 startet auf dem Windows-Runner nicht (keine interaktive Sitzung), die Engine hat die Seite gesetzt."
+  && grep -q "smoke: [1-9][0-9]* pages" "$log" && grep -q "WebView2 controller did not complete" "$log"; then
+  echo "::warning::WebView2 does not start on the Windows runner (no interactive session), the engine has typeset the page."
   code=0
 fi
 rm -f "$log"

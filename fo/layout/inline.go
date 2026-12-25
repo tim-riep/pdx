@@ -1,12 +1,10 @@
 package layout
 
 import (
-	"unicode"
-
-	"sort"
-
 	"errors"
+	"sort"
 	"strings"
+	"unicode"
 
 	"github.com/tim-riep/pdx/areatree"
 	"github.com/tim-riep/pdx/fo/linebreak"
@@ -14,6 +12,8 @@ import (
 	"github.com/tim-riep/pdx/fo/tree"
 	"github.com/tim-riep/pdx/font"
 	"github.com/tim-riep/pdx/hyph"
+	"golang.org/x/text/cases"
+	"golang.org/x/text/language"
 )
 
 type pieceKind uint8
@@ -75,6 +75,79 @@ type style struct {
 	nbsp     areatree.Glyph
 	hasNbsp  bool
 	hyphen   *areatree.Glyph // hyphen, nil as long as not needed
+	lines    []decoLine      // text-decoration
+}
+
+// decoLine is a line of text decoration in relation to the baseline of the
+// line.
+type decoLine struct {
+	kind  string
+	y     areatree.Length // center of the line, positive downward
+	width areatree.Length
+	color areatree.Color
+}
+
+// shape shapes text with the spacing of the style. The case is already
+// converted.
+func (s *style) shape(text string) ([]areatree.Glyph, error) {
+	return shapeText(s.face, s.p, text)
+}
+
+func shapeText(f *font.Face, p *props.Computed, text string) ([]areatree.Glyph, error) {
+	var opts font.ShapeOptions
+	if p.LetterSpacing != 0 {
+		// Ligatures would swallow the space between their letters.
+		opts.Features = []string{"-liga", "-clig"}
+	}
+	gs, err := f.Shape(text, p.FontSize, opts)
+	if err != nil || p.LetterSpacing == 0 && p.WordSpacing == 0 {
+		return gs, err
+	}
+	// The space stands after each cluster, the text of a cluster is at its
+	// first glyph.
+	for i := range gs {
+		if i+1 == len(gs) || gs[i+1].Text != "" {
+			gs[i].Advance += p.LetterSpacing
+		}
+		if gs[i].Text == " " || gs[i].Text == "\u00a0" {
+			gs[i].Advance += p.WordSpacing
+		}
+	}
+	return gs, nil
+}
+
+// transform converts the case per text-transform. cont is set if the text
+// continues a word, then capitalize does not touch the first letter.
+func transform(p *props.Computed, s string, cont bool) string {
+	switch p.TextTransform {
+	case "uppercase":
+		return cases.Upper(language.Make(p.Lang)).String(s)
+	case "lowercase":
+		return cases.Lower(language.Make(p.Lang)).String(s)
+	case "capitalize":
+		up := cases.Upper(language.Make(p.Lang))
+		var b strings.Builder
+		inWord := cont
+		for _, r := range s {
+			switch {
+			case unicode.IsLetter(r) && !inWord:
+				if t := unicode.ToTitle(r); t != r {
+					b.WriteString(up.String(string(r)))
+				} else {
+					b.WriteRune(r)
+				}
+				inWord = true
+				continue
+			case unicode.IsSpace(r) || strings.ContainsRune("-\u2010\u2013\u2014/([{\"\u201e\u201c\u00ab\u00bb", r):
+				inWord = false
+			case unicode.IsLetter(r) || unicode.IsDigit(r):
+				inWord = true
+			}
+			b.WriteRune(r)
+		}
+		return b.String()
+	}
+	return s
 }
 
 // hyphenGlyph returns the hyphen of the style. hyphenation-character is
@@ -84,7 +157,7 @@ func (s *style) hyphenGlyph() (areatree.Glyph, bool) {
 		return *s.hyphen, true
 	}
 	for _, h := range []string{s.p.HyphenChar, "-"} {
-		if gs, err := s.face.Shape(h, s.p.FontSize, font.ShapeOptions{}); err == nil && len(gs) == 1 {
+		if gs, err := s.shape(h); err == nil && len(gs) == 1 {
 			g := gs[0]
 			s.hyphen = &g
 			return g, true
@@ -116,6 +189,9 @@ type piece struct {
 	width  areatree.Length
 	img    areatree.ImageID
 	height areatree.Length
+	// shift raises images and other objects by baseline-shift. Text takes it
+	// from the style.
+	shift areatree.Length
 	// glyph is, for spaces, the glyph (space or U+00A0).
 	glyph areatree.Glyph
 	// deferred is set for page numbers in the flow whose value is only known
@@ -123,9 +199,13 @@ type piece struct {
 	deferred *tree.Node
 	// ids are IDs of inline elements whose content starts with this piece.
 	ids []string
+	// notes are the footnotes whose citation ends with this piece.
+	notes []*footnote
 	// tid is the template ID of the innermost element with pdx:id that
 	// contains the piece.
 	tid string
+	// alt is the alternative text of an image or barcode.
+	alt string
 	// link is set for content of an fo:basic-link.
 	link *linkRef
 	// leader describes an fo:leader.
@@ -241,10 +321,31 @@ func (pa *paragraph) style(n *tree.Node, p *props.Computed, f *font.Face) (*styl
 	}
 	asc, desc, _ := f.Metrics(p.FontSize)
 	s := &style{face: f, fontID: pa.g.e.fontID(f), p: p, asc: asc, desc: desc}
-	if gs, err := f.Shape(" ", p.FontSize, font.ShapeOptions{}); err == nil && len(gs) == 1 {
+	for _, d := range p.Decorations {
+		df := f
+		if d.By != p {
+			var err error
+			if df, err = pa.g.e.face(n, d.By); err != nil {
+				return nil, err
+			}
+		}
+		at := df.Underline
+		if d.Line != "underline" {
+			at = df.Strikeout
+		}
+		scale := float64(d.By.FontSize) / df.Upem()
+		l := decoLine{kind: d.Line, width: max(areatree.Length(float64(at.Thickness)*scale), 1), color: d.By.Color}
+		top := areatree.Length(float64(at.Top) * scale)
+		if d.Line == "overline" {
+			top, _, _ = df.Metrics(d.By.FontSize)
+		}
+		l.y = -d.By.Shift - top + l.width/2
+		s.lines = append(s.lines, l)
+	}
+	if gs, err := s.shape(" "); err == nil && len(gs) == 1 {
 		s.space, s.hasSpace = gs[0], true
 	}
-	if gs, err := f.Shape("\u00a0", p.FontSize, font.ShapeOptions{}); err == nil && len(gs) == 1 {
+	if gs, err := s.shape("\u00a0"); err == nil && len(gs) == 1 {
 		s.nbsp, s.hasNbsp = gs[0], true
 	}
 	pa.styles[k] = s
@@ -304,6 +405,21 @@ func (pa *paragraph) addNode(n *tree.Node, p *props.Computed) error {
 		}
 		pa.markID(n, before)
 		return pa.decorate(n, ip, before)
+	case n.IsFO("wrapper"):
+		ip, err := wrapperProps(p, n)
+		if err != nil {
+			return err
+		}
+		before := len(pa.pieces)
+		for _, ch := range n.Children {
+			if err := pa.add(ch, ip); err != nil {
+				return err
+			}
+		}
+		pa.markID(n, before)
+		return nil
+	case n.IsFO("footnote"):
+		return pa.footnote(n, p)
 	case n.IsFO("basic-link"):
 		ip, err := props.Compute(p, n, pa.g.contentW(pa.p))
 		if err != nil {
@@ -316,7 +432,7 @@ func (pa *paragraph) addNode(n *tree.Node, p *props.Computed) error {
 		} else if u, ok := n.Attr("external-destination"); ok && srcURI(u) != "" {
 			ref.uri = srcURI(u)
 		} else {
-			return tree.Errorf(n, "fo:basic-link ohne internal-destination oder external-destination")
+			return tree.Errorf(n, "PDX-FO-333", "fo:basic-link without internal-destination or external-destination")
 		}
 		before := len(pa.pieces)
 		for _, ch := range n.Children {
@@ -342,7 +458,7 @@ func (pa *paragraph) addNode(n *tree.Node, p *props.Computed) error {
 		}
 		ref, _ := n.Attr("ref-id")
 		if ref == "" {
-			return tree.Errorf(n, "ref-id fehlt")
+			return tree.Errorf(n, "PDX-FO-334", "ref-id is missing")
 		}
 		text := pa.g.e.citationText(n, ref, n.IsFO("page-number-citation-last"))
 		return pa.text(n, ip, text, false)
@@ -362,7 +478,7 @@ func (pa *paragraph) addNode(n *tree.Node, p *props.Computed) error {
 	case n.IsFO("external-graphic"):
 		return pa.graphic(n, p)
 	}
-	return tree.Errorf(n, "%s wird im Absatz nicht unterstützt", n.Label())
+	return tree.Errorf(n, "PDX-FO-335", "%s is not supported in a paragraph", n.Label())
 }
 
 // leader takes an fo:leader (XSL 1.1 6.6.9). leader-length gives
@@ -387,7 +503,7 @@ func (pa *paragraph) leader(n *tree.Node, parent *props.Computed) error {
 	if v, ok := n.Attr("leader-length"); ok {
 		l, err := props.EvalLength(v, p.FontSize, avail, nil)
 		if err != nil {
-			return tree.Errorf(n, "leader-length: %v", err)
+			return tree.Errorf(n, "PDX-FO-336", "leader-length: %v", err)
 		}
 		spec.min, opt, spec.max = l, l, l
 	}
@@ -421,7 +537,7 @@ func (pa *paragraph) leader(n *tree.Node, parent *props.Computed) error {
 	case "use-content":
 		spec.pattern = "space" // content as pattern follows later, space as fallback
 	default:
-		return tree.Errorf(n, "leader-pattern %q ist ungültig", spec.pattern)
+		return tree.Errorf(n, "PDX-FO-337", "leader-pattern %q is invalid", spec.pattern)
 	}
 	opt = min(max(opt, spec.min), spec.max)
 	// The box of width 0 holds the leader at the start of the line: it is an
@@ -514,7 +630,7 @@ func (pa *paragraph) text(n *tree.Node, p *props.Computed, s string, collapse bo
 func (pa *paragraph) trimSpace() {
 	for len(pa.pieces) > 0 {
 		last := pa.pieces[len(pa.pieces)-1]
-		if last.kind == pSpace && !last.nbsp || last.kind == pNoBreak {
+		if last.kind == pSpace && !last.nbsp || last.kind == pNoBreak || last.kind == pBreakAfter {
 			pa.pieces = pa.pieces[:len(pa.pieces)-1]
 			continue
 		}
@@ -539,7 +655,23 @@ func (pa *paragraph) addSpace(n *tree.Node, st *style) {
 // word shapes a word. If the font lacks characters, the embedded
 // Liberation fonts are tried as a substitute.
 func (pa *paragraph) word(n *tree.Node, p *props.Computed, st *style, w string) error {
-	gs, err := st.face.Shape(w, p.FontSize, font.ShapeOptions{})
+	w, soft, zero, lead, trail := splitMarks(w)
+	if lead && len(pa.pieces) > 0 && pa.pieces[len(pa.pieces)-1].kind == pText {
+		pa.pieces = append(pa.pieces, piece{kind: pBreakAfter, st: st})
+	}
+	if w == "" {
+		// The marks alone separate the spaces around them.
+		pa.pieces = append(pa.pieces, piece{kind: pEdge, st: st})
+		if lead {
+			pa.pieces = append(pa.pieces, piece{kind: pBreakAfter, st: st})
+		}
+		return nil
+	}
+	if p.TextTransform != "" {
+		k := len(pa.pieces)
+		w = transform(p, w, k > 0 && pa.pieces[k-1].kind == pText)
+	}
+	gs, err := st.shape(w)
 	var miss *font.MissingGlyphError
 	if errors.As(err, &miss) {
 		for _, fam := range []string{"sans-serif", "serif", "monospace"} {
@@ -547,7 +679,7 @@ func (pa *paragraph) word(n *tree.Node, p *props.Computed, st *style, w string) 
 			if ferr != nil || f == st.face {
 				continue
 			}
-			if g2, err2 := f.Shape(w, p.FontSize, font.ShapeOptions{}); err2 == nil {
+			if g2, err2 := shapeText(f, p, w); err2 == nil {
 				fst, serr := pa.style(n, p, f)
 				if serr != nil {
 					return serr
@@ -558,15 +690,21 @@ func (pa *paragraph) word(n *tree.Node, p *props.Computed, st *style, w string) 
 		}
 	}
 	if err != nil {
-		return tree.Errorf(n, "%v", err)
+		return tree.Errorf(n, "PDX-FO-313", "%v", err)
 	}
 	// Break points: always after existing hyphens, hyphenation points
 	// from the patterns only with hyphenate="true".
-	explicit := explicitBreaks(w)
+	// Soft hyphens (U+00AD) and zero width spaces (U+200B) set break points of
+	// the author. A word with soft hyphens gets no further ones.
+	explicit := append(explicitBreaks(w), zero...)
 	cuts := append([]int(nil), explicit...)
-	if p.Hyphenate && p.Lang != "" {
+	if len(soft) > 0 {
+		if _, ok := st.hyphenGlyph(); ok {
+			cuts = append(cuts, soft...)
+		}
+	} else if p.Hyphenate && p.Lang != "" {
 		if pats, ok, err := hyph.ForLanguage(p.Lang); err != nil {
-			return tree.Errorf(n, "%v", err)
+			return tree.Errorf(n, "PDX-FO-313", "%v", err)
 		} else if ok {
 			if _, hasHyphen := st.hyphenGlyph(); hasHyphen {
 				for _, c := range pats.Hyphenate(w, p.HyphenRemain, p.HyphenPush) {
@@ -594,7 +732,48 @@ func (pa *paragraph) word(n *tree.Node, p *props.Computed, st *style, w string) 
 		}
 		pa.pieces = append(pa.pieces, piece{kind: pText, st: st, glyphs: f, width: width})
 	}
+	if trail {
+		pa.pieces = append(pa.pieces, piece{kind: pBreakAfter, st: st})
+	}
 	return nil
+}
+
+// splitMarks removes soft hyphens and zero width spaces from a word and
+// returns the character positions at which they allow a break. lead and trail
+// report a zero width space at the start or end.
+func splitMarks(w string) (clean string, soft, zero []int, lead, trail bool) {
+	if !strings.ContainsAny(w, "\u00ad\u200b") {
+		return w, nil, nil, false, false
+	}
+	var b strings.Builder
+	n := 0
+	total := 0
+	for _, r := range w {
+		if r != 0x00ad && r != 0x200b {
+			total++
+		}
+	}
+	for _, r := range w {
+		switch r {
+		case 0x00ad:
+			if n > 0 && n < total {
+				soft = append(soft, n)
+			}
+		case 0x200b:
+			switch n {
+			case 0:
+				lead = true
+			case total:
+				trail = true
+			default:
+				zero = append(zero, n)
+			}
+		default:
+			b.WriteRune(r)
+			n++
+		}
+	}
+	return b.String(), soft, zero, lead, trail
 }
 
 // splitGlyphs splits the glyphs of a word at hyphenation points (characters
@@ -783,12 +962,14 @@ func (g *galley) setParagraph(pa *paragraph, first bool) error {
 		return avail
 	})
 	if err != nil {
-		return tree.Errorf(pa.node, "%v", err)
+		return tree.Errorf(pa.node, "PDX-FO-313", "%v", err)
 	}
 	strut, err := pa.style(pa.node, p, nil)
 	if err != nil {
 		return err
 	}
+	// An fo:leader is an area and also stays at the end of a line.
+	leader := func(it linebreak.Item) bool { return it.Payload >= 0 && pa.pieces[it.Payload].kind == pLeader }
 	start := 0
 	for li, br := range breaks {
 		end := br.Index
@@ -798,7 +979,7 @@ func (g *galley) setParagraph(pa *paragraph, first bool) error {
 			s++
 		}
 		e := end
-		for e > s && items[e-1].Kind != linebreak.Box {
+		for e > s && items[e-1].Kind != linebreak.Box && !leader(items[e-1]) {
 			e--
 		}
 		last := end >= len(items) || (items[end].Kind == linebreak.Penalty && items[end].Penalty <= linebreak.ForcedBreak)
@@ -899,9 +1080,9 @@ func (g *galley) setLine(pa *paragraph, seg []linebreak.Item, strut *style, x0, 
 		pc := pa.pieces[it.Payload]
 		switch pc.kind {
 		case pText, pSpace:
-			above, below = max(above, pc.st.asc), max(below, pc.st.desc)
+			above, below = max(above, pc.st.asc+pc.st.p.Shift), max(below, pc.st.desc-pc.st.p.Shift)
 		case pGraphic:
-			above = max(above, pc.height)
+			above, below = max(above, pc.height+pc.shift), max(below, -pc.shift)
 		}
 	}
 	above += strut.above() - strut.asc
@@ -922,19 +1103,21 @@ func (g *galley) setLine(pa *paragraph, seg []linebreak.Item, strut *style, x0, 
 	var run *areatree.GlyphRun
 	var runStyle *style
 	frags := &decoFrags{}
+	scores := &scoreLines{baseline: baseline}
 	for _, it := range seg {
 		if it.Payload < 0 {
 			continue
 		}
 		pc := pa.pieces[it.Payload]
 		frags.add(pc, x, x+adjust(it))
+		scores.add(pc, x, x+adjust(it))
 		switch pc.kind {
 		case pEdge:
 			run = nil
 			x += adjust(it)
 		case pText, pSpace:
 			if run == nil || runStyle != pc.st || pc.deferred != nil || run.ID != runID(pc.tid) || run.Link != linkKey(pc.link) {
-				run = &areatree.GlyphRun{Origin: areatree.Point{X: x, Y: baseline}, Font: pc.st.fontID,
+				run = &areatree.GlyphRun{Origin: areatree.Point{X: x, Y: baseline - pc.st.p.Shift}, Font: pc.st.fontID,
 					Size: pc.st.p.FontSize, Color: pc.st.p.Color, Ascent: pc.st.asc, Descent: pc.st.desc, ID: runID(pc.tid),
 					Link: linkKey(pc.link)}
 				runStyle = pc.st
@@ -957,20 +1140,21 @@ func (g *galley) setLine(pa *paragraph, seg []linebreak.Item, strut *style, x0, 
 		case pLeader:
 			run = nil
 			w := adjust(it)
-			line.areas = append(line.areas, drawLeader(pc, x, w, baseline)...)
+			line.areas = append(line.areas, drawLeader(pc, x, w, baseline-pc.st.p.Shift)...)
 			x += w
 		case pGraphic:
 			run = nil
+			bottom := baseline - pc.shift
 			if pc.widget != nil {
-				wd := pc.widget.build(x, baseline-pc.height, pc.width, pc.height)
+				wd := pc.widget.build(x, bottom-pc.height, pc.width, pc.height)
 				wd.ID = pc.tid
 				line.areas = append(line.areas, wd)
 				x += pc.width
 				continue
 			}
 			if pc.code != nil {
-				path := pc.code.path(x, baseline-pc.height, pc.width, pc.height)
-				path.ID = pc.tid
+				path := pc.code.path(x, bottom-pc.height, pc.width, pc.height)
+				path.ID, path.Alt = pc.tid, pc.alt
 				line.areas = append(line.areas, path)
 				x += pc.width
 				continue
@@ -978,31 +1162,40 @@ func (g *galley) setLine(pa *paragraph, seg []linebreak.Item, strut *style, x0, 
 			if b := pc.box; b != nil {
 				if p := b.p; hasDeco(p) {
 					line.areas = append(line.areas, &areatree.Container{Kind: areatree.KindInline,
-						Rect:       areatree.Rect{X: x, Y: baseline - pc.height, W: pc.width, H: pc.height},
+						Rect:       areatree.Rect{X: x, Y: bottom - pc.height, W: pc.width, H: pc.height},
 						Background: p.Background, Border: p.Border, Source: b.n.Label(), ID: b.n.TemplateID()})
 				}
 				line.areas = append(line.areas, &areatree.Image{
-					Rect:  areatree.Rect{X: x + b.start, Y: baseline - pc.height + b.before, W: b.imgW, H: b.imgH},
+					Rect:  areatree.Rect{X: x + b.start, Y: bottom - pc.height + b.before, W: b.imgW, H: b.imgH},
 					Image: pc.img,
-					ID:    pc.tid,
+					ID:    pc.tid, Alt: pc.alt,
 				})
 				x += pc.width
 				continue
 			}
 			line.areas = append(line.areas, &areatree.Image{
-				Rect:  areatree.Rect{X: x, Y: baseline - pc.height, W: pc.width, H: pc.height},
+				Rect:  areatree.Rect{X: x, Y: bottom - pc.height, W: pc.width, H: pc.height},
 				Image: pc.img,
-				ID:    pc.tid,
+				ID:    pc.tid, Alt: pc.alt,
 			})
 			x += pc.width
 		}
 	}
-	line.areas = append(frags.areas(baseline), line.areas...)
+	if hy != nil {
+		scores.add(*hy, x, x+hy.width)
+	}
+	// Backgrounds and lines below the text come first, the indices of the
+	// page numbers move accordingly.
+	behind := append(frags.areas(baseline), scores.areas(false)...)
+	for i := range line.deferred {
+		line.deferred[i].index += len(behind)
+	}
+	line.areas = append(behind, line.areas...)
 	line.areas = append(line.areas, linkAreas(pa, seg, x0, align, avail, width, adjust, h)...)
 	if hy != nil {
 		// Hyphen at the line end, in the style of the hyphenated word.
 		if run == nil || runStyle != hy.st {
-			run = &areatree.GlyphRun{Origin: areatree.Point{X: x, Y: baseline}, Font: hy.st.fontID,
+			run = &areatree.GlyphRun{Origin: areatree.Point{X: x, Y: baseline - hy.st.p.Shift}, Font: hy.st.fontID,
 				Size: hy.st.p.FontSize, Color: hy.st.p.Color, Ascent: hy.st.asc, Descent: hy.st.desc}
 			line.areas = append(line.areas, run)
 		}
@@ -1010,9 +1203,11 @@ func (g *galley) setLine(pa *paragraph, seg []linebreak.Item, strut *style, x0, 
 		g.Hyphen = true
 		run.Glyphs = append(run.Glyphs, g)
 	}
+	line.areas = append(line.areas, scores.areas(true)...)
 	for _, it := range seg {
 		if it.Payload >= 0 {
 			line.ids = append(line.ids, pa.pieces[it.Payload].ids...)
+			line.notes = append(line.notes, pa.pieces[it.Payload].notes...)
 		}
 	}
 	g.addLine(line, ord, pen)
@@ -1096,6 +1291,61 @@ func linkAreas(pa *paragraph, seg []linebreak.Item, x0 areatree.Length, align st
 	return out
 }
 
+// scoreLines collects the lines of text-decoration of one line of text.
+// Adjoining pieces with the same line share one stroke.
+type scoreLines struct {
+	baseline areatree.Length
+	open     []score
+	done     []score
+}
+
+type score struct {
+	decoLine
+	x0, x1 areatree.Length
+}
+
+func (s *scoreLines) add(pc piece, x0, x1 areatree.Length) {
+	var lines []decoLine
+	switch pc.kind {
+	case pText, pSpace, pLeader, pHyphen:
+		lines = pc.st.lines
+	case pEdge:
+		if x1 == x0 {
+			return
+		}
+	default:
+	}
+	var open []score
+	for _, l := range lines {
+		k := score{decoLine: l, x0: x0}
+		for i, o := range s.open {
+			if o.decoLine == l && o.x1 == x0 {
+				k.x0 = o.x0
+				s.open = append(s.open[:i:i], s.open[i+1:]...)
+				break
+			}
+		}
+		k.x1 = x1
+		open = append(open, k)
+	}
+	s.done = append(s.done, s.open...)
+	s.open = open
+}
+
+// areas returns the strokes over (line-through) or under the text.
+func (s *scoreLines) areas(over bool) []areatree.Area {
+	var out []areatree.Area
+	for _, l := range append(s.done[:len(s.done):len(s.done)], s.open...) {
+		if (l.kind == "line-through") != over || l.x1 <= l.x0 {
+			continue
+		}
+		y := s.baseline + l.y
+		out = append(out, &areatree.Line{From: areatree.Point{X: l.x0, Y: y}, To: areatree.Point{X: l.x1, Y: y},
+			Width: l.width, Style: areatree.Solid, Color: l.color})
+	}
+	return out
+}
+
 // decoFrags collects, per inline element with background or border, the part
 // in one line.
 type decoFrags struct {
@@ -1138,8 +1388,9 @@ func (f *decoFrags) areas(baseline areatree.Length) []areatree.Area {
 	for _, d := range f.order {
 		fr := f.frag[d]
 		p := d.p
-		top := baseline - d.st.asc - p.Padding[areatree.Top]
-		bottom := baseline + d.st.desc + p.Padding[areatree.Bottom]
+		base := baseline - p.Shift
+		top := base - d.st.asc - p.Padding[areatree.Top]
+		bottom := base + d.st.desc + p.Padding[areatree.Bottom]
 		border := p.Border
 		if p.Border[areatree.Top].Visible() {
 			top -= p.Border[areatree.Top].Width

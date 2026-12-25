@@ -52,7 +52,7 @@ func TestGenerate(t *testing.T) {
 	if err != nil || g.Cols < 25 {
 		t.Fatalf("GiroCode: %v", err)
 	}
-	if _, err := Generate(Spec{Type: "ean13", Value: "1"}); err == nil || !strings.Contains(err.Error(), "unbekannt") {
+	if _, err := Generate(Spec{Type: "ean13", Value: "1"}); err == nil || !strings.Contains(err.Error(), "unknown barcode type") {
 		t.Error("unbekannter Typ nicht erkannt")
 	}
 }

@@ -1,0 +1,275 @@
+# Expectation from Apache FOP 2.11 (fop -r), generated with PDX_FOP=1 PDX_SUITE_UPDATE=1
+pages 20
+1 10.000 17.072 Footnote in header of split table*
+1 10.000 27.072 Header 1.1†
+1 110.000 27.072 Header 1.2
+1 10.000 37.072 Cell 1.1
+1 110.000 37.072 Cell 1.2
+1 10.000 47.072 Cell 2.1¹
+1 110.000 47.072 Cell 2.2
+1 10.000 57.072 Cell 3.1
+1 110.000 57.072 Cell 3.2
+1 10.000 67.072 * Footnote before the table
+1 10.000 77.072 † Footnote from the table-header
+1 10.000 87.072 ¹ Footnote from cell 2.1
+2 10.000 17.072 Header 1.1†
+2 110.000 17.072 Header 1.2
+2 10.000 27.072 Cell 4.1
+2 110.000 27.072 Cell 4.2
+2 10.000 37.072 Cell 5.1
+2 110.000 37.072 Cell 5.2
+2 10.000 47.072 Cell 6.1
+2 110.000 47.072 Cell 6.2²
+2 10.000 57.072 Cell 7.1
+2 110.000 57.072 Cell 7.2
+2 10.000 67.072 Cell 8.1
+2 110.000 67.072 Cell 8.2
+2 10.000 77.072 † Footnote from the table-header
+2 10.000 87.072 ² Footnote from cell 6.2
+3 10.000 17.072 Header 1.1†
+3 110.000 17.072 Header 1.2
+3 10.000 27.072 Cell 9.1
+3 110.000 27.072 Cell 9.2
+3 10.000 37.072 Cell 10.1
+3 110.000 37.072 Cell 10.2
+3 10.000 47.072 Cell 11.1
+3 110.000 47.072 Cell 11.2
+3 10.000 57.072 Cell 12.1
+3 110.000 57.072 Cell 12.2
+3 10.000 67.072 Cell 13.1
+3 110.000 67.072 Cell 13.2
+3 10.000 77.072 Cell 14.1
+3 110.000 77.072 Cell 14.2
+3 10.000 87.072 † Footnote from the table-header
+4 10.000 17.072 Header 1.1†
+4 110.000 17.072 Header 1.2
+4 10.000 27.072 Cell 15.1
+4 110.000 27.072 Cell 15.2
+4 10.000 37.072 Cell 16.1
+4 110.000 37.072 Cell 16.2
+4 10.000 47.072 Cell 17.1
+4 110.000 47.072 Cell 17.2
+4 10.000 57.072 Cell 18.1
+4 110.000 57.072 Cell 18.2
+4 10.000 67.072 Cell 19.1
+4 110.000 67.072 Cell 19.2
+4 10.000 77.072 Cell 20.1
+4 110.000 77.072 Cell 20.2
+4 10.000 87.072 † Footnote from the table-header
+5 10.000 17.072 Footnote in header of non-split table*
+5 10.000 27.072 Header 1.1†
+5 110.000 27.072 Header 1.2
+5 10.000 37.072 Cell 1.1
+5 110.000 37.072 Cell 1.2
+5 10.000 47.072 Cell 2.1¹
+5 110.000 47.072 Cell 2.2
+5 10.000 57.072 Cell 3.1
+5 110.000 57.072 Cell 3.2
+5 10.000 67.072 * Footnote before the table
+5 10.000 77.072 † Footnote from the table-header
+5 10.000 87.072 ¹ Footnote from cell 2.1
+6 10.000 17.072 Footnote in footer of split table*
+6 10.000 27.072 Cell 1.1
+6 110.000 27.072 Cell 1.2
+6 10.000 37.072 Cell 2.1¹
+6 110.000 37.072 Cell 2.2
+6 10.000 47.072 Cell 3.1
+6 110.000 47.072 Cell 3.2
+6 10.000 57.072 Footer 1.1†
+6 110.000 57.072 Footer 1.2
+6 10.000 67.072 * Footnote before the table
+6 10.000 77.072 ¹ Footnote from cell 2.1
+6 10.000 87.072 † Footnote from the table-footer
+7 10.000 17.072 Cell 4.1
+7 110.000 17.072 Cell 4.2
+7 10.000 27.072 Cell 5.1
+7 110.000 27.072 Cell 5.2
+7 10.000 37.072 Cell 6.1
+7 110.000 37.072 Cell 6.2²
+7 10.000 47.072 Cell 7.1
+7 110.000 47.072 Cell 7.2
+7 10.000 57.072 Cell 8.1
+7 110.000 57.072 Cell 8.2
+7 10.000 67.072 Footer 1.1†
+7 110.000 67.072 Footer 1.2
+7 10.000 77.072 ² Footnote from cell 6.2
+7 10.000 87.072 † Footnote from the table-footer
+8 10.000 17.072 Cell 9.1
+8 110.000 17.072 Cell 9.2
+8 10.000 27.072 Cell 10.1
+8 110.000 27.072 Cell 10.2
+8 10.000 37.072 Cell 11.1
+8 110.000 37.072 Cell 11.2
+8 10.000 47.072 Cell 12.1
+8 110.000 47.072 Cell 12.2
+8 10.000 57.072 Cell 13.1
+8 110.000 57.072 Cell 13.2
+8 10.000 67.072 Cell 14.1
+8 110.000 67.072 Cell 14.2
+8 10.000 77.072 Footer 1.1†
+8 110.000 77.072 Footer 1.2
+8 10.000 87.072 † Footnote from the table-footer
+9 10.000 17.072 Cell 15.1
+9 110.000 17.072 Cell 15.2
+9 10.000 27.072 Cell 16.1
+9 110.000 27.072 Cell 16.2
+9 10.000 37.072 Cell 17.1
+9 110.000 37.072 Cell 17.2
+9 10.000 47.072 Cell 18.1
+9 110.000 47.072 Cell 18.2
+9 10.000 57.072 Cell 19.1
+9 110.000 57.072 Cell 19.2
+9 10.000 67.072 Cell 20.1
+9 110.000 67.072 Cell 20.2
+9 10.000 77.072 Footer 1.1†
+9 110.000 77.072 Footer 1.2
+9 10.000 87.072 † Footnote from the table-footer
+10 10.000 17.072 Footnote in footer of non-split table*
+10 10.000 27.072 Cell 1.1
+10 110.000 27.072 Cell 1.2
+10 10.000 37.072 Cell 2.1¹
+10 110.000 37.072 Cell 2.2
+10 10.000 47.072 Cell 3.1
+10 110.000 47.072 Cell 3.2
+10 10.000 57.072 Footer 1.1†
+10 110.000 57.072 Footer 1.2
+10 10.000 67.072 * Footnote before the table
+10 10.000 77.072 ¹ Footnote from cell 2.1
+10 10.000 87.072 † Footnote from the table-footer
+11 10.000 17.072 Footnote in header and footer of split table*
+11 10.000 27.072 Header 1.1†
+11 110.000 27.072 Header 1.2
+11 10.000 37.072 Cell 1.1¹
+11 110.000 37.072 Cell 1.2
+11 10.000 47.072 Footer 1.1‡
+11 110.000 47.072 Footer 1.2
+11 10.000 57.072 * Footnote before the table
+11 10.000 67.072 † Footnote from the table-header
+11 10.000 77.072 ¹ Footnote from cell 1.1
+11 10.000 87.072 ‡ Footnote from the table-footer
+12 10.000 17.072 Header 1.1†
+12 110.000 17.072 Header 1.2
+12 10.000 27.072 Cell 2.1
+12 110.000 27.072 Cell 2.2
+12 10.000 37.072 Cell 3.1
+12 110.000 37.072 Cell 3.2²
+12 10.000 47.072 Cell 4.1
+12 110.000 47.072 Cell 4.2
+12 10.000 57.072 Footer 1.1‡
+12 110.000 57.072 Footer 1.2
+12 10.000 67.072 † Footnote from the table-header
+12 10.000 77.072 ² Footnote from cell 3.2
+12 10.000 87.072 ‡ Footnote from the table-footer
+13 10.000 17.072 Header 1.1†
+13 110.000 17.072 Header 1.2
+13 10.000 27.072 Cell 5.1
+13 110.000 27.072 Cell 5.2
+13 10.000 37.072 Cell 6.1
+13 110.000 37.072 Cell 6.2
+13 10.000 47.072 Cell 7.1
+13 110.000 47.072 Cell 7.2
+13 10.000 57.072 Cell 8.1
+13 110.000 57.072 Cell 8.2
+13 10.000 67.072 Footer 1.1‡
+13 110.000 67.072 Footer 1.2
+13 10.000 77.072 † Footnote from the table-header
+13 10.000 87.072 ‡ Footnote from the table-footer
+14 10.000 17.072 Header 1.1†
+14 110.000 17.072 Header 1.2
+14 10.000 27.072 Cell 9.1
+14 110.000 27.072 Cell 9.2
+14 10.000 37.072 Cell 10.1
+14 110.000 37.072 Cell 10.2
+14 10.000 47.072 Cell 11.1
+14 110.000 47.072 Cell 11.2
+14 10.000 57.072 Cell 12.1
+14 110.000 57.072 Cell 12.2
+14 10.000 67.072 Footer 1.1‡
+14 110.000 67.072 Footer 1.2
+14 10.000 77.072 † Footnote from the table-header
+14 10.000 87.072 ‡ Footnote from the table-footer
+15 10.000 17.072 Footnote in header and footer of non-split table*
+15 10.000 27.072 Header 1.1†
+15 110.000 27.072 Header 1.2
+15 10.000 37.072 Cell 1.1¹
+15 110.000 37.072 Cell 1.2
+15 10.000 47.072 Footer 1.1‡
+15 110.000 47.072 Footer 1.2
+15 10.000 57.072 * Footnote before the table
+15 10.000 67.072 † Footnote from the table-header
+15 10.000 77.072 ¹ Footnote from cell 1.1
+15 10.000 87.072 ‡ Footnote from the table-footer
+16 10.000 17.072 Footnote in header and footer of split table omitting
+16 10.000 27.072 headings at breaks*
+16 10.000 37.072 Header 1.1†
+16 110.000 37.072 Header 1.2
+16 10.000 47.072 Cell 1.1¹
+16 110.000 47.072 Cell 1.2
+16 10.000 57.072 Cell 2.1
+16 110.000 57.072 Cell 2.2
+16 10.000 67.072 * Footnote before the table
+16 10.000 77.072 † Footnote from the table-header
+16 10.000 87.072 ¹ Footnote from cell 1.1
+17 10.000 17.072 Cell 3.1
+17 110.000 17.072 Cell 3.2
+17 10.000 27.072 Cell 4.1
+17 110.000 27.072 Cell 4.2
+17 10.000 37.072 Footer 1.1‡
+17 110.000 37.072 Footer 1.2
+17 10.000 47.072 After the table**
+17 10.000 77.072 ‡ Footnote from the table-footer
+17 10.000 87.072 ** Footnote after the table
+18 10.000 17.072 Nested tables
+18 10.000 27.072 Outer Header(oh)
+18 10.000 37.072 Inner Header 1.1(ih)
+18 110.000 37.072 Inner Header 1.2
+18 10.000 47.072 Inner 1.1¹
+18 110.000 47.072 Inner 1.2
+18 10.000 57.072 Inner 2.1
+18 110.000 57.072 Inner 2.2
+18 10.000 67.072 Inner 3.1
+18 110.000 67.072 Inner 3.2
+18 10.000 77.072 Inner 4.1
+18 110.000 77.072 Inner 4.2
+18 10.000 87.072 Inner 5.1
+18 110.000 87.072 Inner 5.2
+18 10.000 97.072 Inner Footer 1.1(if)
+18 110.000 97.072 Inner Footer 1.2
+18 10.000 107.072 oh Footnote from the outer header
+18 10.000 117.072 ih Footnote from the inner header
+18 10.000 127.072 ¹ Footnote from inner 1.1
+18 10.000 137.072 if Footnote from the inner footer
+19 10.000 17.072 Outer Header(oh)
+19 10.000 27.072 Inner Header 1.1(ih)
+19 110.000 27.072 Inner Header 1.2
+19 10.000 37.072 Inner 6.1
+19 110.000 37.072 Inner 6.2
+19 10.000 47.072 Inner 7.1
+19 110.000 47.072 Inner 7.2
+19 10.000 57.072 Inner 8.1
+19 110.000 57.072 Inner 8.2
+19 10.000 67.072 Inner 9.1
+19 110.000 67.072 Inner 9.2
+19 10.000 77.072 Inner 10.1
+19 110.000 77.072 Inner 10.3
+19 10.000 87.072 Inner 11.1
+19 110.000 87.072 Inner 11.3
+19 10.000 97.072 Inner 12.1
+19 110.000 97.072 Inner 12.3
+19 10.000 107.072 Inner Footer 1.1(if)
+19 110.000 107.072 Inner Footer 1.2
+19 10.000 117.072 oh Footnote from the outer header
+19 10.000 127.072 ih Footnote from the inner header
+19 10.000 137.072 if Footnote from the inner footer
+20 10.000 17.072 Outer Header(oh)
+20 10.000 27.072 Inner Header 1.1(ih)
+20 110.000 27.072 Inner Header 1.2
+20 10.000 37.072 Inner 13.1
+20 110.000 37.072 Inner 13.3
+20 10.000 47.072 Inner 14.1
+20 110.000 47.072 Inner 14.3
+20 10.000 57.072 Inner Footer 1.1(if)
+20 110.000 57.072 Inner Footer 1.2
+20 10.000 117.072 oh Footnote from the outer header
+20 10.000 127.072 ih Footnote from the inner header
+20 10.000 137.072 if Footnote from the inner footer

@@ -49,7 +49,7 @@ func TestUsageErrors(t *testing.T) {
 		{"verify"},
 		{"verify", "a.pdf", "--profile", "pdf-1.7"},
 		{"verify", "a.pdf", "--format", "xml"},
-		{"render", "a.fo", "--strict"},
+		{"render", "a.fo", "--lang", "de"},
 		{"compile"},
 		{"check"},
 		{"check", "a", "--format", "xml"},
@@ -83,7 +83,7 @@ func TestVerifyCLI(t *testing.T) {
 	if code := run([]string{"verify", "../../pdf/render/testdata/text.pdf"}, &so, &se); code != 1 {
 		t.Fatalf("nicht konforme Datei: Exit-Code %d", code)
 	}
-	if !strings.Contains(so.String(), "Klausel 6.6.2.1 Test 1") {
-		t.Errorf("Befund fehlt in der Ausgabe:\n%s", so.String())
+	if !strings.Contains(so.String(), "clause 6.6.2.1 test 1") {
+		t.Errorf("the finding is missing in the output:\n%s", so.String())
 	}
 }

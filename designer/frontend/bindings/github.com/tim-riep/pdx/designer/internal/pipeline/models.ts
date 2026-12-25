@@ -144,6 +144,7 @@ export class PageRef {
  */
 export class Problem {
     "level": string;
+    "code": string;
     "id": string;
     "msg": string;
 
@@ -151,6 +152,9 @@ export class Problem {
     constructor($$source: Partial<Problem> = {}) {
         if (!("level" in $$source)) {
             this["level"] = "";
+        }
+        if (!("code" in $$source)) {
+            this["code"] = "";
         }
         if (!("id" in $$source)) {
             this["id"] = "";

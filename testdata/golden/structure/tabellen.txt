@@ -1,4 +1,4 @@
-MarkInfo Marked true, Sprache "de-DE", 9 Artefakttexte
+MarkInfo Marked true, language "de-DE", 9 artifact texts
 Document lang="de-DE"
   P "Positionen"
   Table

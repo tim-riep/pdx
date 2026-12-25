@@ -42,11 +42,11 @@ func TestForbiddenActions(t *testing.T) {
 		t.Fatal("verbotene Aktionen angenommen")
 	}
 	for _, want := range []string{
-		"Aktion Launch ist verboten, ISO 19005-3 6.5.1",
-		"Aktion ResetForm ist verboten",
-		"Named-Aktion Print ist verboten",
-		"ISO 19005-3 6.5.2 verbietet Zusatzaktionen (AA) an Seiten",
-		"ISO 19005-3 6.4.1 verbietet Aktionen (A) an Formularfeldern",
+		"action Launch is forbidden, ISO 19005-3 6.5.1",
+		"action ResetForm is forbidden",
+		"named action Print is forbidden",
+		"ISO 19005-3 6.5.2 forbids additional actions (AA) on pages",
+		"ISO 19005-3 6.4.1 forbids actions (A) on form fields",
 	} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("%q fehlt in\n%v", want, err)
@@ -58,7 +58,7 @@ func TestForbiddenActions(t *testing.T) {
 		page.Set("AA", pdf.D("O", pdf.D("S", pdf.Name("URI"), "URI", pdf.String("x"))))
 		page.Set("Annots", pdf.Array{pdf.D("Type", pdf.Name("Annot"), "Subtype", pdf.Name("Widget"), "AA", pdf.D("K", pdf.D("S", pdf.Name("URI"), "URI", pdf.String("x"))))})
 	})
-	if err == nil || !strings.Contains(err.Error(), "Auslöser O in AA an Seiten sind verboten, ISO 19005-4 6.6.3") || strings.Contains(err.Error(), "Formularfeldern") {
+	if err == nil || !strings.Contains(err.Error(), "triggers O in AA on pages are forbidden, ISO 19005-4 6.6.3") || strings.Contains(err.Error(), "form fields") {
 		t.Errorf("PDF/A-4: %v", err)
 	}
 	// Allowed actions pass, without a profile nobody checks.

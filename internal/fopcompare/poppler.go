@@ -98,7 +98,7 @@ func ParseBBox(data []byte) ([]Line, int, error) {
 	dec.Strict = false
 	dec.Entity = xml.HTMLEntity
 	if err := dec.Decode(&doc); err != nil {
-		return nil, 0, fmt.Errorf("pdftotext-Ausgabe: %w", err)
+		return nil, 0, fmt.Errorf("pdftotext output: %w", err)
 	}
 	var out []Line
 	for pi, p := range doc.Pages {

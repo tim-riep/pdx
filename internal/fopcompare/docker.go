@@ -40,7 +40,7 @@ func RepoRoot() (string, error) {
 		}
 		parent := filepath.Dir(dir)
 		if parent == dir {
-			return "", errors.New("go.mod nicht gefunden")
+			return "", errors.New("go.mod not found")
 		}
 		dir = parent
 	}

@@ -1,0 +1,11 @@
+MarkInfo Marked true, language "de", 5 artifact texts
+Document lang="de"
+  P "A heading, underlined through larger text and H 2 O"
+  P "Price 120,00 € now 98,00 € , valid until the end of the month as long as stocks last 1) . E = mc 2 and x i j ."
+  P "Letter spacing office fi"
+  P "Tight letters and wide words"
+  P "STRASSE UND GRÖSSE"
+  P "straße und grösse"
+  P "E-Mail Ad dress Don't \"Quote\" 2nd"
+  P "Underlined not here and across the end of the line with a leader  end"
+  P "Total raised by 3pt"

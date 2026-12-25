@@ -1,7 +1,9 @@
 package fosuite
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
@@ -18,7 +20,7 @@ import (
 // active case has no expectation.
 func TestFOConformance(t *testing.T) {
 	if os.Getenv("PDX_FO_CONFORMANCE") != "1" {
-		t.Skip("PDX_FO_CONFORMANCE=1 setzen oder make fo-conformance aufrufen")
+		t.Skip("set PDX_FO_CONFORMANCE=1 or run make fo-conformance")
 	}
 	root, err := fopcompare.RepoRoot()
 	if err != nil {
@@ -42,7 +44,7 @@ func TestFOConformance(t *testing.T) {
 		rows[c] = &row{}
 	}
 	suites := map[string]*row{SuiteFOP: {}, SuiteW3C: {}}
-	var failures, fixed []string
+	var failures, fixed, missing []string
 	details := map[string][]Diff{}
 	count := func(c Case, f func(r *row)) {
 		f(rows[c.Category])
@@ -58,8 +60,15 @@ func TestFOConformance(t *testing.T) {
 		}
 		e, err := ReadExpect(ExpectFile(root, c))
 		if err != nil {
+			// The W3C suite is downloaded, cases that a new version supports
+			// have no expectation until make fo-reference runs.
+			if c.Suite == SuiteW3C && errors.Is(err, fs.ErrNotExist) {
+				count(c, func(r *row) { r.off++ })
+				missing = append(missing, c.ID())
+				continue
+			}
 			count(c, func(r *row) { r.fail++ })
-			failures = append(failures, fmt.Sprintf("%s: keine Erwartung (%v)", c.ID(), err))
+			failures = append(failures, fmt.Sprintf("%s: no expectation (%v)", c.ID(), err))
 			continue
 		}
 		diffs := Compare(c, Render(c, 30*time.Second), e, fopcompare.Default.Position)
@@ -96,9 +105,9 @@ func TestFOConformance(t *testing.T) {
 	}
 
 	var b strings.Builder
-	b.WriteString("# FO-Konformität\n\n")
-	b.WriteString("Vergleich mit den Erwartungen aus Apache FOP 2.11: Seitenzahl, Zeilentexte, Grundlinien und Zeilenanfänge (Toleranz 1 pt).\n\n")
-	b.WriteString("| Kategorie | Fälle | bestanden | begründet abweichend | offen | deaktiviert | neu abweichend |\n|---|---|---|---|---|---|---|\n")
+	b.WriteString("# FO conformance\n\n")
+	b.WriteString("Comparison with the expectations from Apache FOP 2.11: page count, line texts, baselines and line starts (tolerance 1 pt).\n\n")
+	b.WriteString("| Category | Cases | passed | justified deviation | open | disabled | new deviation |\n|---|---|---|---|---|---|---|\n")
 	var sum row
 	for _, cat := range Categories {
 		r := rows[cat]
@@ -110,30 +119,34 @@ func TestFOConformance(t *testing.T) {
 		sum.off += r.off
 		sum.fail += r.fail
 	}
-	fmt.Fprintf(&b, "| **Summe** | %d | %d | %d | %d | %d | %d |\n\n", sum.total, sum.pass, sum.known, sum.open, sum.off, sum.fail)
-	b.WriteString("| Suite | Fälle | bestanden | begründet abweichend | offen | deaktiviert | neu abweichend |\n|---|---|---|---|---|---|---|\n")
+	fmt.Fprintf(&b, "| **Total** | %d | %d | %d | %d | %d | %d |\n\n", sum.total, sum.pass, sum.known, sum.open, sum.off, sum.fail)
+	b.WriteString("| Suite | Cases | passed | justified deviation | open | disabled | new deviation |\n|---|---|---|---|---|---|---|\n")
 	for _, s := range []string{SuiteFOP, SuiteW3C} {
 		r := suites[s]
 		fmt.Fprintf(&b, "| %s | %d | %d | %d | %d | %d | %d |\n", s, r.total, r.pass, r.known, r.open, r.off, r.fail)
 	}
 	if !dirExists(caseDir(root, SuiteW3C)) {
-		b.WriteString("\nDie W3C-Suite ist nicht heruntergeladen (make fo-conformance lädt sie).\n")
+		b.WriteString("\nThe W3C suite has not been downloaded (make fo-conformance downloads it).\n")
+	}
+	if len(missing) > 0 {
+		sort.Strings(missing)
+		b.WriteString("\nWithout an expectation (make fo-reference creates it): " + strings.Join(missing, ", ") + "\n")
 	}
 	if len(fixed) > 0 {
 		sort.Strings(fixed)
-		b.WriteString("\nIn deviating.txt, aber jetzt gleich mit FOP: " + strings.Join(fixed, ", ") + "\n")
+		b.WriteString("\nIn deviating.txt, but now equal to FOP: " + strings.Join(fixed, ", ") + "\n")
 	}
 	if len(details) > 0 {
-		b.WriteString("\n## Abweichungen\n\n")
+		b.WriteString("\n## Deviations\n\n")
 		for _, id := range sortedDiffKeys(details) {
 			why := deviating[id]
 			if why == "" {
-				why = "NEU"
+				why = "NEW"
 			}
 			fmt.Fprintf(&b, "* %s (%s)\n", id, why)
 			for i, d := range details[id] {
 				if i == 3 {
-					fmt.Fprintf(&b, "  * und %d weitere\n", len(details[id])-3)
+					fmt.Fprintf(&b, "  * and %d more\n", len(details[id])-3)
 					break
 				}
 				fmt.Fprintf(&b, "  * %s\n", d)
@@ -184,13 +197,13 @@ func TestFOConformance(t *testing.T) {
 
 // ReasonOpen marks deviations that have not been investigated yet. They are
 // work for the engine, not justified deviations.
-const ReasonOpen = "offen, erste Abweichung: "
+const ReasonOpen = "open, first deviation: "
 
-const deviatingHeader = `Bekannte Abweichungen von FOP, eine Zeile je Fall. Ein Fall hier zählt im
-Bericht als "abweichend (bekannt)" und lässt make fo-conformance nicht
-scheitern. Begründete Abweichungen verweisen auf DEVIATIONS.md. Zeilen mit
-"offen" sind noch nicht untersucht und Arbeit für die Engine.
-PDX_SUITE_RECORD=1 trägt neue Abweichungen als offen ein und behobene aus.`
+const deviatingHeader = `Known deviations from FOP, one line per case. A case listed here counts as a
+justified deviation in the report and does not make make fo-conformance fail.
+Justified deviations refer to DEVIATIONS.md. Lines with "open" have not been
+investigated yet and are work for the engine. PDX_SUITE_RECORD=1 adds new
+deviations as open and removes fixed ones.`
 
 // stripPaths removes the repository path from messages.
 func stripPaths(s, root string) string {

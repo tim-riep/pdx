@@ -25,21 +25,21 @@ test("Eigenschaft ändern, rückgängig machen und wiederholen", async ({ page }
   await expect(x).toHaveValue("20mm");
   await x.fill("40mm");
   await x.press("Enter");
-  await expect(page.getByTestId("doc-title")).toContainText("geändert");
+  await expect(page.getByTestId("doc-title")).toContainText("modified");
   // The canvas shows the result of the engine: 20 mm further right.
   await expect.poll(left).toBeGreaterThan(before + 50 * zoom);
 
   await page.keyboard.press("ControlOrMeta+z");
   await expect(x).toHaveValue("20mm");
   await expect.poll(left).toBeLessThan(before + 2);
-  await expect(page.getByTestId("doc-title")).not.toContainText("geändert");
+  await expect(page.getByTestId("doc-title")).not.toContainText("modified");
 
   await page.keyboard.press("ControlOrMeta+Shift+z");
   await expect(x).toHaveValue("40mm");
   await page.keyboard.press("ControlOrMeta+z");
 });
 
-test("Ungültiger Wert ändert nichts und meldet den Fehler", async ({ page }) => {
+test("Ungültiger Wert ändert nichts und meldet den errors", async ({ page }) => {
   await openMuster(page);
   await selectAddress(page);
   const x = page.getByTestId("inspector").locator('[data-prop="x"] input');

@@ -1,13 +1,13 @@
 package model
 
 import (
-	"fmt"
 	"maps"
 	"slices"
 	"sort"
 	"strconv"
 	"strings"
 
+	"github.com/tim-riep/pdx/msg"
 	"github.com/tim-riep/pdx/template"
 )
 
@@ -54,19 +54,19 @@ func Resolve(t *template.Template, ref string) (*template.Node, error) {
 		if n := t.ByID(ref); n != nil {
 			return n, nil
 		}
-		return nil, fmt.Errorf("Element %q nicht gefunden", ref)
+		return nil, msg.Errorf("PDX-DES-217", "element %q not found", ref)
 	}
 	parts := strings.Split(strings.TrimPrefix(ref, "~"), "/")
 	var n *template.Node
 	if parts[0] == "" {
 		n = t.Root
 	} else if n = t.ByID(parts[0]); n == nil {
-		return nil, fmt.Errorf("Element %q nicht gefunden", ref)
+		return nil, msg.Errorf("PDX-DES-217", "element %q not found", ref)
 	}
 	for _, p := range parts[1:] {
 		i, err := strconv.Atoi(p)
 		if err != nil || i < 0 || i >= len(n.Children) {
-			return nil, fmt.Errorf("Element %q nicht gefunden", ref)
+			return nil, msg.Errorf("PDX-DES-217", "element %q not found", ref)
 		}
 		n = n.Children[i]
 	}

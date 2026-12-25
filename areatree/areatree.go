@@ -402,6 +402,8 @@ type Image struct {
 	Image ImageID
 	// ID is the ID of the template element as for GlyphRun.
 	ID string
+	// Alt is the alternative text of the element itself (pdx:alt).
+	Alt string
 }
 
 // Line is a straight line.
@@ -499,6 +501,8 @@ type Path struct {
 	Source string
 	// ID is the ID of the template element as for GlyphRun.
 	ID string
+	// Alt is the alternative text of the element itself (pdx:alt).
+	Alt string
 }
 
 func (*Path) isArea() {}

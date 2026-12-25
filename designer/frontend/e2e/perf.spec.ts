@@ -52,8 +52,8 @@ test("Leistung: Öffnen, Ziehen, Bearbeiten bis zur neuen Seite", async ({ page,
   results.dragFrameP95Ms = Math.round(p95(frames) * 10) / 10;
   results.dragFrameMaxMs = Math.round(Math.max(...frames) * 10) / 10;
   // Go back in case the dragging applied a change.
-  if (await page.getByRole("button", { name: "Rückgängig", exact: true }).isEnabled()) {
-    await page.getByRole("button", { name: "Rückgängig", exact: true }).click();
+  if (await page.getByRole("button", { name: "Undo", exact: true }).isEnabled()) {
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
   }
 
   // Editing until the new page: change the position until the new page is loaded.

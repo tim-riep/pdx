@@ -1,4 +1,4 @@
-MarkInfo Marked true, Sprache "de-DE", 4 Artefakttexte
+MarkInfo Marked true, language "de-DE", 4 artifact texts
 Document lang="de-DE"
   P "Inhalt"
   P

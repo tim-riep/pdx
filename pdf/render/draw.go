@@ -1,10 +1,10 @@
 package render
 
 import (
-	"fmt"
 	"math"
 
 	"github.com/tim-riep/pdx/areatree"
+	"github.com/tim-riep/pdx/msg"
 	"github.com/tim-riep/pdx/pdf"
 )
 
@@ -65,7 +65,7 @@ func (pc *pageCtx) fill(c areatree.Color) error {
 	case areatree.RGB:
 		pc.c.FillRGB(c.C[0], c.C[1], c.C[2])
 	default:
-		return fmt.Errorf("Farbraum CMYK wird in Phase 0 nicht ausgegeben")
+		return msg.Errorf("PDX-PDF-201", "the color space CMYK is not supported for text and lines")
 	}
 	return nil
 }
@@ -77,7 +77,7 @@ func (pc *pageCtx) stroke(c areatree.Color) error {
 	case areatree.RGB:
 		pc.c.StrokeRGB(c.C[0], c.C[1], c.C[2])
 	default:
-		return fmt.Errorf("Farbraum CMYK wird in Phase 0 nicht ausgegeben")
+		return msg.Errorf("PDX-PDF-201", "the color space CMYK is not supported for text and lines")
 	}
 	return nil
 }
@@ -137,7 +137,7 @@ func (pc *pageCtx) draw(a areatree.Area) error {
 	case *areatree.Path:
 		return pc.path(v)
 	}
-	return fmt.Errorf("unbekannter Bereich %T", a)
+	return msg.Errorf("PDX-PDF-202", "unknown area %T", a)
 }
 
 // begin opens the marked-content sequence of an area.

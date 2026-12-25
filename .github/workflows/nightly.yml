@@ -1,0 +1,117 @@
+# The slow and external checks: the complete FO suite with the cases of the
+# W3C, the comparison with Apache FOP, signatures against the DSS validator of
+# the EU, fuzzing and the tests with the newest Go version. Runs every night on
+# the default branch and on demand:
+#   gh workflow run nightly.yml -f fuzztime=10m
+name: Nightly
+
+on:
+  schedule:
+    - cron: "23 1 * * *"
+  workflow_dispatch:
+    inputs:
+      fuzztime:
+        description: Time per fuzz target
+        default: 5m
+
+permissions:
+  contents: read
+
+env:
+  GO_VERSION: "1.26.10"
+
+jobs:
+  conformance:
+    uses: ./.github/workflows/conformance.yml
+
+  fo-suite:
+    name: FO suite (FOP and W3C)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      # The license of the W3C archives is not stated, they are downloaded,
+      # checked by checksum and not redistributed.
+      - uses: actions/cache@v6
+        with:
+          path: out/suites/w3c/dl
+          key: w3c-xsl-${{ hashFiles('internal/fosuite/w3c.go') }}
+      - run: make fo-conformance
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: fo-conformance
+          path: out/fo-conformance.md
+          if-no-files-found: ignore
+
+  fop:
+    name: Comparison with Apache FOP
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      - run: make fop-compare
+
+  dss:
+    name: Signatures with the EU DSS validator
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      - run: make dss-image
+      - run: make dss
+
+  fuzz:
+    name: Fuzz ${{ matrix.target }} (${{ matrix.pkg }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { pkg: ./fo/tree, target: FuzzParse }
+          - { pkg: ./font, target: FuzzLoad }
+          - { pkg: ./svg, target: FuzzParse }
+          - { pkg: ./hyph, target: FuzzHyphenate }
+          - { pkg: ./template, target: FuzzTemplateParse }
+          - { pkg: ./compile, target: FuzzCompile }
+          - { pkg: ., target: FuzzExtractData }
+          - { pkg: ., target: FuzzSignPDF }
+          - { pkg: ./server, target: FuzzUpload }
+          - { pkg: ./server, target: FuzzRender }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      FUZZTIME: ${{ inputs.fuzztime || '5m' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      - run: go test -run='^$' -fuzz='^${{ matrix.target }}$' -fuzztime="$FUZZTIME" '${{ matrix.pkg }}'
+      # The failing input belongs into testdata/fuzz as a regression test.
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: fuzz-${{ matrix.target }}-${{ strategy.job-index }}
+          path: "**/testdata/fuzz/**"
+          if-no-files-found: ignore
+
+  # The output must not depend on the Go version (golden files).
+  go-stable:
+    name: Tests with the newest Go version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+      - run: CGO_ENABLED=0 GOTOOLCHAIN=local go test ./...

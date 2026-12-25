@@ -2,6 +2,7 @@ package pdx
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/xml"
 	"errors"
 	"fmt"
@@ -14,11 +15,10 @@ import (
 	"github.com/tim-riep/pdx/areatree"
 	"github.com/tim-riep/pdx/compile"
 	"github.com/tim-riep/pdx/dataschema"
-	"github.com/tim-riep/pdx/einvoice"
 	"github.com/tim-riep/pdx/fo/tree"
 	"github.com/tim-riep/pdx/font"
 	"github.com/tim-riep/pdx/internal/xmlsafe"
-	"github.com/tim-riep/pdx/pdf/profile"
+	"github.com/tim-riep/pdx/msg"
 	"github.com/tim-riep/pdx/pdf/render"
 	"github.com/tim-riep/pdx/template"
 	"github.com/tim-riep/pdx/template/pkg"
@@ -75,7 +75,7 @@ func packageFonts(p *pkg.Package) ([]*font.Face, error) {
 		data, _ := p.File(name)
 		f, err := font.Load(data, 0)
 		if err != nil {
-			return nil, &template.Error{Msg: fmt.Sprintf("Schrift %s: %v", name, err)}
+			return nil, &template.Error{Code: cmp.Or(msg.Code(err), "PDX-DATA-101"), Msg: fmt.Sprintf("font %s: %s", name, msg.Text(err))}
 		}
 		out = append(out, f)
 	}
@@ -95,38 +95,18 @@ func RenderTemplate(p *pkg.Package, data []byte, opts TemplateOptions) (*Result,
 // Render typesets a data record. opts.Lang is ignored, the language is
 // fixed at compile time.
 func (t *Template) Render(data []byte, opts TemplateOptions) (*Result, error) {
-	fo, o, err := t.prepare(data, opts, true)
+	fo, o, err := t.prepare(data, opts)
 	if err != nil {
 		return nil, err
 	}
 	if o.Profile == "" {
 		o.Profile = t.Profile()
 	}
-	if err := t.checkEInvoice(o.Profile); err != nil {
-		return nil, err
-	}
 	res, err := Render(bytes.NewReader(fo), o)
 	if err != nil {
 		return nil, mapError(fo, err)
 	}
 	return res, nil
-}
-
-// checkEInvoice requires PDF/A-3 for an e-invoice. Factur-X and ZUGFeRD
-// only describe PDF/A-3 (Factur-X 1.0 chapter 6, ZUGFeRD 2 part A).
-func (t *Template) checkEInvoice(spec string) error {
-	e := t.Compiled.EInvoice
-	if e == nil {
-		return nil
-	}
-	p, err := profile.Lookup(spec)
-	if err != nil {
-		return err
-	}
-	if c := profile.ClaimOf(p); c.PDFA != 3 {
-		return &template.Error{ID: e.ID, Msg: fmt.Sprintf("E-Rechnung verlangt PDF/A-3 (pdfa-3b, pdfa-3u oder pdfa-3a,pdfua-1), angegeben ist %s", spec)}
-	}
-	return nil
 }
 
 // Profile returns the profiles of the template (template/@profile), or the
@@ -138,7 +118,7 @@ func (t *Template) Profile() string {
 // Layout typesets a data record and returns only the area tree, without PDF.
 // Profile and creation date are not needed.
 func (t *Template) Layout(data []byte, opts TemplateOptions) (*areatree.Document, error) {
-	fo, o, err := t.prepare(data, opts, false)
+	fo, o, err := t.prepare(data, opts)
 	if err != nil {
 		return nil, err
 	}
@@ -150,10 +130,8 @@ func (t *Template) Layout(data []byte, opts TemplateOptions) (*areatree.Document
 }
 
 // prepare validates the data if requested, transforms it and assembles the
-// options for the package. pdf reports that a PDF is produced: only then is
-// an e-invoice detected and embedded. The layout preview does not need this
-// and also works with placeholder data.
-func (t *Template) prepare(data []byte, opts TemplateOptions, pdf bool) ([]byte, Options, error) {
+// options for the package.
+func (t *Template) prepare(data []byte, opts TemplateOptions) ([]byte, Options, error) {
 	if opts.Strict {
 		if err := t.Validate(data); err != nil {
 			return nil, Options{}, err
@@ -164,24 +142,11 @@ func (t *Template) prepare(data []byte, opts TemplateOptions, pdf bool) ([]byte,
 			return nil, Options{}, err
 		}
 	}
-	// An e-invoice is detected before the transformation so that wrong
-	// data (for example UBL) gets a precise message.
-	var info *einvoice.Info
-	if e := t.Compiled.EInvoice; e != nil && pdf {
-		var err error
-		if info, err = einvoice.Detect(data); err != nil {
-			return nil, Options{}, &template.Error{ID: e.ID, Msg: err.Error()}
-		}
-	}
 	fo, err := t.Compiled.Transform(data)
 	if err != nil {
 		return nil, Options{}, err
 	}
 	o := opts.Options
-	if info != nil {
-		o.Attachments = append(o.Attachments, info.Attachment(data, areatree.Relationship(t.Compiled.EInvoice.Relationship)))
-		o.XMP = append(o.XMP, info.XMP())
-	}
 	if len(t.fonts) > 0 {
 		// Fonts of the package take precedence over the built-in ones. Add
 		// registers each font only once per registry.
@@ -210,13 +175,21 @@ func mapError(fo []byte, err error) error {
 	if errors.As(err, &ce) {
 		es := make(template.Errors, len(ce))
 		for i, e := range ce {
-			es[i] = &template.Error{ID: e.ID, Msg: e.Msg}
+			es[i] = &template.Error{ID: e.ID, Code: e.Code, Msg: e.Msg}
+		}
+		return es
+	}
+	var ws tree.Warnings
+	if errors.As(err, &ws) {
+		es := make(template.Errors, len(ws))
+		for i, w := range ws {
+			es[i] = &template.Error{ID: foIDAt(fo, w.Line, w.Col), Code: w.Code, Msg: w.Msg}
 		}
 		return es
 	}
 	var te *tree.Error
 	if errors.As(err, &te) {
-		return &template.Error{ID: foIDAt(fo, te.Line, te.Col), Msg: te.Msg}
+		return &template.Error{ID: foIDAt(fo, te.Line, te.Col), Code: te.Code, Msg: te.Msg}
 	}
 	return err
 }
@@ -224,11 +197,11 @@ func mapError(fo []byte, err error) error {
 // Validate validates data against the package's data XSD.
 func (t *Template) Validate(data []byte) error {
 	if err := xmlsafe.Check(data); err != nil {
-		return fmt.Errorf("Daten: %w", err)
+		return msg.Errorf("PDX-DATA-102", "data: %w", err)
 	}
 	main, files := t.Package.Schemas()
 	if main == "" {
-		return fmt.Errorf("die Vorlage nennt kein Daten-XSD (template/@schema), strenge Prüfung nicht möglich")
+		return msg.Errorf("PDX-DATA-103", "the template names no data XSD (template/@schema), strict validation is not possible")
 	}
 	docs := []string{string(files[main])}
 	var names []string
@@ -257,9 +230,9 @@ func (t *Template) Validate(data []byte) error {
 		}
 	}
 	if len(msgs) == 0 {
-		msgs = append(msgs, "ungültig")
+		msgs = append(msgs, "invalid")
 	}
-	return fmt.Errorf("Daten entsprechen nicht %s:\n%s", main, strings.Join(msgs, "\n"))
+	return msg.Errorf("PDX-DATA-104", "the data does not match %s:\n%s", main, strings.Join(msgs, "\n"))
 }
 
 // packageResolver reads images and attachments from the template package.
@@ -270,7 +243,7 @@ func (r packageResolver) Read(uri string) ([]byte, error) {
 	if b, ok := r.p.File(name); ok {
 		return b, nil
 	}
-	return nil, fmt.Errorf("%s ist nicht im Vorlagenpaket", uri)
+	return nil, msg.Errorf("PDX-DATA-105", "%s is not in the template package", uri)
 }
 
 // foIDAt returns the pdx:id of the FO element that starts at the position

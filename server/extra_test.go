@@ -36,7 +36,7 @@ func zipOf(t *testing.T, files map[string][]byte, order []string) []byte {
 }
 
 // A batch returns the PDFs in input order, faulty records with
-// findings in ergebnis.json.
+// findings in results.json.
 func TestBatch(t *testing.T) {
 	cfg := allRightsConfig()
 	cfg.MaxConcurrent = 2
@@ -55,18 +55,18 @@ func TestBatch(t *testing.T) {
 	for _, f := range zr.File {
 		names = append(names, f.Name)
 	}
-	if strings.Join(names, ",") != "a.pdf,b.pdf,c.pdf,ergebnis.json" {
+	if strings.Join(names, ",") != "a.pdf,b.pdf,c.pdf,results.json" {
 		t.Errorf("Einträge %v", names)
 	}
 	rc, _ := zr.File[len(zr.File)-1].Open()
 	raw, _ := io.ReadAll(rc)
 	var res struct {
 		Version   string
-		Dokumente []batchResult
+		Documents []batchResult
 	}
 	json.Unmarshal(raw, &res)
-	if len(res.Dokumente) != 4 || res.Dokumente[2].Data != "kaputt.xml" || len(res.Dokumente[2].Findings) == 0 || res.Dokumente[0].Pages != 3 || res.Version != "1" {
-		t.Errorf("ergebnis.json: %s", raw)
+	if len(res.Documents) != 4 || res.Documents[2].Data != "kaputt.xml" || len(res.Documents[2].Findings) == 0 || res.Documents[0].Pages != 3 || res.Version != "1" {
+		t.Errorf("results.json: %s", raw)
 	}
 	pdf, _ := zr.File[0].Open()
 	head := make([]byte, 5)
@@ -125,17 +125,17 @@ func TestVerify(t *testing.T) {
 	s.Verifier = fakeVerifier{}
 	resp, b = post(t, srv.URL+"/v1/verify?profile=pdfa-3a,pdfua-1", keyRender, []byte("%PDF-1.7"))
 	var out struct {
-		Konform  bool
-		Berichte []verifyReport
+		Conformant bool
+		Reports    []verifyReport
 	}
 	json.Unmarshal(b, &out)
-	if resp.StatusCode != 200 || !out.Konform || len(out.Berichte) != 2 {
+	if resp.StatusCode != 200 || !out.Conformant || len(out.Reports) != 2 {
 		t.Errorf("verify: %d %s", resp.StatusCode, b)
 	}
 	s.Verifier = fakeVerifier{fail: true}
 	_, b = post(t, srv.URL+"/v1/verify?profile=pdfa-3b", keyRender, []byte("%PDF-1.7"))
 	json.Unmarshal(b, &out)
-	if out.Konform || len(out.Berichte[0].Findings) != 1 || out.Berichte[0].Findings[0].Clause != "6.2.11.4.1" {
+	if out.Conformant || len(out.Reports[0].Findings) != 1 || out.Reports[0].Findings[0].Clause != "6.2.11.4.1" {
 		t.Errorf("Befund fehlt: %s", b)
 	}
 	resp, b = post(t, srv.URL+"/v1/verify?profile=quatsch", keyRender, nil)
@@ -166,7 +166,7 @@ func TestSignEndpoint(t *testing.T) {
 	s.Signer = pki.KeySigner(t, pki.Expired)
 	resp, b = post(t, srv.URL+"/v1/sign", keyRender, pdf)
 	pr := problem(t, resp, b, 422)
-	if !strings.Contains(pr.Findings[0].Message, "abgelaufen") {
+	if !strings.Contains(pr.Findings[0].Message, "expired") {
 		t.Errorf("Befund %v", pr.Findings)
 	}
 }
@@ -225,7 +225,7 @@ func TestVerifyVeraPDF(t *testing.T) {
 	defer srv.Close()
 	_, pdf := post(t, srv.URL+"/v1/render/rechnung?profile=pdfa-3b", keyRender, data)
 	resp, b := post(t, srv.URL+"/v1/verify?profile=pdfa-3b", keyRender, pdf)
-	if resp.StatusCode != 200 || !bytes.Contains(b, []byte(`"konform":true`)) {
+	if resp.StatusCode != 200 || !bytes.Contains(b, []byte(`"conformant":true`)) {
 		t.Errorf("veraPDF: %d %s", resp.StatusCode, b)
 	}
 }

@@ -5,12 +5,12 @@ package model
 
 import (
 	"errors"
-	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
 
+	"github.com/tim-riep/pdx/msg"
 	"github.com/tim-riep/pdx/template"
 	"github.com/tim-riep/pdx/template/pkg"
 )
@@ -41,11 +41,11 @@ type Document struct {
 
 // newTemplate is the template for "New": an A4 page and an empty body.
 const newTemplate = `<?xml version="1.0" encoding="UTF-8"?>
-<template xmlns="https://github.com/tim-riep/pdx/ns/template/1" id="vorlage" lang="de" version="1">
-  <pageSet id="seiten">
-    <pageMaster id="seite" margin="20mm" size="A4"/>
+<template xmlns="https://github.com/tim-riep/pdx/ns/template/1" id="template" lang="en" version="1">
+  <pageSet id="pages">
+    <pageMaster id="page" margin="20mm" size="A4"/>
   </pageSet>
-  <body id="inhalt"/>
+  <body id="content"/>
 </template>
 `
 
@@ -53,11 +53,11 @@ const newTemplate = `<?xml version="1.0" encoding="UTF-8"?>
 func New() *Document {
 	t, err := template.Parse([]byte(newTemplate))
 	if err != nil {
-		panic("Vorlage für Neu ungültig: " + err.Error())
+		panic("template for New invalid: " + err.Error())
 	}
 	p, err := pkg.New(t, nil)
 	if err != nil {
-		panic("Paket für Neu ungültig: " + err.Error())
+		panic("package for New invalid: " + err.Error())
 	}
 	return &Document{Pkg: p, Format: Zip}
 }
@@ -66,7 +66,7 @@ func New() *Document {
 func Open(path string) (*Document, error) {
 	p, err := pkg.Open(path)
 	if errors.Is(err, fs.ErrNotExist) {
-		return nil, fmt.Errorf("Vorlage %s nicht gefunden", path)
+		return nil, msg.Errorf("PDX-DES-215", "template %s not found", path)
 	}
 	if err != nil {
 		return nil, err
@@ -119,7 +119,7 @@ func (d *Document) Dirty() bool { return d.state != d.savedState || d.Path == ""
 // Save writes the package to its path in the previous format.
 func (d *Document) Save() error {
 	if d.Path == "" {
-		return fmt.Errorf("die Vorlage hat noch keinen Speicherort")
+		return msg.Errorf("PDX-DES-216", "the template has no location yet")
 	}
 	return d.SaveAs(d.Path)
 }

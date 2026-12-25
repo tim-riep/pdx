@@ -1,0 +1,11 @@
+MarkInfo Marked true, language "en", 0 artifact texts
+Document lang="en"
+  P "Natural size:"
+  Div
+    Figure alt="Colored shapes"
+  P
+    "Same file, distorted:"
+    Figure alt="Colored shapes, distorted"
+  P
+    "Inside the FO:"
+    Figure alt="Check mark"

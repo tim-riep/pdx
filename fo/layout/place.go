@@ -2,7 +2,6 @@ package layout
 
 import (
 	"github.com/tim-riep/pdx/areatree"
-	"github.com/tim-riep/pdx/font"
 )
 
 // placer places galley entries into a reference area of a page. It is
@@ -54,6 +53,9 @@ func (pl *placer) parent() *areatree.Container {
 // if it ends there, the footer.
 func (pl *placer) place(items []item) error {
 	if first := firstBox(items); first != nil && first.row != nil {
+		if t := first.row.tbl; t != nil {
+			t.newFrag(pl.page)
+		}
 		if t := first.row.tbl; t != nil && first.row.sec == secBody && !t.omitHeader && len(t.header) > 0 &&
 			!(first.row == t.firstBody && first.slice == 0) {
 			pl.sync(first.path, edgeNone)
@@ -134,6 +136,13 @@ func (pl *placer) box(it item) error {
 		pl.note(ctx, ctx.markers, it.seq == ctx.first, it.seq == ctx.last)
 	}
 	folio := formatNumber(pl.page.Number, pl.e.format)
+	for _, w := range it.wraps {
+		pl.note(w, w.markers, it.seq == w.first, it.seq == w.last)
+		if id, ok := w.node.Attr("id"); ok && id != "" {
+			pl.e.recordID(id, folio)
+			pl.e.recordDest(id, pl.page, areatree.Point{X: pl.ref.X, Y: pl.y}, "")
+		}
+	}
 	for _, ctx := range it.path {
 		if id, ok := ctx.node.Attr("id"); ok && id != "" {
 			pl.e.recordID(id, folio)
@@ -257,7 +266,7 @@ func (pl *placer) line(l *lineBox) error {
 	for _, d := range l.deferred {
 		run := c.Children[d.index].(*areatree.GlyphRun)
 		text := formatNumber(pl.page.Number, pl.e.format)
-		gs, err := d.st.face.Shape(text, d.st.p.FontSize, font.ShapeOptions{})
+		gs, err := d.st.shape(transform(d.st.p, text, false))
 		if err != nil {
 			return errorAt(d.node, err)
 		}
@@ -331,7 +340,11 @@ func (pl *placer) absolute(a *absAnchor) error {
 	if err := g.blocks(a.node, p); err != nil {
 		return err
 	}
+	g.finish()
 	sub := newPlacer(pl.e, pl.page, inner, cont)
+	if p.Height != nil && p.DisplayAlign != "before" {
+		sub.y += alignOffset(p.DisplayAlign, *p.Height-contentHeight(g.items))
+	}
 	if err := sub.place(g.items); err != nil {
 		return err
 	}

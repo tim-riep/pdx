@@ -13,7 +13,7 @@
     await ProjectAPI.Discard(id);
     recoveries = recoveries.filter((r) => r.id !== id);
   }
-  const when = (s: unknown) => new Date(String(s)).toLocaleString("de-DE");
+  const when = (s: unknown) => new Date(String(s)).toLocaleString("en-GB");
 </script>
 
 <div class="start" data-testid="start">

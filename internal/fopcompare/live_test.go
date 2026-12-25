@@ -18,7 +18,7 @@ import (
 // NotComparable lists corpus cases that FOP cannot process. The reasons are
 // described in detail in testdata/suites/DEVIATIONS.md.
 var NotComparable = map[string]string{
-	"barcodes": "FOP setzt pdx:barcode nicht und kann dafür keinen Area Tree schreiben",
+	"barcodes": "FOP cannot typeset pdx:barcode and writes no area tree for it",
 }
 
 // TestCorpusAgainstFOP compares the corpus with FOP and prints the reports.
@@ -34,13 +34,13 @@ func TestCorpusAgainstFOP(t *testing.T) {
 		name := strings.TrimSuffix(filepath.Base(f), ".fo")
 		t.Run(name, func(t *testing.T) {
 			if why, ok := NotComparable[name]; ok {
-				t.Skip("nicht mit FOP vergleichbar: " + why)
+				t.Skip("not comparable with FOP: " + why)
 			}
 			res, err := pdx.RenderFile(f, pdx.Options{CreationDate: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)})
 			if err != nil {
 				t.Fatal(err)
 			}
-			fop, err := fopcompare.RunFOP(ctx, f)
+			fop, err := fopcompare.RunFOPRelaxed(ctx, f)
 			if err != nil {
 				t.Fatal(err)
 			}

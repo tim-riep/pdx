@@ -26,5 +26,5 @@ test("Hierarchie mit der Tastatur bedienen", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("context-menu")).toHaveCount(0);
   // Nothing was changed.
-  await expect(page.getByRole("button", { name: "Rückgängig", exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Undo", exact: true })).toBeDisabled();
 });

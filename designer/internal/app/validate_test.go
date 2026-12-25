@@ -23,14 +23,14 @@ func TestValidation(t *testing.T) {
 	}
 	rep := waitReport(t, rec, 0)
 	for _, p := range rep.Problems {
-		if p.Level == "Fehler" {
+		if p.Level == "error" {
 			t.Fatalf("Musterrechnung mit Fehler: %+v", p)
 		}
 	}
 
 	// Wrong binding: finding with template ID.
 	ts := NewTemplateService(c)
-	res, err := ts.Apply("Bindung", model.Command{Op: "setAttr", Ref: "z-betrag-f", Name: "bind", Value: "inv:betrag"})
+	res, err := ts.Apply("Binding", model.Command{Op: "setAttr", Ref: "z-betrag-f", Name: "bind", Value: "inv:betrag"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -41,7 +41,7 @@ func TestValidation(t *testing.T) {
 			found = &rep.Problems[i]
 		}
 	}
-	if found == nil || found.Source != "vorlage" || !strings.Contains(found.Msg, "betrag") {
+	if found == nil || found.Source != "template" || !strings.Contains(found.Msg, "betrag") {
 		t.Fatalf("Befund zur Bindung fehlt: %+v", rep.Problems)
 	}
 	if got := NewValidationService(c).Problems(); got.Rev != res.Rev || len(got.Problems) != len(rep.Problems) {
@@ -49,7 +49,7 @@ func TestValidation(t *testing.T) {
 	}
 
 	// Presence with unknown node: hint on the element.
-	res, err = ts.Apply("Präsenz", model.Command{Op: "setAttr", Ref: "titel", Name: "presence", Value: "exists(inv:gibtsnicht)"})
+	res, err = ts.Apply("Presence", model.Command{Op: "setAttr", Ref: "titel", Name: "presence", Value: "exists(inv:gibtsnicht)"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -60,7 +60,7 @@ func TestValidation(t *testing.T) {
 			found = &rep.Problems[i]
 		}
 	}
-	if found == nil || found.Level != "Hinweis" || found.Msg != "Präsenz: inv:gibtsnicht gibt es unter inv:invoice nicht" {
+	if found == nil || found.Level != "warning" || found.Msg != "presence: there is no inv:gibtsnicht under inv:invoice" {
 		t.Fatalf("Hinweis zur Präsenz fehlt: %+v", rep.Problems)
 	}
 	if _, err := ts.Undo(); err != nil {
@@ -93,7 +93,7 @@ func TestProblemsOfSamples(t *testing.T) {
 	ps := runChecks(canon, files)
 	var hit bool
 	for _, p := range ps {
-		if p.Source == "beispiel" && p.File == "samples/kaputt.xml" && p.Ref == "" {
+		if p.Source == "sample" && p.File == "samples/kaputt.xml" && p.Ref == "" {
 			hit = true
 		}
 	}

@@ -1,0 +1,26 @@
+# Expectation from Apache FOP 2.11 (fop -r), generated with PDX_FOP=1 PDX_SUITE_UPDATE=1
+pages 3
+1 10.000 20.308 Lorem ipsum dolor sit amet, consetetur sadipscing elitr,
+1 10.000 34.708 sed diam nonumy eirmod tempor invidunt ut labore et
+1 10.000 49.108 dolore magna aliquyam erat, sed diam voluptua. At vero
+1 10.000 63.508 eos et accusam et justo duo dolores et ea rebum.
+1 10.000 77.908 Stet clita kasd gubergren, no sea takimata sanctus est
+1 10.000 92.308 Lorem ipsum dolor sit amet. Lorem ipsum dolor sit amet,
+2 10.000 20.308 consetetur sadipscing elitr,
+2 170.000 20.308 et justo duo dolores
+2 10.000 34.708 sed diam nonumy eirmod
+2 - 34.708 et ea rebum. Stet
+2 10.000 49.108 tempor invidunt ut labore
+2 170.000 49.108 clita kasd gubergren, no
+2 10.000 63.508 et dolore magna aliquyam
+2 170.000 63.508 sea takimata sanctus
+2 10.000 77.908 erat, sed diam voluptua.
+2 170.000 77.908 est Lorem ipsum dolor
+2 10.000 92.308 At vero eos et accusam
+2 170.000 92.308 sit amet. Lorem ipsum
+3 10.000 20.308 dolor sit amet, consetetur sadipscing elitr, sed diam
+3 10.000 34.708 nonumy eirmod tempor invidunt ut labore et dolore
+3 10.000 49.108 magna aliquyam erat, sed diam voluptua. At vero eos et
+3 10.000 63.508 accusam et justo duo dolores et ea rebum. Stet clita kasd
+3 10.000 77.908 gubergren, no sea takimata sanctus est Lorem ipsum
+3 10.000 92.308 dolor sit amet.

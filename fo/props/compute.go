@@ -1,12 +1,12 @@
 package props
 
 import (
-	"fmt"
 	"strconv"
 	"strings"
 
 	"github.com/tim-riep/pdx/areatree"
 	"github.com/tim-riep/pdx/fo/tree"
+	"github.com/tim-riep/pdx/msg"
 )
 
 // Computed holds the resolved properties of an FO element. Lengths are
@@ -42,6 +42,19 @@ type Computed struct {
 	HyphenRemain      int
 	Orphans           int
 	Lang              string
+	LetterSpacing     Length
+	WordSpacing       Length
+	// TextTransform is empty, uppercase, lowercase or capitalize.
+	TextTransform string
+	// Decorations are the lines from text-decoration. The property itself is
+	// not inherited, but the lines run through all descendants (XSL 1.1
+	// 7.17.4).
+	Decorations []Decoration
+	// Shift is the distance of the baseline from that of the block, positive
+	// upward. baseline-shift adds up over nested inline elements.
+	Shift Length
+	// DisplayAlign is before, center or after.
+	DisplayAlign string
 
 	// Non-inherited properties.
 	SpaceBefore, SpaceAfter Length
@@ -66,6 +79,16 @@ type Computed struct {
 	Width, Height            *Length
 }
 
+// Decoration is a line of text-decoration.
+type Decoration struct {
+	// Line is underline, overline or line-through.
+	Line string
+	// By holds the properties of the element that sets the line. Its font
+	// and color determine the line, so that it runs straight through text in
+	// other sizes.
+	By *Computed
+}
+
 // PrecForce is the value force of the .precedence component.
 const PrecForce = 1 << 30
 
@@ -86,6 +109,7 @@ func Root() *Computed {
 		HyphenChar:       "\u2010",
 		HyphenPush:       2,
 		HyphenRemain:     2,
+		DisplayAlign:     "before",
 	}
 }
 
@@ -99,6 +123,8 @@ func (c *Computed) inherit() *Computed {
 		StartIndent: c.StartIndent, EndIndent: c.EndIndent, TextIndent: c.TextIndent, LastLineEndIndent: c.LastLineEndIndent,
 		LinefeedPreserve: c.LinefeedPreserve, Lang: c.Lang, Widows: c.Widows, Orphans: c.Orphans,
 		Hyphenate: c.Hyphenate, HyphenChar: c.HyphenChar, HyphenPush: c.HyphenPush, HyphenRemain: c.HyphenRemain,
+		LetterSpacing: c.LetterSpacing, WordSpacing: c.WordSpacing, TextTransform: c.TextTransform, Decorations: c.Decorations, Shift: c.Shift,
+		DisplayAlign: c.DisplayAlign,
 	}
 }
 
@@ -124,7 +150,7 @@ func ComputeEnv(parent *Computed, n *tree.Node, width Length, env *Env) (*Comput
 	c.env = env
 	a := n.Attrs
 	fail := func(prop string, err error) error {
-		return tree.Errorf(n, "%s: %v", prop, err)
+		return tree.Errorf(n, "PDX-FO-201", "%s: %v", prop, err)
 	}
 
 	// Font size first, because em values depend on it.
@@ -141,8 +167,8 @@ func ComputeEnv(parent *Computed, n *tree.Node, width Length, env *Env) (*Comput
 			if err != nil {
 				return nil, fail("font-size", err)
 			}
-			if l <= 0 {
-				return nil, fail("font-size", fmt.Errorf("muss positiv sein"))
+			if l < 0 {
+				return nil, fail("font-size", msg.Errorf("PDX-FO-202", "must not be negative"))
 			}
 			c.FontSize = l
 		}
@@ -164,7 +190,7 @@ func ComputeEnv(parent *Computed, n *tree.Node, width Length, env *Env) (*Comput
 		default:
 			w, err := strconv.Atoi(v)
 			if err != nil || w < 100 || w > 900 {
-				return nil, fail("font-weight", fmt.Errorf("ungültiger Wert %q", v))
+				return nil, fail("font-weight", msg.Errorf("PDX-FO-203", "invalid value %q", v))
 			}
 			c.FontWeight = w
 		}
@@ -176,7 +202,7 @@ func ComputeEnv(parent *Computed, n *tree.Node, width Length, env *Env) (*Comput
 		case "italic", "oblique", "backslant":
 			c.Italic = true
 		default:
-			return nil, fail("font-style", fmt.Errorf("ungültiger Wert %q", v))
+			return nil, fail("font-style", msg.Errorf("PDX-FO-203", "invalid value %q", v))
 		}
 	}
 	if v, ok := a["color"]; ok {
@@ -231,7 +257,7 @@ func ComputeEnv(parent *Computed, n *tree.Node, width Length, env *Env) (*Comput
 		case "false":
 			c.Hyphenate = false
 		default:
-			return nil, fail("hyphenate", fmt.Errorf("ungültiger Wert %q", v))
+			return nil, fail("hyphenate", msg.Errorf("PDX-FO-203", "invalid value %q", v))
 		}
 	}
 	if v, ok := a["hyphenation-character"]; ok && v != "" {
@@ -245,9 +271,19 @@ func ComputeEnv(parent *Computed, n *tree.Node, width Length, env *Env) (*Comput
 		if v, ok := a[wo.name]; ok {
 			k, err := strconv.Atoi(strings.TrimSpace(v))
 			if err != nil || k < 0 {
-				return nil, fail(wo.name, fmt.Errorf("ungültiger Wert %q", v))
+				return nil, fail(wo.name, msg.Errorf("PDX-FO-203", "invalid value %q", v))
 			}
 			*wo.dst = k
+		}
+	}
+	if v, ok := a["display-align"]; ok {
+		switch v = strings.TrimSpace(v); v {
+		case "auto", "before":
+			c.DisplayAlign = "before"
+		case "center", "after":
+			c.DisplayAlign = v
+		default:
+			return nil, fail("display-align", msg.Errorf("PDX-FO-203", "invalid value %q", v))
 		}
 	}
 	if v, ok := a["linefeed-treatment"]; ok {
@@ -256,19 +292,125 @@ func ComputeEnv(parent *Computed, n *tree.Node, width Length, env *Env) (*Comput
 	if v, ok := a["white-space"]; ok && v == "pre" {
 		c.LinefeedPreserve = true
 	}
-	if v, ok := a["xml:lang"]; ok {
-		c.Lang = v
-	} else if v, ok := a["language"]; ok {
-		c.Lang = v
-		if ct, ok := a["country"]; ok {
-			c.Lang += "-" + strings.ToUpper(ct)
-		}
-	}
+	c.Lang = Language(n, c.Lang)
 
+	if err := c.textProps(n, parent, env); err != nil {
+		return nil, err
+	}
 	if err := c.boxProps(n, parent, width, env); err != nil {
 		return nil, err
 	}
 	return c, nil
+}
+
+// Offsets of super and sub in relation to the font size of the parent
+// element. XSL 1.1 7.14.3 leaves them to the font, browsers use these.
+const (
+	superShift = 1.0 / 3
+	subShift   = 1.0 / 5
+)
+
+// inlineElements can have a baseline-shift.
+var inlineElements = map[string]bool{"inline": true, "basic-link": true, "external-graphic": true,
+	"instream-foreign-object": true, "page-number": true, "page-number-citation": true,
+	"page-number-citation-last": true, "leader": true}
+
+// textProps resolves spacing, case, decoration and baseline shift.
+func (c *Computed) textProps(n *tree.Node, parent *Computed, env *Env) error {
+	a := n.Attrs
+	for _, sp := range []struct {
+		name string
+		dst  *Length
+	}{{"letter-spacing", &c.LetterSpacing}, {"word-spacing", &c.WordSpacing}} {
+		v, ok := a[sp.name]
+		if !ok {
+			v, ok = a[sp.name+".optimum"]
+		}
+		if !ok {
+			continue
+		}
+		if v = strings.TrimSpace(v); v == "normal" {
+			*sp.dst = 0
+			continue
+		}
+		l, err := EvalLength(v, c.FontSize, -1, env)
+		if err != nil {
+			return tree.Errorf(n, "PDX-FO-201", "%s: %v", sp.name, err)
+		}
+		*sp.dst = l
+	}
+	if v, ok := a["text-transform"]; ok {
+		switch v = strings.TrimSpace(v); v {
+		case "none":
+			c.TextTransform = ""
+		case "uppercase", "lowercase", "capitalize":
+			c.TextTransform = v
+		default:
+			return tree.Errorf(n, "PDX-FO-201", "%s: %v", "text-transform", msg.Errorf("PDX-FO-203", "invalid value %q", v))
+		}
+	}
+	if inlineElements[n.Name] {
+		v, ok := a["baseline-shift"]
+		if !ok {
+			// The CSS2 shorthand vertical-align (XSL 1.1 7.31.22).
+			if v, ok = a["vertical-align"]; ok && !IsShift(v) {
+				ok = false // reported by Check
+			}
+		}
+		if ok {
+			switch v = strings.TrimSpace(v); v {
+			case "baseline":
+			case "super":
+				c.Shift += Length(float64(parent.FontSize) * superShift)
+			case "sub":
+				c.Shift -= Length(float64(parent.FontSize) * subShift)
+			default:
+				l, err := EvalLength(v, c.FontSize, parent.LineHeight, env)
+				if err != nil {
+					return tree.Errorf(n, "PDX-FO-201", "%s: %v", "baseline-shift", err)
+				}
+				c.Shift += l
+			}
+		}
+	}
+	if v, ok := a["text-decoration"]; ok {
+		for _, w := range strings.Fields(v) {
+			line, off := strings.CutPrefix(w, "no-")
+			switch {
+			case w == "none":
+				// As in Apache FOP none also ends the lines of the ancestors.
+				c.Decorations = nil
+				continue
+			case w == "blink" || w == "no-blink":
+				continue // no effect on paper
+			case line != "underline" && line != "overline" && line != "line-through":
+				return tree.Errorf(n, "PDX-FO-201", "%s: %v", "text-decoration", msg.Errorf("PDX-FO-203", "invalid value %q", v))
+			}
+			var ds []Decoration
+			for _, d := range c.Decorations {
+				if d.Line != line {
+					ds = append(ds, d)
+				}
+			}
+			if !off {
+				ds = append(ds, Decoration{Line: line, By: c})
+			}
+			c.Decorations = ds
+		}
+	}
+	return nil
+}
+
+// IsShift reports whether a value of vertical-align only shifts the
+// baseline. The other values align with the line or a table row.
+func IsShift(v string) bool {
+	switch v = strings.TrimSpace(v); v {
+	case "baseline", "sub", "super":
+		return true
+	case "top", "bottom", "middle", "text-top", "text-bottom":
+		return false
+	}
+	return true
 }
 
 func align(v string) (string, error) {
@@ -280,7 +422,7 @@ func align(v string) (string, error) {
 	case "center", "justify":
 		return v, nil
 	}
-	return "", fmt.Errorf("ungültiger Wert %q", v)
+	return "", msg.Errorf("PDX-FO-203", "invalid value %q", v)
 }
 
 // sides maps the identifiers of the four sides (writing mode lr-tb).
@@ -301,11 +443,9 @@ func lookupSide(a map[string]string, prefix string, side int, suffix string) (st
 		if v, ok := a[k]; ok {
 			return v, true
 		}
-		if suffix == "" {
-			// Component form such as padding-before.length.
-			if v, ok := a[k+".length"]; ok {
-				return v, true
-			}
+		// Component form such as padding-before.length.
+		if v, ok := a[k+".length"]; ok {
+			return v, true
 		}
 	}
 	return "", false
@@ -314,7 +454,7 @@ func lookupSide(a map[string]string, prefix string, side int, suffix string) (st
 func (c *Computed) boxProps(n *tree.Node, parent *Computed, width Length, env *Env) error {
 	a := n.Attrs
 	fs := c.FontSize
-	fail := func(prop string, err error) error { return tree.Errorf(n, "%s: %v", prop, err) }
+	fail := func(prop string, err error) error { return tree.Errorf(n, "PDX-FO-201", "%s: %v", prop, err) }
 	length := func(prop, v string) (Length, error) {
 		l, err := EvalLength(v, fs, width, env)
 		if err != nil {
@@ -377,7 +517,7 @@ func (c *Computed) boxProps(n *tree.Node, parent *Computed, width Length, env *E
 			}
 			w, err := parseBorderWidth(part, fs)
 			if err != nil {
-				return fail("border", fmt.Errorf("Wert %q nicht verstanden", part))
+				return fail("border", msg.Errorf("PDX-FO-204", "value %q not understood", part))
 			}
 			bw[side] = w
 		}
@@ -578,7 +718,7 @@ func (c *Computed) boxProps(n *tree.Node, parent *Computed, width Length, env *E
 		}
 		k, err := strconv.Atoi(v)
 		if err != nil {
-			return fail(sp.name, fmt.Errorf("ungültiger Wert %q", v))
+			return fail(sp.name, msg.Errorf("PDX-FO-203", "invalid value %q", v))
 		}
 		*sp.dst = k
 	}
@@ -592,7 +732,7 @@ func (c *Computed) boxProps(n *tree.Node, parent *Computed, width Length, env *E
 				c.Absolute = v
 			case "static":
 			default:
-				return fail("position", fmt.Errorf("Wert %q wird nicht unterstützt", v))
+				return fail("position", msg.Errorf("PDX-FO-205", "value %q is not supported", v))
 			}
 		}
 	}
@@ -602,7 +742,7 @@ func (c *Computed) boxProps(n *tree.Node, parent *Computed, width Length, env *E
 			c.Absolute = v
 		case "auto":
 		default:
-			return fail("absolute-position", fmt.Errorf("Wert %q wird nicht unterstützt", v))
+			return fail("absolute-position", msg.Errorf("PDX-FO-205", "value %q is not supported", v))
 		}
 	}
 	for _, p := range []struct {
@@ -654,7 +794,7 @@ func (c *Computed) borderPart(kind, s string, side int, bw *[4]Length, bs *[4]ar
 	case "style":
 		st, ok := borderStyles[s]
 		if !ok {
-			return fmt.Errorf("unbekannter Linienstil %q", s)
+			return msg.Errorf("PDX-FO-206", "unknown line style %q", s)
 		}
 		bs[side] = st
 	case "color":
@@ -685,12 +825,12 @@ func Margins(n *tree.Node, base Length) ([4]Length, error) {
 	if v, ok := n.Attrs["margin"]; ok {
 		vs, err := expand4(splitValues(v))
 		if err != nil {
-			return m, tree.Errorf(n, "margin: %v", err)
+			return m, tree.Errorf(n, "PDX-FO-207", "margin: %v", err)
 		}
 		for i, s := range vs {
 			l, err := ParseLength(s, fs, base)
 			if err != nil {
-				return m, tree.Errorf(n, "margin: %v", err)
+				return m, tree.Errorf(n, "PDX-FO-207", "margin: %v", err)
 			}
 			m[i] = l
 		}
@@ -699,7 +839,7 @@ func Margins(n *tree.Node, base Length) ([4]Length, error) {
 		if v, ok := n.Attrs[name]; ok {
 			l, err := ParseLength(v, fs, base)
 			if err != nil {
-				return m, tree.Errorf(n, "%s: %v", name, err)
+				return m, tree.Errorf(n, "PDX-FO-201", "%s: %v", name, err)
 			}
 			m[side] = l
 		}
@@ -715,7 +855,7 @@ func LengthAttr(n *tree.Node, name string, def, fontSize, percentBase Length) (L
 	}
 	l, err := ParseLength(v, fontSize, percentBase)
 	if err != nil {
-		return 0, tree.Errorf(n, "%s: %v", name, err)
+		return 0, tree.Errorf(n, "PDX-FO-201", "%s: %v", name, err)
 	}
 	return l, nil
 }

@@ -10,6 +10,9 @@ package layout
 
 import (
 	"context"
+	"strconv"
+
+	"strings"
 
 	"github.com/tim-riep/pdx/areatree"
 	"github.com/tim-riep/pdx/fo/linebreak"
@@ -17,7 +20,6 @@ import (
 	"github.com/tim-riep/pdx/fo/tree"
 	"github.com/tim-riep/pdx/font"
 	"github.com/tim-riep/pdx/image"
-	"strings"
 )
 
 // Options controls the layout.
@@ -31,6 +33,9 @@ type Options struct {
 	// Context cancels the layout, checked per pass and per page. nil
 	// means no cancellation.
 	Context context.Context
+	// Warn receives findings that do not prevent typesetting. The same finding
+	// can arrive several times.
+	Warn func(*tree.Error)
 }
 
 type engine struct {
@@ -118,7 +123,7 @@ type linkCheck struct {
 func (e *engine) checkLinks() error {
 	for _, l := range e.links {
 		if _, ok := e.doc.Dests[l.id]; !ok {
-			return tree.Errorf(l.node, "internal-destination %q verweist auf keine ID im Dokument", l.id)
+			return tree.Errorf(l.node, "PDX-FO-301", "internal-destination %q refers to no ID in the document", l.id)
 		}
 	}
 	return nil
@@ -143,7 +148,7 @@ func (e *engine) checkCitations() error {
 	for n, c := range e.cited {
 		p, ok := e.ids[c.ref]
 		if !ok {
-			return tree.Errorf(n, "ref-id %q verweist auf keine ID im Dokument", c.ref)
+			return tree.Errorf(n, "PDX-FO-302", "ref-id %q refers to no ID in the document", c.ref)
 		}
 		want := p.first
 		if c.last {
@@ -225,7 +230,7 @@ func Layout(root *tree.Node, opts Options) (*areatree.Document, error) {
 			return e.doc, nil
 		}
 		if pass == maxPasses {
-			return nil, tree.Errorf(root, "Seitenzahlen nach %d Durchläufen nicht stabil", maxPasses)
+			return nil, tree.Errorf(root, "PDX-FO-303", "page numbers not stable after %d passes", maxPasses)
 		}
 		prev, prevIDs = e.next, e.ids
 	}
@@ -241,7 +246,7 @@ func checkIDs(root *tree.Node) error {
 		}
 		if id, ok := n.Attr("id"); ok && id != "" && n.Space == tree.NSFO {
 			if prev, dup := seen[id]; dup {
-				return tree.Errorf(n, "id %q ist doppelt, zuerst bei %s", id, prev.Pos())
+				return tree.Errorf(n, "PDX-FO-304", "id %q is a duplicate, first at %s", id, prev.Pos())
 			}
 			seen[id] = n
 		}
@@ -280,7 +285,7 @@ func (e *engine) run(root *tree.Node) error {
 			}
 		case c.IsFO("page-sequence"):
 			if len(e.masters) == 0 {
-				return tree.Errorf(c, "fo:layout-master-set fehlt vor fo:page-sequence")
+				return tree.Errorf(c, "PDX-FO-305", "fo:layout-master-set is missing before fo:page-sequence")
 			}
 			sequences++
 			if err := e.pageSequence(c, rootProps); err != nil {
@@ -289,7 +294,7 @@ func (e *engine) run(root *tree.Node) error {
 		}
 	}
 	if sequences == 0 {
-		return tree.Errorf(root, "fo:root enthält keine fo:page-sequence")
+		return tree.Errorf(root, "PDX-FO-306", "fo:root contains no fo:page-sequence")
 	}
 	return nil
 }
@@ -301,13 +306,21 @@ type master struct {
 	body          areatree.Rect
 	bodyName      string
 	bodyNode      *tree.Node
-	regions       []*region // region-before and region-after
+	// cols is the number of columns of width colW with distance gap.
+	cols      int
+	colW, gap areatree.Length
+	// align is display-align of the region body.
+	align   string
+	bg      *areatree.Color
+	regions []*region // the four outer regions
 }
 
 type region struct {
-	node *tree.Node
-	name string
-	rect areatree.Rect
+	node  *tree.Node
+	name  string
+	rect  areatree.Rect
+	align string
+	bg    *areatree.Color
 }
 
 func (e *engine) readMasters(lms *tree.Node) error {
@@ -323,10 +336,10 @@ func (e *engine) readMasters(lms *tree.Node) error {
 		}
 		name, ok := m.Attr("master-name")
 		if !ok || name == "" {
-			return tree.Errorf(m, "master-name fehlt")
+			return tree.Errorf(m, "PDX-FO-307", "master-name is missing")
 		}
 		if _, dup := e.masters[name]; dup || e.seqMasters[name] != nil {
-			return tree.Errorf(m, "master-name %q ist doppelt", name)
+			return tree.Errorf(m, "PDX-FO-308", "master-name %q is a duplicate", name)
 		}
 		w, err := props.LengthAttr(m, "page-width", areatree.Points(595.276), 12*areatree.Pt, -1)
 		if err != nil {
@@ -337,7 +350,7 @@ func (e *engine) readMasters(lms *tree.Node) error {
 			return err
 		}
 		if w <= 0 || h <= 0 || w > 14400*areatree.Pt || h > 14400*areatree.Pt {
-			return tree.Errorf(m, "Seitengröße %sx%s pt ist ungültig", w, h)
+			return tree.Errorf(m, "PDX-FO-309", "page size %sx%s pt is invalid", w, h)
 		}
 		margins, err := props.Margins(m, w)
 		if err != nil {
@@ -357,31 +370,115 @@ func (e *engine) readMasters(lms *tree.Node) error {
 					W: content.W - bm[areatree.Left] - bm[areatree.Right], H: content.H - bm[areatree.Top] - bm[areatree.Bottom]}
 				mm.bodyName = attrOr(r, "region-name", "xsl-region-body")
 				mm.bodyNode = r
-			case r.IsFO("region-before"), r.IsFO("region-after"):
-				ext, err := props.LengthAttr(r, "extent", 0, 12*areatree.Pt, content.H)
+				rp, err := props.Compute(props.Root(), r, content.W)
+				if err != nil {
+					return err
+				}
+				mm.align, mm.bg = rp.DisplayAlign, rp.Background
+				if err := mm.columns(r); err != nil {
+					return err
+				}
+			case r.IsFO("region-before"), r.IsFO("region-after"), r.IsFO("region-start"), r.IsFO("region-end"):
+				side := r.IsFO("region-start") || r.IsFO("region-end")
+				base := content.H
+				if side {
+					base = content.W
+				}
+				ext, err := props.LengthAttr(r, "extent", 0, 12*areatree.Pt, base)
 				if err != nil {
 					return err
 				}
 				reg := &region{node: r, name: attrOr(r, "region-name", "xsl-"+r.Name)}
-				if r.IsFO("region-before") {
-					reg.rect = areatree.Rect{X: content.X, Y: content.Y, W: content.W, H: ext}
-				} else {
-					reg.rect = areatree.Rect{X: content.X, Y: content.Y + content.H - ext, W: content.W, H: ext}
+				rp, err := props.Compute(props.Root(), r, content.W)
+				if err != nil {
+					return err
+				}
+				reg.align, reg.bg = rp.DisplayAlign, rp.Background
+				reg.rect = content
+				switch r.Name {
+				case "region-before":
+					reg.rect.H = ext
+				case "region-after":
+					reg.rect.Y, reg.rect.H = content.Y+content.H-ext, ext
+				case "region-start":
+					reg.rect.W = ext
+				case "region-end":
+					reg.rect.X, reg.rect.W = content.X+content.W-ext, ext
 				}
 				mm.regions = append(mm.regions, reg)
 			}
 		}
+		mm.precedence()
 		if mm.bodyNode == nil {
-			return tree.Errorf(m, "fo:region-body fehlt")
+			return tree.Errorf(m, "PDX-FO-310", "fo:region-body is missing")
 		}
 		// A region of size 0 is allowed, content does not fit there and
 		// flows to the next page. Negative sizes are an error.
 		if mm.body.W < 0 || mm.body.H < 0 {
-			return tree.Errorf(mm.bodyNode, "fo:region-body hat eine negative Größe, Ränder zu groß")
+			return tree.Errorf(mm.bodyNode, "PDX-FO-311", "fo:region-body has a negative size, the margins are too large")
 		}
 		e.masters[name] = mm
 	}
 	return e.checkMasters()
+}
+
+// columns reads column-count and column-gap of the region body.
+func (m *master) columns(r *tree.Node) error {
+	m.cols, m.colW = 1, m.body.W
+	v := strings.TrimSpace(attrOr(r, "column-count", "1"))
+	n, err := strconv.Atoi(v)
+	if err != nil || n < 1 || n > 100 {
+		return tree.Errorf(r, "PDX-FO-393", "column-count %q is invalid", v)
+	}
+	if n == 1 {
+		return nil
+	}
+	gap, err := props.LengthAttr(r, "column-gap", 12*areatree.Pt, 12*areatree.Pt, m.body.W)
+	if err != nil {
+		return err
+	}
+	m.cols, m.gap = n, gap
+	m.colW = (m.body.W - areatree.Length(n-1)*gap) / areatree.Length(n)
+	if m.colW <= 0 || gap < 0 {
+		return tree.Errorf(r, "PDX-FO-394", "%d columns with a gap of %s pt do not fit into the region body", n, gap)
+	}
+	return nil
+}
+
+// precedence resolves the corners (XSL 1.1 7.27.17): region-before and
+// region-after with precedence="true" take the full width, otherwise the
+// regions at the sides take the full height.
+func (m *master) precedence() {
+	find := func(name string) *region {
+		for _, r := range m.regions {
+			if r.node.IsFO(name) {
+				return r
+			}
+		}
+		return nil
+	}
+	sides := []*region{find("region-start"), find("region-end")}
+	for i, r := range []*region{find("region-before"), find("region-after")} {
+		if r == nil {
+			continue
+		}
+		wins := attrOr(r.node, "precedence", "false") == "true"
+		for k, s := range sides {
+			switch {
+			case s == nil:
+			case wins:
+				s.rect.H -= r.rect.H
+				if i == 0 {
+					s.rect.Y += r.rect.H
+				}
+			default:
+				r.rect.W -= s.rect.W
+				if k == 0 {
+					r.rect.X += s.rect.W
+				}
+			}
+		}
+	}
 }
 
 func attrOr(n *tree.Node, name, def string) string {
@@ -406,25 +503,39 @@ func (e *engine) fontID(f *font.Face) areatree.FontID {
 func (e *engine) imageID(n *tree.Node, src string) (areatree.ImageID, *image.Image, error) {
 	data, err := e.opts.Resolver.Read(src)
 	if err != nil {
-		return 0, nil, tree.Errorf(n, "Bild %q: %v", src, err)
+		return 0, nil, tree.Errorf(n, "PDX-FO-312", "image %q: %v", src, err)
 	}
 	im, err := image.Load(data)
 	if err != nil {
-		return 0, nil, tree.Errorf(n, "Bild %q: %v", src, err)
+		return 0, nil, tree.Errorf(n, "PDX-FO-312", "image %q: %v", src, err)
 	}
+	id, im := e.addImage(im)
+	e.warnVector(n, src, im)
+	return id, im, nil
+}
+
+// warnVector reports the content of a drawing that is not shown.
+func (e *engine) warnVector(n *tree.Node, src string, im *image.Image) {
+	if im.Vector != nil && len(im.Vector.Unsupported) > 0 && e.opts.Warn != nil {
+		e.opts.Warn(tree.Errorf(n, "PDX-FO-405", "drawing %q is incomplete, not supported: %s", src, strings.Join(im.Vector.Unsupported, ", ")).(*tree.Error))
+	}
+}
+
+// addImage adds an image to the document once.
+func (e *engine) addImage(im *image.Image) (areatree.ImageID, *image.Image) {
 	if id, ok := e.imgIDs[im.Key()]; ok {
-		return id, e.doc.Images[id].Source.(*image.Image), nil
+		return id, e.doc.Images[id].Source.(*image.Image)
 	}
 	id := areatree.ImageID(len(e.doc.Images))
 	e.doc.Images = append(e.doc.Images, areatree.ImageRef{Source: im})
 	e.imgIDs[im.Key()] = id
-	return id, im, nil
+	return id, im
 }
 
 func (e *engine) face(n *tree.Node, p *props.Computed) (*font.Face, error) {
 	f, err := e.opts.Fonts.Lookup(p.FontFamily, p.FontWeight, p.Italic)
 	if err != nil {
-		return nil, tree.Errorf(n, "%v", err)
+		return nil, tree.Errorf(n, "PDX-FO-313", "%v", err)
 	}
 	return f, nil
 }
@@ -443,7 +554,7 @@ func (e *engine) bookmarks(n *tree.Node) ([]areatree.Bookmark, error) {
 		} else if u, ok := c.Attr("external-destination"); ok && u != "" {
 			bm.URI = srcURI(u)
 		} else {
-			return nil, tree.Errorf(c, "fo:bookmark ohne internal-destination oder external-destination")
+			return nil, tree.Errorf(c, "PDX-FO-314", "fo:bookmark without internal-destination or external-destination")
 		}
 		for _, t := range c.Children {
 			if t.IsFO("bookmark-title") {

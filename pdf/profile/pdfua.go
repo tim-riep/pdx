@@ -31,7 +31,7 @@ func (p PDFUA) Allow(f pdf.Feature) error {
 		if p.Part == 2 {
 			clause = "ISO 14289-2 8.4.5.8"
 		}
-		return deny(p, f, clause+" verlangt für jede Glyphe eine Unicode-Zuordnung")
+		return deny(p, f, clause+" requires a Unicode mapping for every glyph")
 	}
 	return nil
 }

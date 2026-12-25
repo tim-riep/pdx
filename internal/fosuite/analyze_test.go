@@ -23,7 +23,7 @@ import (
 // PDX_SUITE_ANALYZE=1.
 func TestAnalyze(t *testing.T) {
 	if os.Getenv("PDX_SUITE_ANALYZE") != "1" {
-		t.Skip("PDX_SUITE_ANALYZE=1 setzen")
+		t.Skip("set PDX_SUITE_ANALYZE=1")
 	}
 	root, _ := fopcompare.RepoRoot()
 	deviating, _ := ReadList(filepath.Join(DataDir(root), "deviating.txt"))
@@ -48,8 +48,8 @@ func TestAnalyze(t *testing.T) {
 		class := classify(o, fl, fpages)
 		if strings.HasPrefix(class, "Zeilenumbruch") {
 			if over := overflow(c); over != "" {
-				class += ", Überlauf"
-				classes["Überlauf: "+c.ID()] = append(classes["Überlauf: "+c.ID()], over)
+				class += ", overflow"
+				classes["overflow: "+c.ID()] = append(classes["overflow: "+c.ID()], over)
 			} else if sameWidths(c, at) {
 				class += ", gleiche Zeilenbreiten"
 			} else {

@@ -22,7 +22,7 @@ async function pick(askPath: (title: string) => Promise<string | null>): Promise
     const p = await AppAPI.PickFile(t("data.load"), "XML Schema (*.xsd)", "*.xsd");
     return p || null;
   } catch (e) {
-    if (!message(e).includes("nicht verfügbar")) {
+    if (!message(e).includes("not available")) {
       ui.error = message(e);
       return null;
     }

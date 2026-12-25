@@ -11,22 +11,24 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/tim-riep/pdx/areatree"
 	"github.com/tim-riep/pdx/fo/layout"
+	"github.com/tim-riep/pdx/fo/props"
 	"github.com/tim-riep/pdx/fo/tree"
 	"github.com/tim-riep/pdx/font"
+	"github.com/tim-riep/pdx/msg"
 	"github.com/tim-riep/pdx/pdf/profile"
 	"github.com/tim-riep/pdx/pdf/render"
 )
 
 // Version is the program version. It appears in the Producer of the PDF files.
-const Version = "0.3.5"
+const Version = "0.4.0"
 
 // DefaultProfile is the profile used when none is specified explicitly.
 const DefaultProfile = "pdfa-3b"
@@ -56,16 +58,23 @@ type Options struct {
 	// Tagged writes Tagged PDF with a structure tree, even if the profile
 	// does not require it.
 	Tagged bool
-	// XMP are additional XMP schemas, for example fx of the e-invoice.
+	// XMP are additional XMP schemas.
 	XMP []areatree.XMPSchema
 	// Flatten draws form fields as fixed content (pdx flatten).
 	Flatten bool
+	// FailOnWarnings turns Result.Warnings into an error.
+	FailOnWarnings bool
 }
 
 // Result contains the PDF and the area tree.
 type Result struct {
 	PDF  []byte
 	Tree *areatree.Document
+	// Warnings lists properties, values and foreign elements in the FO
+	// that have no effect, see docs/messages.md PDX-FO-401 to 407.
+	Warnings []*tree.Error
+	// Profile is the conformance profile of the PDF.
+	Profile string
 }
 
 // Render reads XSL-FO and produces the PDF.
@@ -74,13 +83,13 @@ func Render(fo io.Reader, opts Options) (*Result, error) {
 		opts.Profile = DefaultProfile
 	}
 	if opts.CreationDate.IsZero() {
-		return nil, fmt.Errorf("Erstellungsdatum fehlt")
+		return nil, msg.Errorf("PDX-GEN-101", "the creation date is missing")
 	}
 	prof, err := profile.Lookup(opts.Profile)
 	if err != nil {
 		return nil, err
 	}
-	doc, err := Layout(fo, opts)
+	doc, warnings, err := layoutFO(fo, opts)
 	if err != nil {
 		return nil, err
 	}
@@ -95,27 +104,46 @@ func Render(fo io.Reader, opts Options) (*Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Result{PDF: pdf, Tree: doc}, nil
+	return &Result{PDF: pdf, Tree: doc, Warnings: warnings, Profile: opts.Profile}, nil
 }
 
 // Layout reads XSL-FO and returns only the area tree, without PDF. Profile
 // and creation date are not needed. For preview and designer.
 func Layout(fo io.Reader, opts Options) (*areatree.Document, error) {
+	doc, _, err := layoutFO(fo, opts)
+	return doc, err
+}
+
+func layoutFO(fo io.Reader, opts Options) (*areatree.Document, tree.Warnings, error) {
 	root, err := tree.Parse(fo)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
+	}
+	warnings := props.Check(root)
+	if opts.FailOnWarnings && len(warnings) > 0 {
+		return nil, nil, warnings
 	}
 	res := opts.Resolver
 	if res == nil {
 		res = layout.DirResolver{Dir: opts.BaseDir}
 	}
-	doc, err := layout.Layout(root, layout.Options{Fonts: opts.Fonts, Resolver: res, Context: opts.Context})
+	seen := map[string]bool{}
+	warn := func(w *tree.Error) {
+		if k := w.Error(); !seen[k] {
+			seen[k] = true
+			warnings = append(warnings, w)
+		}
+	}
+	doc, err := layout.Layout(root, layout.Options{Fonts: opts.Fonts, Resolver: res, Context: opts.Context, Warn: warn})
 	if err != nil {
-		return nil, err
+		return nil, nil, err
+	}
+	if opts.FailOnWarnings && len(warnings) > 0 {
+		return nil, nil, warnings
 	}
 	doc.Attachments = append(doc.Attachments, opts.Attachments...)
 	doc.Meta.XMP = append(doc.Meta.XMP, opts.XMP...)
-	return doc, nil
+	return doc, warnings, nil
 }
 
 // RenderFile reads an FO file. If BaseDir is empty, its directory is used.
@@ -128,11 +156,31 @@ func RenderFile(path string, opts Options) (*Result, error) {
 		opts.BaseDir = filepath.Dir(path)
 	}
 	res, err := Render(bytes.NewReader(data), opts)
+	var ws tree.Warnings
 	var pe *tree.Error
+	if errors.As(err, &ws) {
+		return nil, warningsIn(path, ws)
+	}
 	if errors.As(err, &pe) {
-		return nil, fmt.Errorf("%s:%w", path, err)
+		return nil, msg.Errorf("PDX-GEN-191", "%s:%w", path, err)
 	} else if err != nil {
-		return nil, fmt.Errorf("%s: %w", path, err)
+		return nil, msg.Errorf("PDX-GEN-190", "%s: %w", path, err)
 	}
 	return res, nil
+}
+
+// fileWarnings are warnings with the path of the file in front.
+type fileWarnings struct {
+	path string
+	tree.Warnings
+}
+
+func warningsIn(path string, ws tree.Warnings) error { return &fileWarnings{path, ws} }
+
+func (f *fileWarnings) Error() string {
+	lines := make([]string, len(f.Warnings))
+	for i, w := range f.Warnings {
+		lines[i] = f.path + ":" + w.Error()
+	}
+	return strings.Join(lines, "\n")
 }

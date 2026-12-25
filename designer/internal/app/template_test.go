@@ -45,7 +45,7 @@ func TestApplyPatches(t *testing.T) {
 	}
 	steps := []func() (Result, error){
 		func() (Result, error) {
-			return ts.Apply("Breite", model.Command{Op: "setAttr", Ref: "adressfenster", Name: "w", Value: "90mm"})
+			return ts.Apply("Width", model.Command{Op: "setAttr", Ref: "adressfenster", Name: "w", Value: "90mm"})
 		},
 		func() (Result, error) {
 			return ts.Apply("Text", model.Command{Op: "insert", Parent: "summen", Index: 0, XML: `<text id="hinweis">Zahlbar sofort</text>`})
@@ -69,7 +69,7 @@ func TestApplyPatches(t *testing.T) {
 	if h := ts.History(); h.Undo != "Text" || h.Redo != "Weg" {
 		t.Errorf("History: %+v", h)
 	}
-	res, err := ts.Apply("Neu", model.Command{Op: "insert", Parent: "inhalt", Index: -1, XML: `<text id="ende">Ende</text>`})
+	res, err := ts.Apply("New", model.Command{Op: "insert", Parent: "inhalt", Index: -1, XML: `<text id="ende">Ende</text>`})
 	if err != nil || res.Select != "ende" {
 		t.Errorf("Select nach Einfügen: %q, %v", res.Select, err)
 	}

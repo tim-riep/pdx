@@ -6,8 +6,8 @@ import { muster } from "./helpers";
 
 test("Vorlage anlegen, speichern und wieder öffnen", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Neu", exact: true }).first().click();
-  await expect(page.getByTestId("doc-title")).toHaveText("Neue Vorlage");
+  await page.getByRole("button", { name: "New", exact: true }).first().click();
+  await expect(page.getByTestId("doc-title")).toHaveText("New template");
 
   // The browser has no native dialogs, the designer asks for the path.
   const target = join(mkdtempSync(join(tmpdir(), "pdx-save-")), "neu.zip");
@@ -16,7 +16,7 @@ test("Vorlage anlegen, speichern und wieder öffnen", async ({ page }) => {
   await page.getByRole("dialog").getByRole("button", { name: "OK" }).click();
   await expect(page.getByTestId("doc-title")).toHaveText("neu");
 
-  await page.getByRole("button", { name: "Öffnen", exact: true }).first().click();
+  await page.getByRole("button", { name: "Open", exact: true }).first().click();
   await page.getByRole("dialog").getByRole("textbox").fill(muster);
   await page.getByRole("dialog").getByRole("textbox").press("Enter");
   await expect(page.getByTestId("doc-title")).toHaveText("musterrechnung");
@@ -25,7 +25,7 @@ test("Vorlage anlegen, speichern und wieder öffnen", async ({ page }) => {
 
 test("Fehler beim Öffnen erscheint in der Statusleiste", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Öffnen", exact: true }).first().click();
+  await page.getByRole("button", { name: "Open", exact: true }).first().click();
   await page.getByRole("dialog").getByRole("textbox").fill("/gibt/es/nicht.zip");
   await page.getByRole("dialog").getByRole("button", { name: "OK" }).click();
   await expect(page.getByRole("alert")).toBeVisible();

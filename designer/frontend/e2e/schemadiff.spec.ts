@@ -18,8 +18,8 @@ function changedXSD(): string {
 
 test("Schemaänderung: Unterschiede, Umstellung und Aufgabenliste", async ({ page }) => {
   await openMuster(page, true);
-  await page.getByRole("tab", { name: "Daten" }).click();
-  await page.getByRole("button", { name: "XSD laden" }).click();
+  await page.getByRole("tab", { name: "Data" }).click();
+  await page.getByRole("button", { name: "Load XSD" }).click();
   const box = page.getByRole("dialog").getByRole("textbox");
   await box.fill(changedXSD());
   await box.press("Enter");
@@ -29,9 +29,9 @@ test("Schemaänderung: Unterschiede, Umstellung und Aufgabenliste", async ({ pag
   const ren = diff.locator('[data-change="inv:invoice/inv:seller"]');
   await expect(ren).toContainText("inv:invoice/inv:vendor");
   await expect(ren.getByRole("checkbox")).toBeChecked();
-  await expect(diff.locator('[data-change="inv:invoice/inv:totals/inv:tax"]')).toContainText("1 Element betroffen");
-  await expect(diff.locator('[data-change="inv:invoice/inv:orderRef"]')).toContainText("Pflicht");
-  await page.getByRole("button", { name: "Übernehmen" }).click();
+  await expect(diff.locator('[data-change="inv:invoice/inv:totals/inv:tax"]')).toContainText("1 element affected");
+  await expect(diff.locator('[data-change="inv:invoice/inv:orderRef"]')).toContainText("required");
+  await page.getByRole("button", { name: "Apply" }).click();
   await expect(diff).toHaveCount(0);
 
   // Data tree with vendor, tasks for tax and the sample data.
@@ -50,7 +50,7 @@ test("Schemaänderung: Unterschiede, Umstellung und Aufgabenliste", async ({ pag
   await expect(tax.getByRole("checkbox")).toBeChecked();
 
   // Two steps back: the old schema is back.
-  await page.getByRole("button", { name: "Rückgängig", exact: true }).click();
-  await page.getByRole("button", { name: "Rückgängig", exact: true }).click();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(page.getByTestId("data").locator('[data-path="inv:invoice/inv:seller"]')).toBeVisible();
 });

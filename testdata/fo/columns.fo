@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Three columns with spanning headings, balanced before them, a keep, a column break, a table over
+     two columns and a footnote below all columns. -->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:pdx="https://github.com/tim-riep/pdx/ns/fo/1" xml:lang="en" font-family="Liberation Serif" font-size="9pt">
+  <fo:layout-master-set>
+    <fo:simple-page-master master-name="page" page-width="210mm" page-height="148mm" margin="12mm">
+      <fo:region-body column-count="3" column-gap="6mm"/>
+    </fo:simple-page-master>
+  </fo:layout-master-set>
+  <fo:declarations><pdx:metadata title="Columns"/></fo:declarations>
+  <fo:page-sequence master-reference="page">
+    <fo:flow flow-name="xsl-region-body" text-align="justify" hyphenate="true">
+      <fo:block span="all" role="H1" font-size="18pt" text-align="center" space-after="6pt">Columns</fo:block>
+      <fo:block text-indent="8pt">Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est.</fo:block>
+      <fo:block text-indent="8pt">Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est.</fo:block>
+      <fo:block text-indent="8pt">Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est.</fo:block>
+      <fo:block span="all" role="H2" font-size="13pt" space-before="8pt" space-after="4pt" keep-with-next="always" border-bottom="0.5pt solid #888">A heading over all columns</fo:block>
+      <fo:block text-indent="8pt">Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est. The footnote<fo:footnote><fo:inline font-size="6pt" baseline-shift="super">*</fo:inline><fo:footnote-body><fo:block font-size="8pt" text-indent="0pt" border-top="0.5pt solid black" padding-top="2pt">* It stands below all columns and takes the full width of the region.</fo:block></fo:footnote-body></fo:footnote> is cited here.</fo:block>
+      <fo:block keep-together.within-column="always" background-color="#f4f0e0">Kept together: Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est.</fo:block>
+      <fo:table table-layout="fixed" width="100%" border-collapse="collapse" space-before="6pt">
+        <fo:table-header><fo:table-row><fo:table-cell border="0.5pt solid black" padding="1pt" role="TH" pdx:scope="Column"><fo:block>No.</fo:block></fo:table-cell><fo:table-cell border="0.5pt solid black" padding="1pt" role="TH" pdx:scope="Column"><fo:block>Square</fo:block></fo:table-cell></fo:table-row></fo:table-header>
+        <fo:table-body>
+          <fo:table-row><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>1</fo:block></fo:table-cell><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>1</fo:block></fo:table-cell></fo:table-row>
+          <fo:table-row><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>2</fo:block></fo:table-cell><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>4</fo:block></fo:table-cell></fo:table-row>
+          <fo:table-row><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>3</fo:block></fo:table-cell><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>9</fo:block></fo:table-cell></fo:table-row>
+          <fo:table-row><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>4</fo:block></fo:table-cell><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>16</fo:block></fo:table-cell></fo:table-row>
+          <fo:table-row><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>5</fo:block></fo:table-cell><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>25</fo:block></fo:table-cell></fo:table-row>
+          <fo:table-row><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>6</fo:block></fo:table-cell><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>36</fo:block></fo:table-cell></fo:table-row>
+          <fo:table-row><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>7</fo:block></fo:table-cell><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>49</fo:block></fo:table-cell></fo:table-row>
+          <fo:table-row><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>8</fo:block></fo:table-cell><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>64</fo:block></fo:table-cell></fo:table-row>
+          <fo:table-row><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>9</fo:block></fo:table-cell><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>81</fo:block></fo:table-cell></fo:table-row>
+          <fo:table-row><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>10</fo:block></fo:table-cell><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>100</fo:block></fo:table-cell></fo:table-row>
+          <fo:table-row><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>11</fo:block></fo:table-cell><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>121</fo:block></fo:table-cell></fo:table-row>
+          <fo:table-row><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>12</fo:block></fo:table-cell><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>144</fo:block></fo:table-cell></fo:table-row>
+          <fo:table-row><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>13</fo:block></fo:table-cell><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>169</fo:block></fo:table-cell></fo:table-row>
+          <fo:table-row><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>14</fo:block></fo:table-cell><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>196</fo:block></fo:table-cell></fo:table-row>
+          <fo:table-row><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>15</fo:block></fo:table-cell><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>225</fo:block></fo:table-cell></fo:table-row>
+          <fo:table-row><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>16</fo:block></fo:table-cell><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>256</fo:block></fo:table-cell></fo:table-row>
+          <fo:table-row><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>17</fo:block></fo:table-cell><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>289</fo:block></fo:table-cell></fo:table-row>
+          <fo:table-row><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>18</fo:block></fo:table-cell><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>324</fo:block></fo:table-cell></fo:table-row>
+          <fo:table-row><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>19</fo:block></fo:table-cell><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>361</fo:block></fo:table-cell></fo:table-row>
+          <fo:table-row><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>20</fo:block></fo:table-cell><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>400</fo:block></fo:table-cell></fo:table-row>
+          <fo:table-row><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>21</fo:block></fo:table-cell><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>441</fo:block></fo:table-cell></fo:table-row>
+          <fo:table-row><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>22</fo:block></fo:table-cell><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>484</fo:block></fo:table-cell></fo:table-row>
+          <fo:table-row><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>23</fo:block></fo:table-cell><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>529</fo:block></fo:table-cell></fo:table-row>
+          <fo:table-row><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>24</fo:block></fo:table-cell><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>576</fo:block></fo:table-cell></fo:table-row>
+          <fo:table-row><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>25</fo:block></fo:table-cell><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>625</fo:block></fo:table-cell></fo:table-row>
+          <fo:table-row><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>26</fo:block></fo:table-cell><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>676</fo:block></fo:table-cell></fo:table-row>
+          <fo:table-row><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>27</fo:block></fo:table-cell><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>729</fo:block></fo:table-cell></fo:table-row>
+          <fo:table-row><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>28</fo:block></fo:table-cell><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>784</fo:block></fo:table-cell></fo:table-row>
+          <fo:table-row><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>29</fo:block></fo:table-cell><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>841</fo:block></fo:table-cell></fo:table-row>
+          <fo:table-row><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>30</fo:block></fo:table-cell><fo:table-cell border="0.5pt solid black" padding="1pt"><fo:block>900</fo:block></fo:table-cell></fo:table-row>
+        </fo:table-body>
+      </fo:table>
+      <fo:block break-before="column">After a column break. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est.</fo:block>
+    </fo:flow>
+  </fo:page-sequence>
+</fo:root>

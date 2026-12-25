@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SVG as vector graphics, from a file and inside the FO. -->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:pdx="https://github.com/tim-riep/pdx/ns/fo/1" xmlns:svg="http://www.w3.org/2000/svg" xml:lang="en">
+  <fo:layout-master-set>
+    <fo:simple-page-master master-name="A" page-width="130mm" page-height="160mm" margin="10mm">
+      <fo:region-body/>
+    </fo:simple-page-master>
+  </fo:layout-master-set>
+  <fo:declarations>
+    <pdx:metadata title="Vector graphics" subject="Corpus: SVG"/>
+  </fo:declarations>
+  <fo:page-sequence master-reference="A" font-size="9pt">
+    <fo:flow flow-name="xsl-region-body">
+      <fo:block>Natural size:</fo:block>
+      <fo:block space-after="4mm"><fo:external-graphic src="../images/shapes.svg" pdx:alt="Colored shapes"/></fo:block>
+      <fo:block>Same file, distorted: <fo:external-graphic src="../images/shapes.svg" content-width="40mm" content-height="10mm" scaling="non-uniform" pdx:alt="Colored shapes, distorted"/></fo:block>
+      <fo:block space-before="4mm">Inside the FO:
+        <fo:instream-foreign-object content-width="12mm" pdx:alt="Check mark"><svg:svg viewBox="0 0 24 24"><svg:circle cx="12" cy="12" r="11" fill="#2a9d8f"/><svg:path d="M6 12l4 4 8-8" fill="none" stroke="white" stroke-width="2.5"/></svg:svg></fo:instream-foreign-object></fo:block>
+    </fo:flow>
+  </fo:page-sequence>
+</fo:root>

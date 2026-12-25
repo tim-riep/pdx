@@ -1,4 +1,4 @@
-MarkInfo Marked true, Sprache "de-DE", 0 Artefakttexte
+MarkInfo Marked true, language "de-DE", 0 artifact texts
 Document lang="de-DE"
   H1 "Antrag"
   P "Anrede"

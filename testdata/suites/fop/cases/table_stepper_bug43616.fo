@@ -15,7 +15,7 @@
   See the License for the specific language governing permissions and
   limitations under the License.
 -->
-<!-- Aus Apache FOP 2.11, test/layoutengine/standard-testcases/table_stepper_bug43616.xml -->
+<!-- From Apache FOP 2.11, test/layoutengine/standard-testcases/table_stepper_bug43616.xml -->
 <fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
       <fo:layout-master-set>
         <fo:simple-page-master master-name="normal" page-width="15cm" page-height="10cm" margin="20pt">

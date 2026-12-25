@@ -29,10 +29,10 @@ export function acceptsContent(ref: string): boolean {
 // imageFile asks for an image file, in the browser via the path prompt.
 async function imageFile(): Promise<string | null> {
   try {
-    const path = await AppAPI.PickFile(t("insert.image"), t("insert.imageFilter"), "*.png;*.jpg;*.jpeg");
+    const path = await AppAPI.PickFile(t("insert.image"), t("insert.imageFilter"), "*.png;*.jpg;*.jpeg;*.gif;*.svg");
     return path || null;
   } catch (e) {
-    if (!message(e).includes("nicht verfügbar")) {
+    if (!message(e).includes("not available")) {
       ui.error = message(e);
       return null;
     }

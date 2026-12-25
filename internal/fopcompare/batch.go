@@ -33,7 +33,7 @@ func RunFOPBatch(ctx context.Context, files []string, out string, parallel int) 
 		}
 		rel, err := filepath.Rel(root, abs)
 		if err != nil || strings.HasPrefix(rel, "..") {
-			return fmt.Errorf("%s liegt nicht im Repository", f)
+			return fmt.Errorf("%s is not in the repository", f)
 		}
 		chunks[i%parallel] = append(chunks[i%parallel], filepath.ToSlash(rel))
 	}

@@ -1,10 +1,11 @@
 package model
 
 import (
-	"fmt"
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/tim-riep/pdx/msg"
 )
 
 // Patterns from the XSD of the template format (Length, Lengths, Color), each
@@ -26,7 +27,7 @@ var (
 func checkValue(p Property, v string) error {
 	if v == "" {
 		if p.Required {
-			return fmt.Errorf("%s ist eine Pflichtangabe", p.Name)
+			return msg.Errorf("PDX-DES-218", "%s is required", p.Name)
 		}
 		return nil
 	}
@@ -35,31 +36,31 @@ func checkValue(p Property, v string) error {
 	switch p.Kind {
 	case "length":
 		ok = lengthRe.MatchString(v) || p.Name == "width" && columnRe.MatchString(v)
-		hint = "eine Länge wie 20mm oder 12pt oder ein Token wie $abstand"
+		hint = "a length like 20mm or 12pt or a token like $spacing"
 	case "lengths":
 		ok = lengthsRe.MatchString(v)
-		hint = "ein bis vier Längen wie 5mm oder 5mm 10mm"
+		hint = "one to four lengths like 5mm or 5mm 10mm"
 	case "color":
 		ok = colorRe.MatchString(v)
-		hint = "eine Farbe wie #336699 oder ein Token wie $primaer"
+		hint = "a color like #336699 or a token like $primary"
 	case "font":
 		ok = tokenRe.MatchString(v)
-		hint = "ein Schrift-Token wie $fliesstext"
+		hint = "a font token like $body"
 	case "enum":
 		ok = slices.Contains(p.Enum, v)
-		hint = "einer der Werte " + strings.Join(p.Enum, ", ")
+		hint = "one of the values " + strings.Join(p.Enum, ", ")
 	case "bool":
 		ok = v == "true" || v == "false"
-		hint = "true oder false"
+		hint = "true or false"
 	case "number":
 		ok = numberRe.MatchString(v)
-		hint = "eine ganze Zahl"
+		hint = "an integer"
 	case "id", "ref":
 		ok = idRe.MatchString(v)
-		hint = "ein Name aus Buchstaben, Ziffern, Bindestrich, Punkt oder Unterstrich, beginnend mit einem Buchstaben"
+		hint = "a name of letters, digits, hyphen, dot or underscore, starting with a letter"
 	}
 	if !ok {
-		return fmt.Errorf("%s: „%s“ ist ungültig, erwartet ist %s", p.Name, v, hint)
+		return msg.Errorf("PDX-DES-219", "%s: \"%s\" is invalid, expected is %s", p.Name, v, hint)
 	}
 	return nil
 }

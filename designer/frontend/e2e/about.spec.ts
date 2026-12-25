@@ -2,13 +2,13 @@ import { expect, test } from "@playwright/test";
 
 test("Über zeigt die Version und führt zu den Lizenzen", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /Designer .*Engine/ }).click();
+  await page.getByRole("button", { name: /Designer .*engine/ }).click();
   const about = page.getByTestId("about");
   await expect(about).toBeVisible();
   await page.getByTestId("about-licenses").click();
   await expect(about).toHaveCount(0);
   await expect(page.getByTestId("licenses")).toBeVisible();
-  await page.getByRole("button", { name: "Schließen" }).click();
+  await page.getByRole("button", { name: "Close" }).click();
   await expect(page.getByTestId("licenses")).toHaveCount(0);
 });
 
@@ -27,7 +27,7 @@ test("Lizenzen: eigene Lizenz und alle Fremdbestandteile", async ({ page }) => {
     ["github.com/tim-riep/go-xslt", "Apache-2.0"],
     ["pdfjs-dist", "Apache-2.0"],
     ["svelte", "MIT"],
-    ["Go (Standardbibliothek und Laufzeit)", "BSD-3-Clause"],
+    ["Go (standard library and runtime)", "BSD-3-Clause"],
     ["Liberation", "OFL-1.1"],
   ]) {
     const item = list.locator(`[data-component^="${name}"]`);
@@ -38,5 +38,5 @@ test("Lizenzen: eigene Lizenz und alle Fremdbestandteile", async ({ page }) => {
   await dlg.getByTestId("licenses-filter").fill("BSD");
   await expect(list.locator('[data-component^="svelte"]')).toHaveCount(0);
   await expect(list.locator('[data-component^="golang.org/x/text"]')).toBeVisible();
-  await page.getByRole("button", { name: "Schließen" }).click();
+  await page.getByRole("button", { name: "Close" }).click();
 });

@@ -6,9 +6,9 @@
 #   packaging/macos/sign-bin.sh <binary>...
 set -eu
 . "$(dirname "$0")/lib.sh"
-[ $# -gt 0 ] || { echo "sign-bin: keine Dateien" >&2; exit 2; }
+[ $# -gt 0 ] || { echo "sign-bin: no files" >&2; exit 2; }
 if [ -z "${MACOS_SIGN_IDENTITY:-}" ]; then
-  echo "sign-bin: MACOS_SIGN_IDENTITY nicht gesetzt, Binaries bleiben unsigniert"
+  echo "sign-bin: MACOS_SIGN_IDENTITY is not set, the binaries stay unsigned"
   exit 0
 fi
 for f in "$@"; do

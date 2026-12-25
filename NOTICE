@@ -18,10 +18,16 @@ Included third-party components:
   Günter Milde, Sander van Geloven, Georg Pfeiffer, Gisbert W. Selke,
   Tobias Wendorf, Keno Wehr, MIT License.
   en-us: Copyright (C) 1990, 2004, 2005 Gerard D.C. Kuiken, redistribution
-  permitted with this notice. Full texts in hyph/patterns/README.md.
+  permitted with this notice.
+  bg, da, el-monoton, en-gb, es, et, fr, ga, hr, it, lt, nl, pl, pt, sk, sl:
+  copyright of the respective authors, MIT License or in the style of it, bg
+  and pt BSD. Copyright notices and full texts in hyph/patterns/README.md.
 
 * The sRGB ICC profile is computed at runtime by icc/ from the parameters
   of the IEC 61966-2-1 standard and is covered by the license of this project.
+
+* Compressor of compress/flate from Go 1.26.10 (internal/flate)
+  Copyright 2009 The Go Authors, BSD-3-Clause, see internal/flate/LICENSE
 
 Dependencies:
 

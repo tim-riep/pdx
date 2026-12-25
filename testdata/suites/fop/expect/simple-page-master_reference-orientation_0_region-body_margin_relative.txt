@@ -1,0 +1,28 @@
+# Expectation from Apache FOP 2.11 (fop -r), generated with PDX_FOP=1 PDX_SUITE_UPDATE=1
+pages 1
+1 10.800 28.308 r e g i o n b e f o r e
+1 - 64.308 r
+1 - 64.308 Demonstrates relative 5%
+1 183.600 64.308 r e
+1 - 78.708 e
+1 - 78.708 margin on the page master,
+1 - 78.708 g i
+1 - 93.108 g
+1 - 93.108 10% margin on regions before
+1 - 93.108 o n
+1 - 107.508 i
+1 - 107.508 and end and 5% margin
+1 183.600 107.508 e n
+1 - 121.908 o
+1 - 121.908 on regions start and after.
+1 183.600 121.908 d
+1 - 136.308 n
+1 - 136.308 Corresponding margins are
+1 - 150.708 s
+1 - 150.708 set on the region body. The
+1 - 165.108 t
+1 - 165.108 page size is 5in x 3in with the
+1 - 179.508 a
+1 - 179.508 page reference not rotated.
+1 10.800 193.908 r t
+1 10.800 334.308 r e g i o n a f t e r

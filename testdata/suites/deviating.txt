@@ -1,142 +1,172 @@
-# Bekannte Abweichungen von FOP, eine Zeile je Fall. Ein Fall hier zählt im
-# Bericht als "abweichend (bekannt)" und lässt make fo-conformance nicht
-# scheitern. Begründete Abweichungen verweisen auf DEVIATIONS.md. Zeilen mit
-# "offen" sind noch nicht untersucht und Arbeit für die Engine.
-# PDX_SUITE_RECORD=1 trägt neue Abweichungen als offen ein und behobene aus.
+# Known deviations from FOP, one line per case. A case listed here counts as a
+# justified deviation in the report and does not make make fo-conformance fail.
+# Justified deviations refer to DEVIATIONS.md. Lines with "open" have not been
+# investigated yet and are work for the engine. PDX_SUITE_RECORD=1 adds new
+# deviations as open and removes fixed ones.
 
-fop/block-container_absolute-position: begründet, FOP bricht nach dem Schrägstrich um, XSL 1.1 legt Umbruchstellen nicht fest (1.1.2), gleiche Breite und ohne Überlauf
-fop/block-container_absolute-position_border_padding: begründet, left und top messen nach CSS2 9.3.2 und 10.3.7 bis zur Randkante, FOP setzt die Inhaltskante auf left und lässt margin-top weg (DEVIATIONS.md, left and top with absolute positioning)
-fop/block-container_absolute-position_overflow: begründet, left und top beziehen sich auf die Randkante (DEVIATIONS.md, left and top with absolute positioning)
-fop/block_break-before_bug44412: begründet, anderer Zeilenumbruch bei gleichen Zeilenbreiten und ohne Überlauf, XSL 1.1 1.1.2 legt den Umbruchalgorithmus nicht fest
-fop/block_font-size_relative: begründet, smaller und larger nach XSL 1.1 7.9.4 und CSS2 15.2.4, der Formatierer darf zwischen den Tabellenwerten interpolieren, pdx rechnet mit dem Faktor 1,2, FOP rundet auf die Stufen 12 × 1,2 hoch n
-fop/block_font-style: begründet, ungültiger Wert, XSL 1.1 5.9.6 und 5.9.13 (DEVIATIONS.md, Invalid property values)
-fop/block_last-line-end-indent: begründet, anderer Zeilenumbruch im Blocksatz, Wortabstände sind nach XSL 1.1 7.17.8 Sache des Formatierers, die letzte Zeile mit last-line-end-indent="-20pt" reicht zulässig bis 360 pt
-fop/block_margin_shorthands: begründet, ein leerer fo:block mit Rahmen erzeugt einen Bereich mit dessen Höhe (XSL 1.1 6.5.2, 4.2.2), FOP übergeht die Höhe beim Stapeln
-fop/block_space-before_space-after_1: begründet, Abstandsauflösung nach XSL 1.1 4.3.1: ein negativer Abstand verliert gegen den Anfangswert 0pt des Nachbarn, FOP wendet ihn an
-fop/block_space-before_space-after_bug38102: begründet, pdx nimmt das Optimum von Abständen, FOP staucht bis zum Minimum, XSL 1.1 4.3 lässt jeden Wert im Bereich zu
-fop/block_text-align_1: begründet, anderer Zeilenumbruch bei gleichen Zeilenbreiten und ohne Überlauf, XSL 1.1 1.1.2 legt den Umbruchalgorithmus nicht fest
-fop/block_uax14_explicit-breaks: begründet, fehlendes Zeichen, XSL 1.1 7.9.3 empfiehlt nur ein Ersatzzeichen, PDF/A verbietet .notdef (DEVIATIONS.md, Missing characters)
-fop/block_uax14_linebreaking: begründet, fehlendes Zeichen, XSL 1.1 7.9.3 empfiehlt nur ein Ersatzzeichen, PDF/A verbietet .notdef (DEVIATIONS.md, Missing characters)
-fop/empty_table: begründet, leeres fo:table-body verletzt das Inhaltsmodell aus XSL 1.1 6.7.6 (table-row+|table-cell+)
-fop/flow_changing-ipd_5: begründet, anderer Zeilenumbruch bei gleichen Zeilenbreiten und ohne Überlauf, XSL 1.1 1.1.2 legt den Umbruchalgorithmus nicht fest
-fop/flow_changing-ipd_break-before: begründet, anderer Zeilenumbruch bei gleichen Zeilenbreiten und ohne Überlauf, XSL 1.1 1.1.2 legt den Umbruchalgorithmus nicht fest
-fop/flow_changing-ipd_last-page: begründet, Zirkelschluss bei page-position last, pdx wählt die erste passende Alternative (XSL 1.1 6.4.11), beide Lösungen sind zulässig
-fop/flow_changing-ipd_overflow: begründet, anderer Zeilenumbruch bei gleichen Zeilenbreiten und ohne Überlauf, XSL 1.1 1.1.2 legt den Umbruchalgorithmus nicht fest
-fop/inline_background-color: begründet, anderer Zeilenumbruch bei gleichen Zeilenbreiten und ohne Überlauf, XSL 1.1 1.1.2 legt den Umbruchalgorithmus nicht fest
-fop/inline_border_padding: begründet, anderer Zeilenumbruch bei gleichen Zeilenbreiten und ohne Überlauf, XSL 1.1 1.1.2 legt den Umbruchalgorithmus nicht fest
-fop/list-block_border_padding: begründet, body-start() nach dem Wortlaut von XSL 1.1 7.30.12 mit start-indent des fo:list-block (DEVIATIONS.md, body-start)
-fop/list-item-with-ipd-change: begründet, page-position="rest" gilt nach XSL 1.1 7.27.14 nicht für die letzte Seite, ohne passende Alternative nimmt pdx die zuletzt genutzte Vorlage, FOP wählt PageRest
-fop/list-item_padding_percentages: begründet, body-start() nach dem Wortlaut von XSL 1.1 7.30.12 mit start-indent des fo:list-block (DEVIATIONS.md, body-start)
-fop/list-item_space-before_space-after_2: begründet, FOP staucht Abstände unter das Optimum, um Seiten zu füllen, pdx nimmt das Optimum, beides liegt im Bereich nach XSL 1.1 4.3
-fop/markers_3: begründet, U+0020 am Zeilenende entfällt nach XSL 1.1 7.17.3 (suppress-at-line-break="auto"), FOP behält den Leerraum leerer Marker in rechtsbündigen Zeilen
-fop/markers_6a: begründet, anderer Zeilenumbruch bei gleichen Zeilenbreiten und ohne Überlauf, XSL 1.1 1.1.2 legt den Umbruchalgorithmus nicht fest
-fop/markers_6b: begründet, anderer Zeilenumbruch bei gleichen Zeilenbreiten und ohne Überlauf, XSL 1.1 1.1.2 legt den Umbruchalgorithmus nicht fest
-fop/page-number-citation-last_complex: begründet, nach XSL 1.1 7.30.10 zählen auch Bereiche der Nachfahren, für table-header, table-footer, table-body und table-row also die Zellen auf Seite 1, FOP gibt nichts aus
-fop/page-number-citation_border_padding: begründet, anderer Zeilenumbruch bei gleichen Zeilenbreiten und ohne Überlauf, XSL 1.1 1.1.2 legt den Umbruchalgorithmus nicht fest
-fop/page-sequence-force-page-count-odd: begründet, Zirkelschluss bei page-position only und first, den XSL 1.1 nicht regelt, pdx setzt eine Seite, FOP fügt leere Seiten an
-fop/table-body_basic_2: begründet, ungültiger Wert, XSL 1.1 5.9.6 und 5.9.13 (DEVIATIONS.md, Invalid property values)
-fop/table-cell_break-before_first-row: begründet, der Umbruch vor der ersten Rumpfzeile wirkt vor der Tabelle, deren erster Bereich behält border-before (7.8.12), FOP nimmt einen leeren ersten Bereich an
-fop/table-cell_display-align_page-break: begründet, eine Zeile ohne keep-together darf umbrochen werden (XSL 1.1 4.8, 7.20.3), FOP verschiebt Zeilen mit fester Höhe ganz
-fop/table-cell_keep-together: begründet, ungültiger Wert, XSL 1.1 5.9.6 und 5.9.13 (DEVIATIONS.md, Invalid property values)
-fop/table-cell_keep-with-next: begründet, ungültiger Wert, XSL 1.1 5.9.6 und 5.9.13 (DEVIATIONS.md, Invalid property values)
-fop/table-cell_keep-with-previous: begründet, ungültiger Wert, XSL 1.1 5.9.6 und 5.9.13 (DEVIATIONS.md, Invalid property values)
-fop/table-cell_padding_percentages: begründet, Padding liegt innerhalb von start-indent (XSL 1.1 5.3.2), FOP zählt es bei angegebenem margin doppelt (DEVIATIONS.md, Padding on tables)
-fop/table-column_column-width_proportional-column-width: begründet, ungültiger Wert, XSL 1.1 5.9.6 und 5.9.13 (DEVIATIONS.md, Invalid property values)
-fop/table-header_in_list_bug: begründet, pdx zentriert in der Inhaltsbreite der Zelle (7.16.9), die Rumpfzeilen stimmen mit FOP überein, FOP zählt den Einzug des Listenrumpfs zur Breite der Kopfzeile
-fop/table-row_break-before_break-after_2: begründet, der Umbruch vor der ersten Rumpfzeile wirkt vor der Tabelle, deren erster Bereich behält border-before (7.8.12), FOP nimmt einen leeren ersten Bereich an
-fop/table-row_break-before_first-row: begründet, der Umbruch vor der ersten Rumpfzeile wirkt vor der Tabelle, deren erster Bereich behält border-before (7.8.12), FOP nimmt einen leeren ersten Bereich an
-fop/table-row_break-before_row-span: begründet, der Umbruch vor der ersten Rumpfzeile wirkt vor der Tabelle, deren erster Bereich behält border-before (7.8.12), FOP nimmt einen leeren ersten Bereich an
-fop/table-row_keep-together_2: begründet, ungültiger Wert, XSL 1.1 5.9.6 und 5.9.13 (DEVIATIONS.md, Invalid property values)
-fop/table-row_keep-with-next_3: begründet, ungültiger Wert, XSL 1.1 5.9.6 und 5.9.13 (DEVIATIONS.md, Invalid property values)
-fop/table-row_keep-with-previous: begründet, ungültiger Wert, XSL 1.1 5.9.6 und 5.9.13 (DEVIATIONS.md, Invalid property values)
-fop/table-row_keep-with-previous_2: begründet, ungültiger Wert, XSL 1.1 5.9.6 und 5.9.13 (DEVIATIONS.md, Invalid property values)
-fop/table-stepper_colspan_border-before: begründet, ohne keep-together darf die Zeile nach XSL 1.1 4.8 innerhalb umbrechen, pdx teilt nach dem ersten Block von Zelle 2.1, FOP schiebt die ganze Zeile auf die nächste Seite, ohne Überlauf
-fop/table_break-before_break-after: begründet, der erste Bereich einer Tabelle behält border-before (Konditionalität discard gilt nur für Folgebereiche, XSL 1.1 7.8.12), FOP lässt ihn nach break-before weg
-fop/table_keep-together_2: begründet, ungültiger Wert, XSL 1.1 5.9.6 und 5.9.13 (DEVIATIONS.md, Invalid property values)
-fop/table_padding_percentages: begründet, Padding liegt innerhalb von start-indent (XSL 1.1 5.3.2), FOP zählt es bei angegebenem margin doppelt (DEVIATIONS.md, Padding on tables)
-w3c/fopc-fonts: begründet, fehlendes Zeichen, XSL 1.1 7.9.3 empfiehlt nur ein Ersatzzeichen, PDF/A verbietet .notdef (DEVIATIONS.md, Missing characters)
-w3c/fopc-hyphen: begründet, FOP staucht Abstände unter das Optimum, um Seiten zu füllen, pdx nimmt das Optimum, beides liegt im Bereich nach XSL 1.1 4.3, dazu andere Trennmuster
-w3c/fopc-leader: begründet, FOP staucht Abstände unter das Optimum, um Seiten zu füllen, pdx nimmt das Optimum, beides liegt im Bereich nach XSL 1.1 4.3
-w3c/fopc-newlinktest: begründet, anderer Zeilenumbruch bei gleichen Zeilenbreiten und ohne Überlauf, XSL 1.1 1.1.2 legt den Umbruchalgorithmus nicht fest
-w3c/fopc-pagelevel2: begründet, FOP staucht Abstände unter das Optimum, um Seiten zu füllen, pdx nimmt das Optimum, beides liegt im Bereich nach XSL 1.1 4.3, dazu anderer Zeilenumbruch im Blocksatz (1.1.2)
-w3c/fopc-pagelevel3: begründet, FOP staucht Abstände unter das Optimum, um Seiten zu füllen, pdx nimmt das Optimum, beides liegt im Bereich nach XSL 1.1 4.3
-w3c/fopc-simple: begründet, anderer Zeilenumbruch bei gleichen Zeilenbreiten und ohne Überlauf, XSL 1.1 1.1.2 legt den Umbruchalgorithmus nicht fest
-w3c/nist-adp-height1: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-adp-height2: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-adp-height3: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-adp-width1: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-adp-width2: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-adp-width3: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-bcfobordercolor2: begründet, anderer Zeilenumbruch bei gleichen Zeilenbreiten und ohne Überlauf, XSL 1.1 1.1.2 legt den Umbruchalgorithmus nicht fest
-w3c/nist-blockarea2: begründet, ein leerer fo:block mit Rahmen und Padding erzeugt einen Bereich mit deren Höhe (XSL 1.1 6.5.2, 4.2.2), FOP übergeht die Höhe beim Stapeln
-w3c/nist-blockarea3: begründet, anderer Zeilenumbruch bei gleichen Zeilenbreiten und ohne Überlauf, XSL 1.1 1.1.2 legt den Umbruchalgorithmus nicht fest
-w3c/nist-blockarea4: begründet, anderer Zeilenumbruch bei gleichen Zeilenbreiten und ohne Überlauf, XSL 1.1 1.1.2 legt den Umbruchalgorithmus nicht fest
-w3c/nist-blockarea5: begründet, ein leerer fo:block mit Rahmen und Padding erzeugt einen Bereich mit deren Höhe (XSL 1.1 6.5.2, 4.2.2), FOP übergeht die Höhe beim Stapeln
-w3c/nist-blrp-heightoflines1: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-blrp-heightoflines2: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-blrp-line-height1: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-blrp-line-height10: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-blrp-line-height2: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-blrp-line-height3: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-blrp-line-height4: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-blrp-line-height5: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-blrp-line-height6: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-blrp-line-height7: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-blrp-line-height8: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-blrp-line-height9: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-blrp-text-indent9: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer
-w3c/nist-cbpbp-border-color-inline3: begründet, Leerzeichen an der Grenze eines fo:inline werden nach XSL 1.1 7.16.12 zu einem zusammengefasst, FOP behält zwei, dadurch anderer Zeilenumbruch
-w3c/nist-cbpbp-border-left-inline1: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-cbpbp-border-left-inline2: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer
-w3c/nist-cbpbp-border-left-width-inline1: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-cbpbp-border-right-inline1: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-cbpbp-border-right-inline2: begründet, px als Referenzpixel (5.9.13.1), mit 1 px = 1 pt bleibt ein Grenzfall beim Umbruch, XSL 1.1 1.1.2 legt den Umbruchalgorithmus nicht fest
-w3c/nist-cbpbp-border-right-width5: begründet, anderer Zeilenumbruch bei gleichen Zeilenbreiten und ohne Überlauf, XSL 1.1 1.1.2 legt den Umbruchalgorithmus nicht fest
-w3c/nist-cbpbp-border-style-inline2: begründet, anderer Zeilenumbruch bei gleichen Zeilenbreiten und ohne Überlauf, XSL 1.1 1.1.2 legt den Umbruchalgorithmus nicht fest
-w3c/nist-cbpbp-border-top-width-inline1: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-cbpbp-border-top-width-inline2: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-cbpbp-border-top-width2: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-cbpbp-border-top1: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-cbpbp-border-width-inline1: begründet, Leerzeichen an der Grenze eines fo:inline werden nach XSL 1.1 7.16.12 zu einem zusammengefasst, FOP behält zwei, dadurch anderer Zeilenumbruch, dazu px als Referenzpixel (5.9.13.1)
-w3c/nist-cbpbp-border-width-inline2: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-cbpbp-border-width2: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-cbpbp-border3: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-cbpbp-border4: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-cbpbp-border7: begründet, ungültiger Wert, XSL 1.1 5.9.6 und 5.9.13 (DEVIATIONS.md, Invalid property values)
-w3c/nist-cbpbp-padding-left-inline1: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-cbpbp-padding-left-inline2: begründet, anderer Zeilenumbruch bei gleichen Zeilenbreiten und ohne Überlauf, XSL 1.1 1.1.2 legt den Umbruchalgorithmus nicht fest
-w3c/nist-cbpbp-padding-right-inline1: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-cbpbp-padding-right5: begründet, anderer Zeilenumbruch bei gleichen Zeilenbreiten und ohne Überlauf, XSL 1.1 1.1.2 legt den Umbruchalgorithmus nicht fest
-w3c/nist-cbpbp-padding-top3: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-cbpbp-padding3: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-cfp-font-family7: begründet, anderer Zeilenumbruch bei gleichen Zeilenbreiten und ohne Überlauf, XSL 1.1 1.1.2 legt den Umbruchalgorithmus nicht fest
-w3c/nist-cfp-font-size17: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-cfp-font-size18: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-cfp-font10: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-cfp-font11: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-cfp-font3: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-cfp-font4: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-cfp-font5: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-cmpb-margin-left3: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer
-w3c/nist-cmpb-margin-right3: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer
-w3c/nist-cmpi-margin-top-inline1: begründet, anderer Zeilenumbruch bei gleichen Zeilenbreiten und ohne Überlauf, XSL 1.1 1.1.2 legt den Umbruchalgorithmus nicht fest
-w3c/nist-crp-color-units8: begründet, ungültiger Wert, XSL 1.1 5.9.6 und 5.9.13 (DEVIATIONS.md, Invalid property values)
-w3c/nist-inl-inline-elem2: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-keepandbreak13: begründet, anderer Zeilenumbruch bei gleichen Zeilenbreiten und ohne Überlauf, XSL 1.1 1.1.2 legt den Umbruchalgorithmus nicht fest
-w3c/nist-keepandbreak14: begründet, anderer Zeilenumbruch bei gleichen Zeilenbreiten und ohne Überlauf, XSL 1.1 1.1.2 legt den Umbruchalgorithmus nicht fest
-w3c/nist-keepandbreak15: begründet, anderer Zeilenumbruch bei gleichen Zeilenbreiten und ohne Überlauf, XSL 1.1 1.1.2 legt den Umbruchalgorithmus nicht fest
-w3c/nist-keepandbreak16: begründet, anderer Zeilenumbruch bei gleichen Zeilenbreiten und ohne Überlauf, XSL 1.1 1.1.2 legt den Umbruchalgorithmus nicht fest
-w3c/nist-keepandbreak17: begründet, anderer Zeilenumbruch bei gleichen Zeilenbreiten und ohne Überlauf, XSL 1.1 1.1.2 legt den Umbruchalgorithmus nicht fest
-w3c/nist-lbfomarginbottom2: begründet, anderer Zeilenumbruch bei gleichen Zeilenbreiten und ohne Überlauf, XSL 1.1 1.1.2 legt den Umbruchalgorithmus nicht fest
-w3c/nist-lbfospacebefore2: begründet, anderer Zeilenumbruch bei gleichen Zeilenbreiten und ohne Überlauf, XSL 1.1 1.1.2 legt den Umbruchalgorithmus nicht fest
-w3c/nist-lifoborderwidth6: begründet, anderer Zeilenumbruch bei gleichen Zeilenbreiten und ohne Überlauf, XSL 1.1 1.1.2 legt den Umbruchalgorithmus nicht fest
-w3c/nist-misc-comments2: begründet, ungültiger Wert, XSL 1.1 5.9.6 und 5.9.13 (DEVIATIONS.md, Invalid property values)
-w3c/nist-misc-hformatting1: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-misc-hformatting2: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer
-w3c/nist-misc-hformatting9: begründet, ungültiger Wert, XSL 1.1 5.9.6 und 5.9.13 (DEVIATIONS.md, Invalid property values)
-w3c/nist-misc-len-units10: begründet, pdx setzt margin-left="+3pc" wie der NIST-Test erwartet (3 Pica), FOP verwirft den Wert
-w3c/nist-misc-len-units11: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-misc-parsing3: begründet, ungültiger Wert, XSL 1.1 5.9.6 und 5.9.13 (DEVIATIONS.md, Invalid property values)
-w3c/nist-misc-replelem1: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-misc-replelem2: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
-w3c/nist-misc-replelem5: begründet, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+fop/balanced-columns_3: justified, column-gap is initially 12pt per XSL 1.1 7.27.3, FOP uses 0.25in (DEVIATIONS.md, Initial column-gap)
+fop/block-container_absolute-position: justified, FOP breaks after the slash, XSL 1.1 does not define break points (1.1.2), same width and no overflow
+fop/block-container_absolute-position_border_padding: justified, left and top measure to the margin edge per CSS2 9.3.2 and 10.3.7, FOP places the content edge at left and drops margin-top (DEVIATIONS.md, left and top with absolute positioning)
+fop/block-container_absolute-position_overflow: justified, left and top refer to the margin edge (DEVIATIONS.md, left and top with absolute positioning)
+fop/block_break-before_bug44412: justified, different line breaks with equal line widths and no overflow, XSL 1.1 1.1.2 does not define the line breaking algorithm
+fop/block_break-before_bug46240: justified, a break after the last content of a flow creates no page, an empty fo:block without an ID generates no area, FOP adds two empty pages
+fop/block_font-size_relative: justified, smaller and larger per XSL 1.1 7.9.4 and CSS2 15.2.4, the formatter may interpolate between the table values, pdx uses the factor 1.2, FOP rounds to the steps 12 × 1.2 to the power of n
+fop/block_font-style: justified, invalid value, XSL 1.1 5.9.6 and 5.9.13 (DEVIATIONS.md, Invalid property values)
+fop/block_last-line-end-indent: justified, different line breaks in justified text, word spacing is up to the formatter per XSL 1.1 7.17.8, the last line with last-line-end-indent="-20pt" may reach 360 pt
+fop/block_margin_shorthands: justified, an empty fo:block with a border generates an area with its height (XSL 1.1 6.5.2, 4.2.2), FOP ignores the height when stacking
+fop/block_shy_linebreaking: justified, with letter-spacing FOP lets the hyphen of the first line stand 9 pt outside the block, pdx breaks one syllable earlier
+fop/block_space-before_space-after_1: justified, space resolution per XSL 1.1 4.3.1: a negative space loses against the initial value 0pt of its neighbor, FOP applies it
+fop/block_space-before_space-after_bug38102: justified, pdx uses the optimum of spaces, FOP compresses to the minimum, XSL 1.1 4.3 allows every value in the range
+fop/block_text-align_1: justified, different line breaks with equal line widths and no overflow, XSL 1.1 1.1.2 does not define the line breaking algorithm
+fop/block_uax14_explicit-breaks: justified, missing character, XSL 1.1 7.9.3 only recommends a replacement, PDF/A forbids .notdef (DEVIATIONS.md, Missing characters)
+fop/block_uax14_linebreaking: justified, missing character, XSL 1.1 7.9.3 only recommends a replacement, PDF/A forbids .notdef (DEVIATIONS.md, Missing characters)
+fop/empty_table: justified, an empty fo:table-body violates the content model of XSL 1.1 6.7.6 (table-row+|table-cell+)
+fop/flow_changing-ipd_5: justified, different line breaks with equal line widths and no overflow, XSL 1.1 1.1.2 does not define the line breaking algorithm
+fop/flow_changing-ipd_break-before: justified, different line breaks with equal line widths and no overflow, XSL 1.1 1.1.2 does not define the line breaking algorithm
+fop/flow_changing-ipd_last-page: justified, circular condition with page-position last, pdx selects the first matching alternative (XSL 1.1 6.4.11), both solutions are allowed
+fop/flow_changing-ipd_overflow: justified, different line breaks with equal line widths and no overflow, XSL 1.1 1.1.2 does not define the line breaking algorithm
+fop/footnote_basic_link: justified, baseline-shift="super" raises by a third of the font size, FOP by half the ascender (DEVIATIONS.md, Superscript and subscript)
+fop/footnote_bug37880: justified, baseline-shift="super" raises by a third of the font size, FOP by half the ascender (DEVIATIONS.md, Superscript and subscript)
+fop/footnote_column_span: justified, column-gap is initially 12pt per XSL 1.1 7.27.3, FOP uses 0.25in (DEVIATIONS.md, Initial column-gap)
+fop/footnote_in_list: justified, baseline-shift="super" raises by a third of the font size, FOP by half the ascender (DEVIATIONS.md, Superscript and subscript)
+fop/footnote_in_table-heading: justified, pdx fills the page completely, FOP also reserves the space of the footnotes from the table header on the following pages
+fop/footnote_in_table: justified, baseline-shift="super" raises by a third of the font size, FOP by half the ascender (DEVIATIONS.md, Superscript and subscript)
+fop/footnote_in_table_2: justified, pdx keeps rows joined by a spanned cell on one page while they fit, FOP breaks inside them
+fop/footnote_jira2106: justified, pdx uses the optimum of spaces, FOP stretches them to fill the page (DEVIATIONS.md, Choice within the range of a space)
+fop/inline_background-color: justified, different line breaks with equal line widths and no overflow, XSL 1.1 1.1.2 does not define the line breaking algorithm
+fop/inline_baseline-shift_1: justified, XSL 1.1 7.14.3 leaves the offset of super to the font, pdx raises by a third of the font size like browsers, FOP by half the ascender (DEVIATIONS.md, Superscript and subscript)
+fop/inline_baseline-shift_2: justified, XSL 1.1 7.14.3 leaves the offset of super to the font (DEVIATIONS.md, Superscript and subscript)
+fop/inline_border_padding: justified, different line breaks with equal line widths and no overflow, XSL 1.1 1.1.2 does not define the line breaking algorithm
+fop/keep_within-column_basic: justified, column-gap is initially 12pt per XSL 1.1 7.27.3, FOP uses 0.25in (DEVIATIONS.md, Initial column-gap)
+fop/list-block_border_padding: justified, body-start() as worded in XSL 1.1 7.30.12 with the start-indent of the fo:list-block (DEVIATIONS.md, body-start)
+fop/list-item-with-ipd-change: justified, page-position="rest" does not apply to the last page per XSL 1.1 7.27.14, without a match pdx uses the most recently used master, FOP selects PageRest
+fop/list-item_padding_percentages: justified, body-start() as worded in XSL 1.1 7.30.12 with the start-indent of the fo:list-block (DEVIATIONS.md, body-start)
+fop/list-item_space-before_space-after_2: justified, FOP compresses spaces below the optimum to fill pages, pdx uses the optimum, both lie in the range per XSL 1.1 4.3
+fop/marker_white-space_npe: justified, the block with the first marker generates an area on the page before the break, FOP drops the break after it and with it the marker
+fop/markers_3: justified, U+0020 at the line end is dropped per XSL 1.1 7.17.3 (suppress-at-line-break="auto"), FOP keeps the space of empty markers in right-aligned lines
+fop/markers_6a: justified, different line breaks with equal line widths and no overflow, XSL 1.1 1.1.2 does not define the line breaking algorithm
+fop/markers_6b: justified, different line breaks with equal line widths and no overflow, XSL 1.1 1.1.2 does not define the line breaking algorithm
+fop/page-number-citation-last_complex: justified, per XSL 1.1 7.30.10 areas of descendants count too, so for table-header, table-footer, table-body and table-row the cells on page 1, FOP outputs nothing
+fop/page-number-citation-last_page-sequence: justified, circular condition with page-position last: the rest fits on the normal page but not on the last one, FOP adds an empty page (DEVIATIONS.md, Last page without room)
+fop/page-number-citation_border_padding: justified, different line breaks with equal line widths and no overflow, XSL 1.1 1.1.2 does not define the line breaking algorithm
+fop/page-position_last_1: justified, circular condition with page-position last: the rest fits on the normal page but not on the last one, FOP adds an empty page (DEVIATIONS.md, Last page without room)
+fop/page-sequence-force-page-count-odd: justified, circular condition with page-position only and first that XSL 1.1 does not define, pdx typesets one page, FOP appends blank pages
+fop/page-sequence_two-column_last-page_1: justified, pdx uses the optimum of spaces, FOP stretches them to fill the page (DEVIATIONS.md, Choice within the range of a space)
+fop/page-sequence_two-column_last-page_2: justified, pdx uses the optimum of spaces, FOP stretches them to fill the page (DEVIATIONS.md, Choice within the range of a space)
+fop/page-sequence_two-column_last-page_2bis: justified, pdx uses the optimum of spaces, FOP stretches them to fill the page (DEVIATIONS.md, Choice within the range of a space)
+fop/page-sequence_two-column_last-page_3: justified, circular condition with page-position last: the rest fits on the normal page but not on the last one, FOP adds an empty page (DEVIATIONS.md, Last page without room)
+fop/page-sequence_two-column_last-page_4: justified, circular condition with page-position last: the rest fits on the normal page but not on the last one, FOP adds an empty page (DEVIATIONS.md, Last page without room)
+fop/page-sequence_two-column_last-page_5: justified, circular condition with page-position last: the rest fits on the normal page but not on the last one, FOP adds an empty page (DEVIATIONS.md, Last page without room)
+fop/page-sequence_two-column_last-page_6: justified, circular condition with page-position last: the rest fits on the normal page but not on the last one, FOP adds an empty page (DEVIATIONS.md, Last page without room)
+fop/region-body_column-count_span_5: justified, column-gap is initially 12pt per XSL 1.1 7.27.3, FOP uses 0.25in (DEVIATIONS.md, Initial column-gap)
+fop/region-body_display-align: justified, pdx uses the optimum of spaces, FOP stretches them to fill the page (DEVIATIONS.md, Choice within the range of a space)
+fop/retrieve-table-marker_multicolumn: justified, column-gap is initially 12pt per XSL 1.1 7.27.3, FOP uses 0.25in (DEVIATIONS.md, Initial column-gap)
+fop/simple-page-master_margin_region-body_margin_relative: justified, percentages of margin-top and margin-bottom refer to the width of the containing block (XSL 1.1 7.11.1), FOP uses the height
+fop/simple-page-master_reference-orientation_0_region-body_margin_relative: justified, percentages of margin-top and margin-bottom refer to the width of the containing block (XSL 1.1 7.11.1), FOP uses the height
+fop/table-body_basic_2: justified, invalid value, XSL 1.1 5.9.6 and 5.9.13 (DEVIATIONS.md, Invalid property values)
+fop/table-cell_break-before_first-row: justified, the break before the first body row acts before the table, whose first area keeps border-before (7.8.12), FOP assumes an empty first area
+fop/table-cell_break-before_multicolumn: justified, column-gap is initially 12pt per XSL 1.1 7.27.3, FOP uses 0.25in (DEVIATIONS.md, Initial column-gap)
+fop/table-cell_display-align_page-break: justified, a row without keep-together may be broken (XSL 1.1 4.8, 7.20.3), FOP moves rows with a fixed height as a whole
+fop/table-cell_keep-together: justified, invalid value, XSL 1.1 5.9.6 and 5.9.13 (DEVIATIONS.md, Invalid property values)
+fop/table-cell_keep-with-next: justified, invalid value, XSL 1.1 5.9.6 and 5.9.13 (DEVIATIONS.md, Invalid property values)
+fop/table-cell_keep-with-previous: justified, invalid value, XSL 1.1 5.9.6 and 5.9.13 (DEVIATIONS.md, Invalid property values)
+fop/table-cell_padding_percentages: justified, padding lies within start-indent (XSL 1.1 5.3.2), FOP counts it twice when margin is given (DEVIATIONS.md, Padding on tables)
+fop/table-column_column-width_proportional-column-width: justified, invalid value, XSL 1.1 5.9.6 and 5.9.13 (DEVIATIONS.md, Invalid property values)
+fop/table-header_in_list_bug: justified, pdx centers in the content width of the cell (7.16.9), the body rows match FOP, FOP adds the indent of the list body to the width of the header row
+fop/table-row_break-before_break-after_2: justified, the break before the first body row acts before the table, whose first area keeps border-before (7.8.12), FOP assumes an empty first area
+fop/table-row_break-before_first-row: justified, the break before the first body row acts before the table, whose first area keeps border-before (7.8.12), FOP assumes an empty first area
+fop/table-row_break-before_row-span: justified, the break before the first body row acts before the table, whose first area keeps border-before (7.8.12), FOP assumes an empty first area
+fop/table-row_keep-together_2: justified, invalid value, XSL 1.1 5.9.6 and 5.9.13 (DEVIATIONS.md, Invalid property values)
+fop/table-row_keep-with-next_3: justified, invalid value, XSL 1.1 5.9.6 and 5.9.13 (DEVIATIONS.md, Invalid property values)
+fop/table-row_keep-with-previous: justified, invalid value, XSL 1.1 5.9.6 and 5.9.13 (DEVIATIONS.md, Invalid property values)
+fop/table-row_keep-with-previous_2: justified, invalid value, XSL 1.1 5.9.6 and 5.9.13 (DEVIATIONS.md, Invalid property values)
+fop/table-stepper_colspan_border-before: justified, without keep-together the row may break inside per XSL 1.1 4.8, pdx splits after the first block of cell 2.1, FOP moves the whole row to the next page, no overflow
+fop/table_break-before_break-after: justified, the first area of a table keeps border-before (conditionality discard only applies to following areas, XSL 1.1 7.8.12), FOP drops it after break-before
+fop/table_keep-together_2: justified, invalid value, XSL 1.1 5.9.6 and 5.9.13 (DEVIATIONS.md, Invalid property values)
+fop/table_padding_percentages: justified, padding lies within start-indent (XSL 1.1 5.3.2), FOP counts it twice when margin is given (DEVIATIONS.md, Padding on tables)
+w3c/fopc-fonts: justified, missing character, XSL 1.1 7.9.3 only recommends a replacement, PDF/A forbids .notdef (DEVIATIONS.md, Missing characters)
+w3c/fopc-hyphen: justified, FOP compresses spaces below the optimum to fill pages, pdx uses the optimum, both lie in the range per XSL 1.1 4.3, dazu andere Trennmuster
+w3c/fopc-leader: justified, FOP compresses spaces below the optimum to fill pages, pdx uses the optimum, both lie in the range per XSL 1.1 4.3
+w3c/fopc-newlinktest: justified, different line breaks with equal line widths and no overflow, XSL 1.1 1.1.2 does not define the line breaking algorithm
+w3c/fopc-pagelevel2: justified, FOP compresses spaces below the optimum to fill pages, pdx uses the optimum, both lie in the range per XSL 1.1 4.3, dazu anderer Zeilenumbruch im Blocksatz (1.1.2)
+w3c/fopc-pagelevel3: justified, FOP compresses spaces below the optimum to fill pages, pdx uses the optimum, both lie in the range per XSL 1.1 4.3
+w3c/fopc-simple: justified, different line breaks with equal line widths and no overflow, XSL 1.1 1.1.2 does not define the line breaking algorithm
+w3c/nist-adp-height1: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-adp-height2: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-adp-height3: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-adp-width1: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-adp-width2: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-adp-width3: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-bcfobordercolor2: justified, different line breaks with equal line widths and no overflow, XSL 1.1 1.1.2 does not define the line breaking algorithm
+w3c/nist-blockarea2: justified, ein leerer fo:block mit Rahmen und Padding erzeugt einen Bereich mit deren Höhe (XSL 1.1 6.5.2, 4.2.2), FOP übergeht die Höhe beim Stapeln
+w3c/nist-blockarea3: justified, different line breaks with equal line widths and no overflow, XSL 1.1 1.1.2 does not define the line breaking algorithm
+w3c/nist-blockarea4: justified, different line breaks with equal line widths and no overflow, XSL 1.1 1.1.2 does not define the line breaking algorithm
+w3c/nist-blockarea5: justified, ein leerer fo:block mit Rahmen und Padding erzeugt einen Bereich mit deren Höhe (XSL 1.1 6.5.2, 4.2.2), FOP übergeht die Höhe beim Stapeln
+w3c/nist-blrp-heightoflines1: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-blrp-heightoflines2: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-blrp-line-height10: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-blrp-line-height1: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-blrp-line-height2: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-blrp-line-height3: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-blrp-line-height4: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-blrp-line-height5: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-blrp-line-height6: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-blrp-line-height7: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-blrp-line-height8: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-blrp-line-height9: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-blrp-text-indent9: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer
+w3c/nist-cbpbp-border-color-inline3: justified, Leerzeichen an der Grenze eines fo:inline werden nach XSL 1.1 7.16.12 zu einem zusammengefasst, FOP behält zwei, dadurch anderer Zeilenumbruch
+w3c/nist-cbpbp-border-left-inline1: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-cbpbp-border-left-inline2: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer
+w3c/nist-cbpbp-border-left-width-inline1: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-cbpbp-border-right-inline1: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-cbpbp-border-right-inline2: justified, px als Referenzpixel (5.9.13.1), mit 1 px = 1 pt bleibt ein Grenzfall beim Umbruch, XSL 1.1 1.1.2 legt den Umbruchalgorithmus nicht fest
+w3c/nist-cbpbp-border-right-width5: justified, different line breaks with equal line widths and no overflow, XSL 1.1 1.1.2 does not define the line breaking algorithm
+w3c/nist-cbpbp-border-style-inline2: justified, different line breaks with equal line widths and no overflow, XSL 1.1 1.1.2 does not define the line breaking algorithm
+w3c/nist-cbpbp-border-top-width-inline1: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-cbpbp-border-top-width-inline2: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-cbpbp-border-top-width2: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-cbpbp-border-top1: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-cbpbp-border-width-inline1: justified, Leerzeichen an der Grenze eines fo:inline werden nach XSL 1.1 7.16.12 zu einem zusammengefasst, FOP behält zwei, dadurch anderer Zeilenumbruch, dazu px als Referenzpixel (5.9.13.1)
+w3c/nist-cbpbp-border-width-inline2: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-cbpbp-border-width2: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-cbpbp-border3: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-cbpbp-border4: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-cbpbp-border7: justified, invalid value, XSL 1.1 5.9.6 and 5.9.13 (DEVIATIONS.md, Invalid property values)
+w3c/nist-cbpbp-padding-left-inline1: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-cbpbp-padding-left-inline2: justified, different line breaks with equal line widths and no overflow, XSL 1.1 1.1.2 does not define the line breaking algorithm
+w3c/nist-cbpbp-padding-right-inline1: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-cbpbp-padding-right5: justified, different line breaks with equal line widths and no overflow, XSL 1.1 1.1.2 does not define the line breaking algorithm
+w3c/nist-cbpbp-padding-top3: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-cbpbp-padding3: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-cfp-font-family7: justified, different line breaks with equal line widths and no overflow, XSL 1.1 1.1.2 does not define the line breaking algorithm
+w3c/nist-cfp-font-size17: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-cfp-font-size18: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-cfp-font10: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-cfp-font11: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-cfp-font3: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-cfp-font4: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-cfp-font5: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-cmpb-margin-left3: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer
+w3c/nist-cmpb-margin-right3: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer
+w3c/nist-cmpi-margin-top-inline1: justified, different line breaks with equal line widths and no overflow, XSL 1.1 1.1.2 does not define the line breaking algorithm
+w3c/nist-crp-color-units8: justified, invalid value, XSL 1.1 5.9.6 and 5.9.13 (DEVIATIONS.md, Invalid property values)
+w3c/nist-inl-inline-elem2: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-keepandbreak13: justified, different line breaks with equal line widths and no overflow, XSL 1.1 1.1.2 does not define the line breaking algorithm
+w3c/nist-keepandbreak14: justified, different line breaks with equal line widths and no overflow, XSL 1.1 1.1.2 does not define the line breaking algorithm
+w3c/nist-keepandbreak15: justified, different line breaks with equal line widths and no overflow, XSL 1.1 1.1.2 does not define the line breaking algorithm
+w3c/nist-keepandbreak16: justified, different line breaks with equal line widths and no overflow, XSL 1.1 1.1.2 does not define the line breaking algorithm
+w3c/nist-keepandbreak17: justified, different line breaks with equal line widths and no overflow, XSL 1.1 1.1.2 does not define the line breaking algorithm
+w3c/nist-lbfomarginbottom2: justified, different line breaks with equal line widths and no overflow, XSL 1.1 1.1.2 does not define the line breaking algorithm
+w3c/nist-lbfospacebefore2: justified, different line breaks with equal line widths and no overflow, XSL 1.1 1.1.2 does not define the line breaking algorithm
+w3c/nist-lifoborderwidth6: justified, different line breaks with equal line widths and no overflow, XSL 1.1 1.1.2 does not define the line breaking algorithm
+w3c/nist-misc-comments2: justified, invalid value, XSL 1.1 5.9.6 and 5.9.13 (DEVIATIONS.md, Invalid property values)
+w3c/nist-misc-hformatting1: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-misc-hformatting2: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer
+w3c/nist-misc-hformatting9: justified, invalid value, XSL 1.1 5.9.6 and 5.9.13 (DEVIATIONS.md, Invalid property values)
+w3c/nist-misc-len-units10: justified, pdx setzt margin-left="+3pc" wie der NIST-Test erwartet (3 Pica), FOP verwirft den Wert
+w3c/nist-misc-len-units11: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-misc-parsing3: justified, invalid value, XSL 1.1 5.9.6 and 5.9.13 (DEVIATIONS.md, Invalid property values)
+w3c/nist-misc-replelem1: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-misc-replelem2: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP
+w3c/nist-misc-replelem5: justified, px als Referenzpixel von CSS2 (1/96 in), XSL 1.1 5.9.13.1 lässt den Wert dem Formatierer, mit 1 px = 1 pt gleich mit FOP

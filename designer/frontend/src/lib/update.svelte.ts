@@ -80,7 +80,7 @@ export async function openRelease(url = update.info?.url) {
     update.error = "";
   } catch (e) {
     const m = message(e);
-    if (m.includes("nicht verfügbar")) window.open(url, "_blank", "noopener");
+    if (m.includes("not available")) window.open(url, "_blank", "noopener");
     else update.error = m;
   }
 }

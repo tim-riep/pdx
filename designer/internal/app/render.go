@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"errors"
 	"maps"
 	"net/http"
 	"os"
@@ -10,11 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/tim-riep/pdx"
-	"github.com/tim-riep/pdx/areatree"
 	"github.com/tim-riep/pdx/designer/internal/pipeline"
-	"github.com/tim-riep/pdx/einvoice"
-	"github.com/tim-riep/pdx/pdf/profile"
+	"github.com/tim-riep/pdx/msg"
 	"github.com/tim-riep/pdx/template"
 )
 
@@ -74,61 +70,12 @@ func (s *RenderService) Access() (*pipeline.Access, error) {
 	c.mu.Lock()
 	if c.doc == nil {
 		c.mu.Unlock()
-		return nil, errors.New("keine Vorlage geöffnet")
+		return nil, msg.New("PDX-DES-105", "no template open")
 	}
 	data, _ := c.previewDataLocked()
 	in := pipeline.Input{Canon: template.Write(c.doc.Pkg.Template), Files: maps.Clone(c.doc.Pkg.Files), Data: data}
 	c.mu.Unlock()
 	return c.r.pipe.Access(context.Background(), in)
-}
-
-// EInvoice describes the e-invoice of a template with the preview
-// data: detected level, file name, relationship and whether the profile fits.
-type EInvoice struct {
-	Present      bool   `json:"present"`
-	Level        string `json:"level"`
-	Guideline    string `json:"guideline"`
-	FileName     string `json:"fileName"`
-	Relationship string `json:"relationship"`
-	// Overridden reports that the template sets the relationship.
-	Overridden bool   `json:"overridden"`
-	Sample     string `json:"sample"`
-	Error      string `json:"error"`
-	// ProfileError is set if the output profile is not PDF/A-3.
-	ProfileError string `json:"profileError"`
-}
-
-// EInvoice detects the e-invoice in the preview data.
-func (s *RenderService) EInvoice() (EInvoice, error) {
-	c := s.c
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if c.doc == nil {
-		return EInvoice{}, errors.New("keine Vorlage geöffnet")
-	}
-	root := c.doc.Pkg.Template.Root
-	e := root.First("einvoice")
-	if e == nil {
-		return EInvoice{}, nil
-	}
-	data, sample := c.previewDataLocked()
-	out := EInvoice{Present: true, Sample: sample}
-	spec := root.Get("profile", pdx.DefaultProfile)
-	if p, err := profile.Lookup(spec); err != nil {
-		out.ProfileError = err.Error()
-	} else if profile.ClaimOf(p).PDFA != 3 {
-		out.ProfileError = "E-Rechnungen verlangen PDF/A-3, das Ausgabeprofil ist " + spec
-	}
-	info, err := einvoice.Detect(data)
-	if err != nil {
-		out.Error = err.Error()
-		return out, nil
-	}
-	rel := areatree.Relationship(e.Get("afRelationship", ""))
-	a := info.Attachment(nil, rel)
-	out.Level, out.Guideline, out.FileName = info.Level.Name, info.Guideline, a.Name
-	out.Relationship, out.Overridden = string(a.Relationship), rel != ""
-	return out, nil
 }
 
 // Latest returns the most recently typeset manifest.
@@ -241,7 +188,7 @@ func (c *Core) currentPDF(ctx context.Context) (pdf []byte, probs []pipeline.Pro
 	c.mu.Lock()
 	if c.doc == nil {
 		c.mu.Unlock()
-		return nil, nil, errors.New("keine Vorlage geöffnet")
+		return nil, nil, msg.New("PDX-DES-105", "no template open")
 	}
 	data, _ := c.previewDataLocked()
 	in := pipeline.Input{Canon: template.Write(c.doc.Pkg.Template), Files: maps.Clone(c.doc.Pkg.Files), Data: data}
@@ -252,7 +199,6 @@ func (c *Core) currentPDF(ctx context.Context) (pdf []byte, probs []pipeline.Pro
 // pdfError combines findings during generation into one error.
 func pdfError(probs []pipeline.Problem) error {
 	var b strings.Builder
-	b.WriteString("Das PDF ließ sich nicht erzeugen:")
 	for _, p := range probs {
 		b.WriteString(" ")
 		if p.ID != "" {
@@ -260,7 +206,7 @@ func pdfError(probs []pipeline.Problem) error {
 		}
 		b.WriteString(p.Msg)
 	}
-	return errors.New(b.String())
+	return msg.Errorf("PDX-DES-162", "The PDF could not be created:%s", b.String())
 }
 
 // servePDF serves the PDF of the current state. Errors during generation
@@ -313,7 +259,7 @@ func (s *RenderService) ExportPDFDialog() (string, error) {
 		name = strings.TrimSuffix(filepath.Base(s.c.doc.Path), filepath.Ext(s.c.doc.Path))
 	}
 	s.c.mu.Unlock()
-	path, err := s.c.dialogs.SaveFile("PDF speichern", name+".pdf", []Filter{{Name: "PDF (*.pdf)", Pattern: "*.pdf"}})
+	path, err := s.c.dialogs.SaveFile("Save PDF", name+".pdf", []Filter{{Name: "PDF (*.pdf)", Pattern: "*.pdf"}})
 	if err != nil || path == "" {
 		return "", err
 	}

@@ -9,21 +9,21 @@ test("Lineale, Einheit pt und Seitenübersicht", async ({ page }) => {
   await expect(first.locator('[data-ruler="x"]')).toContainText("100");
 
   // Rulers off and on again.
-  await page.getByLabel("Lineale", { exact: true }).uncheck();
+  await page.getByLabel("Rulers", { exact: true }).uncheck();
   await expect(first.locator("[data-ruler]")).toHaveCount(0);
-  await page.getByLabel("Lineale", { exact: true }).check();
+  await page.getByLabel("Rulers", { exact: true }).check();
 
   // Page overview: three pages, a click jumps to the third.
-  await page.getByLabel("Seiten", { exact: true }).check();
+  await page.getByLabel("Pages", { exact: true }).check();
   const thumbs = page.getByTestId("page-thumbs");
   await expect(thumbs.getByRole("button")).toHaveCount(3);
-  await thumbs.getByRole("button", { name: "Seite 3" }).click();
-  await expect(thumbs.getByRole("button", { name: "Seite 3" })).toHaveAttribute("aria-current", "page");
+  await thumbs.getByRole("button", { name: "Page 3" }).click();
+  await expect(thumbs.getByRole("button", { name: "Page 3" })).toHaveAttribute("aria-current", "page");
   await expect.poll(() => page.locator("[data-viewport]").evaluate((e) => e.scrollTop)).toBeGreaterThan(500);
 
   // Unit pt: ruler in pt, arrow key moves by 1 pt.
-  await page.getByLabel("Einheit").selectOption("pt");
-  await page.getByRole("tab", { name: "Entwurf" }).click();
+  await page.getByLabel("Unit").selectOption("pt");
+  await page.getByRole("tab", { name: "Design" }).click();
   await selectInTree(page, ["seiten", "erste", "erste-kopf", "adressfenster"]);
   const x = page.getByTestId("inspector").locator('[data-prop="x"] input');
   await expect(x).toHaveValue("20mm");
@@ -31,11 +31,11 @@ test("Lineale, Einheit pt und Seitenübersicht", async ({ page }) => {
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.keyboard.press("ArrowRight");
   await expect(x).toHaveValue("57.5pt");
-  await page.getByRole("button", { name: "Rückgängig", exact: true }).click();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(x).toHaveValue("20mm");
 
   // The choice is kept after reloading.
   await page.reload();
-  await expect(page.getByLabel("Einheit")).toHaveValue("pt");
-  await expect(page.getByLabel("Seiten", { exact: true })).toBeChecked();
+  await expect(page.getByLabel("Unit")).toHaveValue("pt");
+  await expect(page.getByLabel("Pages", { exact: true })).toBeChecked();
 });

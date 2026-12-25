@@ -3,7 +3,6 @@ package main
 import (
 	"bufio"
 	"context"
-	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -12,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/tim-riep/pdx/msg"
 	"github.com/tim-riep/pdx/sign"
 )
 
@@ -26,20 +26,20 @@ const tokenEnv = "PDX_SIGN_TOKEN"
 func cmdSign(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("sign", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	out := fs.String("o", "", "Ausgabedatei (Vorgabe: Eingabe mit Endung -signiert.pdf)")
-	level := fs.String("level", string(sign.LevelB), "PAdES-Stufe: B-B, B-T, B-LT oder B-LTA")
-	signer := fs.String("signer", "", "Schlüssel: pkcs12:datei.p12 (Passwort aus "+passwordEnv+" oder Abfrage) oder remote:https://dienst (Token aus "+tokenEnv+")")
-	tsa := fs.String("tsa", "", "Adresse des Zeitstempeldienstes nach RFC 3161, Pflicht ab B-T")
-	field := fs.String("field", "", "vorhandenes Signaturfeld (Vorgabe: neues unsichtbares Feld)")
-	reason := fs.String("reason", "", "Grund der Signatur")
-	location := fs.String("location", "", "Ort der Signatur")
-	contact := fs.String("contact", "", "Kontaktangabe des Unterzeichners")
+	out := fs.String("o", "", "output file (default: input with the suffix -signed.pdf)")
+	level := fs.String("level", string(sign.LevelB), "PAdES level: B-B, B-T, B-LT or B-LTA")
+	signer := fs.String("signer", "", "key: pkcs12:file.p12 (password from "+passwordEnv+" or prompt) or remote:https://service (token from "+tokenEnv+")")
+	tsa := fs.String("tsa", "", "address of the RFC 3161 time stamp service, required from B-T on")
+	field := fs.String("field", "", "existing signature field (default: new invisible field)")
+	reason := fs.String("reason", "", "reason of the signature")
+	location := fs.String("location", "", "location of the signature")
+	contact := fs.String("contact", "", "contact details of the signer")
 	pos, err := parse(fs, args)
 	if err != nil {
 		return 2
 	}
 	if len(pos) != 1 || *signer == "" {
-		fmt.Fprintln(stderr, "pdx sign: genau eine PDF-Datei und --signer erwartet")
+		fmt.Fprintf(stderr, "pdx sign: %v\n", msg.New("PDX-CLI-207", "expected exactly one PDF file and --signer"))
 		return 2
 	}
 	in, err := os.ReadFile(pos[0])
@@ -62,13 +62,13 @@ func cmdSign(args []string, stdout, stderr io.Writer) int {
 		return 1
 	}
 	if *out == "" {
-		*out = strings.TrimSuffix(pos[0], filepath.Ext(pos[0])) + "-signiert.pdf"
+		*out = strings.TrimSuffix(pos[0], filepath.Ext(pos[0])) + "-signed.pdf"
 	}
 	if err := os.WriteFile(*out, signed, 0o644); err != nil {
 		fmt.Fprintf(stderr, "pdx sign: %v\n", err)
 		return 2
 	}
-	fmt.Fprintf(stdout, "%s: signiert mit PAdES %s\n", *out, opt.Level)
+	fmt.Fprintf(stdout, "%s: signed with PAdES %s\n", *out, opt.Level)
 	return 0
 }
 
@@ -76,7 +76,7 @@ func cmdSign(args []string, stdout, stderr io.Writer) int {
 func loadSigner(spec string, stdin *os.File, stderr io.Writer) (sign.Signer, error) {
 	kind, loc, ok := strings.Cut(spec, ":")
 	if !ok || loc == "" {
-		return nil, fmt.Errorf("Signer %q hat nicht die Form ART:ORT, etwa pkcs12:datei.p12", spec)
+		return nil, msg.Errorf("PDX-CLI-105", "signer %q does not have the form KIND:LOCATION, for example pkcs12:file.p12", spec)
 	}
 	switch kind {
 	case "pkcs12":
@@ -92,7 +92,7 @@ func loadSigner(spec string, stdin *os.File, stderr io.Writer) (sign.Signer, err
 	case "remote":
 		return sign.NewRemoteSigner(context.Background(), loc, os.Getenv(tokenEnv), nil)
 	}
-	return nil, fmt.Errorf("Signer-Art %q ist unbekannt, erlaubt sind pkcs12 und remote", kind)
+	return nil, msg.Errorf("PDX-CLI-106", "unknown signer kind %q, allowed are pkcs12 and remote", kind)
 }
 
 // password reads the password from the environment or prompts for it on
@@ -102,7 +102,7 @@ func password(stdin *os.File, stderr io.Writer) (string, error) {
 		return pw, nil
 	}
 	if fi, err := stdin.Stat(); err != nil || fi.Mode()&os.ModeCharDevice == 0 {
-		return "", errors.New("kein Passwort: " + passwordEnv + " setzen oder am Terminal aufrufen")
+		return "", msg.Errorf("PDX-CLI-151", "no password: set %s or run in a terminal", passwordEnv)
 	}
 	echo := func(on bool) error {
 		arg := "-echo"
@@ -114,13 +114,13 @@ func password(stdin *os.File, stderr io.Writer) (string, error) {
 		return cmd.Run()
 	}
 	if err := echo(false); err != nil {
-		return "", errors.New("Abfrage ohne Echo nicht möglich, " + passwordEnv + " setzen")
+		return "", msg.Errorf("PDX-CLI-152", "prompt without echo not possible, set %s", passwordEnv)
 	}
 	defer func() {
 		echo(true)
 		fmt.Fprintln(stderr)
 	}()
-	fmt.Fprint(stderr, "Passwort der Schlüsseldatei: ")
+	fmt.Fprint(stderr, "Password of the key file: ")
 	line, err := bufio.NewReader(stdin).ReadString('\n')
 	if err != nil && line == "" {
 		return "", err

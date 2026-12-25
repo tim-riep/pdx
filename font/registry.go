@@ -1,7 +1,6 @@
 package font
 
 import (
-	"fmt"
 	"io/fs"
 	"os"
 	"path"
@@ -11,6 +10,7 @@ import (
 	"sync"
 
 	"github.com/tim-riep/pdx/font/fonts"
+	"github.com/tim-riep/pdx/msg"
 )
 
 // Registry maps family names, weight and style to a font.
@@ -89,7 +89,7 @@ func (r *Registry) AddFile(file string, names ...string) (*Face, error) {
 	}
 	f, err := Load(data, 0)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", file, err)
+		return nil, msg.Errorf("", "%s: %w", file, err)
 	}
 	r.Add(f, names...)
 	return f, nil
@@ -119,7 +119,7 @@ func (r *Registry) Lookup(family string, weight int, italic bool) (*Face, error)
 	if faces := r.families[fallbackFamily]; len(faces) > 0 {
 		return pick(faces, weight, italic), nil
 	}
-	return nil, fmt.Errorf("Schriftfamilie %q nicht gefunden", strings.TrimSpace(family))
+	return nil, msg.Errorf("PDX-FONT-112", "font family %q not found", strings.TrimSpace(family))
 }
 
 func (r *Registry) loadLazy(fam string) error {
@@ -136,7 +136,7 @@ func (r *Registry) loadLazy(fam string) error {
 		}
 		f, err := Load(data, 0)
 		if err != nil {
-			return fmt.Errorf("eingebettete Schrift %s: %w", file, err)
+			return msg.Errorf("PDX-FONT-113", "built-in font %s: %w", file, err)
 		}
 		r.families[fam] = append(r.families[fam], f)
 	}

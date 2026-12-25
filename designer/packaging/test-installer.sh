@@ -15,7 +15,7 @@ Darwin)
   pkg=$(ls "$inst"/*.pkg | head -1)
   installer -pkg "$pkg" -target CurrentUserHomeDirectory
   app="$HOME/Applications/pdx Designer.app"
-  [ -x "$app/Contents/MacOS/pdx-designer" ] || fail "App fehlt in ~/Applications"
+  [ -x "$app/Contents/MacOS/pdx-designer" ] || fail "App is missing in ~/Applications"
   [ ! -e "/Applications/pdx Designer.app" ] || fail "systemweit statt pro Benutzer installiert"
   "$app/Contents/MacOS/pdx-designer" --smoke --open ../testdata/templates/musterrechnung
   rm -rf "$app"
@@ -24,12 +24,12 @@ Darwin)
 Linux)
   deb=$(ls "$inst"/*.deb | head -1)
   sudo apt-get install -y "$(realpath "$deb")"
-  [ -x /usr/bin/pdx-designer ] || fail "/usr/bin/pdx-designer fehlt"
-  [ -f /usr/share/applications/pdx-designer.desktop ] || fail "Menüeintrag fehlt"
-  [ -f /usr/share/icons/hicolor/256x256/apps/pdx-designer.png ] || fail "Icon fehlt"
+  [ -x /usr/bin/pdx-designer ] || fail "/usr/bin/pdx-designer is missing"
+  [ -f /usr/share/applications/pdx-designer.desktop ] || fail "the menu entry is missing"
+  [ -f /usr/share/icons/hicolor/256x256/apps/pdx-designer.png ] || fail "Icon is missing"
   WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1 xvfb-run -a /usr/bin/pdx-designer --smoke --open ../testdata/templates/musterrechnung
   sudo apt-get remove -y pdx-designer
-  [ ! -e /usr/bin/pdx-designer ] || fail "nach Deinstallation noch vorhanden"
+  [ ! -e /usr/bin/pdx-designer ] || fail "still there after uninstalling"
   ;;
 MINGW*|MSYS*|CYGWIN*)
   setup=$(ls "$inst"/*-setup.exe | head -1)
@@ -37,13 +37,13 @@ MINGW*|MSYS*|CYGWIN*)
   powershell -NoProfile -Command "Start-Process -Wait -FilePath '$(win "$setup")' -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER'"
   dir="$(cygpath -u "$LOCALAPPDATA")/Programs/pdx"
   lnk="$(cygpath -u "$APPDATA")/Microsoft/Windows/Start Menu/Programs/pdx Designer.lnk"
-  [ -f "$dir/pdx-designer.exe" ] || fail "pdx-designer.exe fehlt unter %LOCALAPPDATA%\\Programs\\pdx"
-  [ -f "$lnk" ] || fail "Startmenüeintrag fehlt"
-  [ -f "$dir/unins000.exe" ] || fail "Deinstallationsprogramm fehlt"
+  [ -f "$dir/pdx-designer.exe" ] || fail "pdx-designer.exe is missing in %LOCALAPPDATA%\\Programs\\pdx"
+  [ -f "$lnk" ] || fail "the start menu entry is missing"
+  [ -f "$dir/unins000.exe" ] || fail "the uninstaller is missing"
   powershell -NoProfile -Command "Start-Process -Wait -FilePath '$(win "$dir/unins000.exe")' -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART'"
   # The uninstaller keeps running as a copy, wait for it to finish.
   for _ in $(seq 60); do [ -e "$dir/pdx-designer.exe" ] || break; sleep 1; done
-  [ ! -e "$dir/pdx-designer.exe" ] && [ ! -e "$lnk" ] || fail "nach Deinstallation noch vorhanden"
+  [ ! -e "$dir/pdx-designer.exe" ] && [ ! -e "$lnk" ] || fail "still there after uninstalling"
   ;;
 *) fail "unbekanntes System $(uname -s)" ;;
 esac

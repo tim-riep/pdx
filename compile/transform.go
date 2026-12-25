@@ -5,6 +5,7 @@ import (
 
 	"github.com/tim-riep/go-xslt/engine"
 	"github.com/tim-riep/pdx/internal/xmlsafe"
+	"github.com/tim-riep/pdx/msg"
 	"github.com/tim-riep/pdx/template"
 )
 
@@ -16,12 +17,12 @@ func (r *Result) check() error {
 	var errs template.Errors
 	for _, d := range diags {
 		if d.Severity == engine.SeverityError {
-			errs = append(errs, r.diagError(d, "XSLT"))
+			errs = append(errs, r.diagError(d, "PDX-TPL-391", "XSLT"))
 		}
 	}
 	if len(errs) > 0 || sheet == nil {
 		if len(errs) == 0 {
-			errs = append(errs, &template.Error{Msg: "XSLT ließ sich nicht kompilieren"})
+			errs = append(errs, &template.Error{Code: "PDX-TPL-318", Msg: "the XSLT could not be compiled"})
 		}
 		return errs
 	}
@@ -35,7 +36,7 @@ func (r *Result) check() error {
 // concurrently.
 func (r *Result) Transform(data []byte) ([]byte, error) {
 	if err := xmlsafe.Check(data); err != nil {
-		return nil, fmt.Errorf("Daten: %w", err)
+		return nil, msg.Errorf("PDX-TPL-319", "data: %w", err)
 	}
 	res := r.sheet.Transform(engine.TransformRequest{Source: string(data)})
 	var errs template.Errors
@@ -45,10 +46,10 @@ func (r *Result) Transform(data []byte) ([]byte, error) {
 		}
 		if d.Phase == "parse" {
 			// The stylesheet is validated, read errors concern the data.
-			errs = append(errs, &template.Error{Msg: fmt.Sprintf("Daten %d:%d: %s", d.Line, d.Col, d.Message)})
+			errs = append(errs, &template.Error{Code: "PDX-TPL-320", Msg: fmt.Sprintf("data %d:%d: %s", d.Line, d.Col, d.Message)})
 			continue
 		}
-		errs = append(errs, r.diagError(d, "Transformation"))
+		errs = append(errs, r.diagError(d, "PDX-DATA-121", "transformation"))
 	}
 	if len(errs) > 0 {
 		return nil, errs
@@ -56,10 +57,10 @@ func (r *Result) Transform(data []byte) ([]byte, error) {
 	return []byte(res.Output), nil
 }
 
-func (r *Result) diagError(d engine.Diagnostic, what string) *template.Error {
-	msg := what + ": " + d.Message
+func (r *Result) diagError(d engine.Diagnostic, code, what string) *template.Error {
+	text := what + ": " + d.Message
 	if d.Code != "" {
-		msg = what + " (" + d.Code + "): " + d.Message
+		text = what + " (" + d.Code + "): " + d.Message
 	}
-	return &template.Error{ID: r.IDAt(d.Line), Msg: msg}
+	return &template.Error{ID: r.IDAt(d.Line), Code: code, Msg: text}
 }

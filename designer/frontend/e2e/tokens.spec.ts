@@ -3,15 +3,15 @@ import { openMuster } from "./helpers";
 
 test("Tokens anlegen, umbenennen und in Stilen verwenden", async ({ page }) => {
   await openMuster(page);
-  await page.getByRole("tab", { name: "Stile" }).click();
+  await page.getByRole("tab", { name: "Styles" }).click();
   const panel = page.getByTestId("styles");
-  await expect(panel).toContainText("Noch keine Tokens");
+  await expect(panel).toContainText("No tokens yet");
 
   // Create a color token, change value and name.
-  await panel.getByRole("button", { name: "+ Farbe" }).click();
-  const row = panel.locator('[data-token="farbe"]');
+  await panel.getByRole("button", { name: "+ Color" }).click();
+  const row = panel.locator('[data-token="color"]');
   await expect(row).toBeVisible();
-  const value = row.getByRole("textbox", { name: "Wert" });
+  const value = row.getByRole("textbox", { name: "Value" });
   await value.fill("#aa0000");
   await value.press("Enter");
   await expect(value).toHaveValue("#aa0000");
@@ -33,11 +33,11 @@ test("Tokens anlegen, umbenennen und in Stilen verwenden", async ({ page }) => {
   await expect(inspector.locator('[data-prop="color"] .swatch')).toHaveCSS("background-color", "rgb(170, 0, 0)");
 
   // In use: removing locked, layout without errors.
-  await page.getByRole("tab", { name: "Stile" }).click();
+  await page.getByRole("tab", { name: "Styles" }).click();
   await expect(primaer.locator(".used")).toHaveText("1×");
-  await expect(primaer.getByRole("button", { name: "Token entfernen" })).toBeDisabled();
+  await expect(primaer.getByRole("button", { name: "Remove token" })).toBeDisabled();
   await expect(page.getByTestId("problems").locator("li.error")).toHaveCount(0);
-  await expect(page.getByTestId("render-info")).toContainText("Seite");
+  await expect(page.getByTestId("render-info")).toContainText("page");
 
   // Renaming updates the reference in the style.
   await primaer.getByRole("textbox", { name: "Name" }).fill("marke");
@@ -46,6 +46,6 @@ test("Tokens anlegen, umbenennen und in Stilen verwenden", async ({ page }) => {
   await expect(color).toHaveValue("$marke");
 
   // Undo: name is primaer again.
-  await page.getByRole("button", { name: "Rückgängig", exact: true }).click();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(color).toHaveValue("$primaer");
 });

@@ -54,11 +54,11 @@ func TestTokenErrors(t *testing.T) {
 	cases := []struct {
 		name, head, body, id, msg string
 	}{
-		{"unbekannt", "", `<text id="x" color="$fehlt">a</text>`, "x", "Token $fehlt gibt es nicht"},
-		{"kreis", `<tokens><color id="p" value="$q"/><color id="q" value="$p"/></tokens>`, `<text id="x">a</text>`, "p", "im Kreis"},
-		{"art", `<tokens><length id="m" value="4mm"/></tokens>`, `<text id="x" color="$m">a</text>`, "x", "color erwartet ein Farb-Token, $m ist ein Längen-Token"},
-		{"font", `<tokens><color id="c" value="red"/></tokens>`, `<text id="x" font="$c">a</text>`, "x", "kein Schrift-Token"},
-		{"kette", `<tokens><length id="m" value="4mm"/><color id="c" value="$m"/></tokens>`, `<text id="x">a</text>`, "c", "Token $c verweist auf $m, das ist ein Längen-Token"},
+		{"unbekannt", "", `<text id="x" color="$fehlt">a</text>`, "x", "there is no token $fehlt"},
+		{"kreis", `<tokens><color id="p" value="$q"/><color id="q" value="$p"/></tokens>`, `<text id="x">a</text>`, "p", "in a cycle"},
+		{"art", `<tokens><length id="m" value="4mm"/></tokens>`, `<text id="x" color="$m">a</text>`, "x", "color expects a color token, $m is a length token"},
+		{"font", `<tokens><color id="c" value="red"/></tokens>`, `<text id="x" font="$c">a</text>`, "x", "not a font token"},
+		{"kette", `<tokens><length id="m" value="4mm"/><color id="c" value="$m"/></tokens>`, `<text id="x">a</text>`, "c", "token $c refers to $m, which is a length token"},
 		{"im stil", `<styles><style id="s" spaceBefore="$weg"/></styles>`, `<text id="x" style="s">a</text>`, "s", "$weg"},
 	}
 	for _, tc := range cases {

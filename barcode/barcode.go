@@ -5,11 +5,12 @@
 package barcode
 
 import (
-	"fmt"
 	"math/big"
 	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/tim-riep/pdx/msg"
 
 	bc "github.com/boombuler/barcode"
 	"github.com/boombuler/barcode/code128"
@@ -75,7 +76,7 @@ func Generate(s Spec) (*Matrix, error) {
 	switch s.Type {
 	case "qr":
 		if s.Value == "" {
-			return nil, fmt.Errorf("QR-Code ohne Inhalt")
+			return nil, msg.Errorf("PDX-BAR-101", "QR code without content")
 		}
 		lvl, err := eccLevel(s.ECC)
 		if err != nil {
@@ -83,7 +84,7 @@ func Generate(s Spec) (*Matrix, error) {
 		}
 		b, err := qr.Encode(s.Value, lvl, qr.Unicode)
 		if err != nil {
-			return nil, fmt.Errorf("QR-Code: %v", err)
+			return nil, msg.Errorf("PDX-BAR-102", "QR code: %v", err)
 		}
 		return fromImage(b, 4, false), nil
 	case "girocode":
@@ -93,29 +94,29 @@ func Generate(s Spec) (*Matrix, error) {
 		}
 		b, err := qr.Encode(payload, qr.M, qr.Unicode)
 		if err != nil {
-			return nil, fmt.Errorf("GiroCode: %v", err)
+			return nil, msg.Errorf("PDX-BAR-103", "GiroCode: %v", err)
 		}
 		return fromImage(b, 4, false), nil
 	case "datamatrix":
 		if s.Value == "" {
-			return nil, fmt.Errorf("DataMatrix ohne Inhalt")
+			return nil, msg.Errorf("PDX-BAR-104", "DataMatrix without content")
 		}
 		b, err := datamatrix.Encode(s.Value)
 		if err != nil {
-			return nil, fmt.Errorf("DataMatrix: %v", err)
+			return nil, msg.Errorf("PDX-BAR-105", "DataMatrix: %v", err)
 		}
 		return fromImage(b, 1, false), nil
 	case "code128":
 		if s.Value == "" {
-			return nil, fmt.Errorf("Code 128 ohne Inhalt")
+			return nil, msg.Errorf("PDX-BAR-106", "Code 128 without content")
 		}
 		b, err := code128.Encode(s.Value)
 		if err != nil {
-			return nil, fmt.Errorf("Code 128: %v", err)
+			return nil, msg.Errorf("PDX-BAR-107", "Code 128: %v", err)
 		}
 		return fromImage(b, 10, true), nil
 	}
-	return nil, fmt.Errorf("Barcodetyp %q unbekannt, erlaubt sind qr, datamatrix, code128 und girocode", s.Type)
+	return nil, msg.Errorf("PDX-BAR-108", "unknown barcode type %q, allowed are qr, datamatrix, code128 and girocode", s.Type)
 }
 
 func eccLevel(s string) (qr.ErrorCorrectionLevel, error) {
@@ -129,7 +130,7 @@ func eccLevel(s string) (qr.ErrorCorrectionLevel, error) {
 	case "H":
 		return qr.H, nil
 	}
-	return qr.M, fmt.Errorf("Fehlerkorrektur %q unbekannt, erlaubt sind L, M, Q und H", s)
+	return qr.M, msg.Errorf("PDX-BAR-109", "unknown error correction level %q, allowed are L, M, Q and H", s)
 }
 
 // Payload builds the payload of a GiroCode according to EPC069-12 version 002
@@ -137,30 +138,30 @@ func eccLevel(s string) (qr.ErrorCorrectionLevel, error) {
 func (g Giro) Payload() (string, error) {
 	iban := strings.ToUpper(strings.ReplaceAll(g.IBAN, " ", ""))
 	if !validIBAN(iban) {
-		return "", fmt.Errorf("GiroCode: IBAN %q ist ungültig", g.IBAN)
+		return "", msg.Errorf("PDX-BAR-110", "GiroCode: IBAN %q is invalid", g.IBAN)
 	}
 	if g.Name == "" || utf8.RuneCountInString(g.Name) > 70 {
-		return "", fmt.Errorf("GiroCode: Empfängername fehlt oder ist länger als 70 Zeichen")
+		return "", msg.Errorf("PDX-BAR-111", "GiroCode: the name of the payee is missing or longer than 70 characters")
 	}
 	amount := ""
 	if g.Amount != "" {
 		v, err := strconv.ParseFloat(g.Amount, 64)
 		if err != nil || v < 0.01 || v > 999999999.99 || strings.Contains(g.Amount, ",") {
-			return "", fmt.Errorf("GiroCode: Betrag %q ist ungültig, erwartet etwa 1190.00", g.Amount)
+			return "", msg.Errorf("PDX-BAR-112", "GiroCode: amount %q is invalid, expected for example 1190.00", g.Amount)
 		}
 		amount = "EUR" + strconv.FormatFloat(v, 'f', 2, 64)
 	}
 	if g.Reference != "" && g.Text != "" {
-		return "", fmt.Errorf("GiroCode: Referenz und Verwendungszweck schließen sich aus")
+		return "", msg.Errorf("PDX-BAR-113", "GiroCode: reference and remittance text exclude each other")
 	}
 	if utf8.RuneCountInString(g.Text) > 140 {
-		return "", fmt.Errorf("GiroCode: Verwendungszweck ist länger als 140 Zeichen")
+		return "", msg.Errorf("PDX-BAR-114", "GiroCode: the remittance text is longer than 140 characters")
 	}
 	lines := []string{"BCD", "002", "1", "SCT", strings.ToUpper(strings.ReplaceAll(g.BIC, " ", "")),
 		g.Name, iban, amount, g.Purpose, g.Reference, g.Text}
 	p := strings.TrimRight(strings.Join(lines, "\n"), "\n")
 	if len(p) > 331 {
-		return "", fmt.Errorf("GiroCode: Nutzlast mit %d Bytes ist länger als 331", len(p))
+		return "", msg.Errorf("PDX-BAR-115", "GiroCode: the payload of %d bytes is longer than 331", len(p))
 	}
 	return p, nil
 }

@@ -14,7 +14,7 @@ import (
 func cmdLicenses(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("licenses", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	list := fs.Bool("list", false, "nur Bestandteile und Lizenzen auflisten")
+	list := fs.Bool("list", false, "only list components and licenses")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}

@@ -48,8 +48,8 @@ beforeEach(() => {
 });
 
 function setup() {
-  render(XPathInput, { ref: "f", prop: "bind", value: "inv:number", label: "Bindung" });
-  return screen.getByLabelText("Bindung") as HTMLInputElement;
+  render(XPathInput, { ref: "f", prop: "bind", value: "inv:number", label: "Binding" });
+  return screen.getByLabelText("Binding") as HTMLInputElement;
 }
 
 describe("XPathInput", () => {
@@ -61,13 +61,13 @@ describe("XPathInput", () => {
     await fireEvent.input(input);
     await screen.findByRole("listbox");
     expect(api.CompleteXPath).toHaveBeenCalledWith({ ref: "f", expr: "inv:am", cursor: 6 });
-    expect(screen.getAllByRole("option").map((o) => o.textContent?.replace(/\s+/g, " ").trim())).toEqual(["inv:amount Dezimalzahl", "inv:items Gruppe"]);
+    expect(screen.getAllByRole("option").map((o) => o.textContent?.replace(/\s+/g, " ").trim())).toEqual(["inv:amount Decimal", "inv:items Group"]);
     await fireEvent.keyDown(input, { key: "ArrowDown" });
     await fireEvent.keyDown(input, { key: "ArrowUp" });
     await fireEvent.keyDown(input, { key: "Enter" });
     expect(xp.draft).toBe("inv:amount");
     expect(screen.queryByRole("listbox")).toBeNull();
-    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("1 Treffer"));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Matches: 1"));
   });
 
   it("zeigt Befunde und verwirft mit Escape", async () => {

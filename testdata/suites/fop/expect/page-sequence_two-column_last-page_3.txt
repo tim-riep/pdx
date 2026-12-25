@@ -1,0 +1,70 @@
+# Expectation from Apache FOP 2.11 (fop -r), generated with PDX_FOP=1 PDX_SUITE_UPDATE=1
+pages 3
+1 139.385 16.113 Page Header
+1 10.000 32.072 Lorem ipsum dolor sit amet, consectetur
+1 166.000 32.072 odio, quis condimentum nibh. Mauris
+1 10.000 42.072 adipiscing elit. In in egestas nisi. Etiam
+1 166.000 42.072 condimentum turpis vitae mauris mattis
+1 10.000 52.072 at ante eget velit placerat ullamcorper.
+1 166.000 52.072 pulvinar. Donec tortor dolor, molestie id
+1 10.000 62.072 Suspendisse potenti. Nulla posuere
+1 166.000 62.072 pellentesque nec, adipiscing in massa.
+1 10.000 72.072 turpis ac orci placerat vitae lacinia
+1 10.000 82.072 lectus tincidunt. Duis ultricies diam et
+1 166.000 82.072 Morbi semper sodales nisl, vitae
+1 10.000 92.072 lectus tempor aliquam. Mauris ligula
+1 166.000 92.072 sagittis orci adipiscing feugiat. Quisque
+1 10.000 102.072 arcu, hendrerit imperdiet ultrices laoreet,
+1 166.000 102.072 consectetur ullamcorper sapien, eget
+1 10.000 112.072 gravida sit amet metus. Donec vehicula
+1 166.000 112.072 adipiscing orci imperdiet ac. Integer
+1 10.000 122.072 iaculis condimentum. Sed eget tortor nec
+1 166.000 122.072 leo ipsum, aliquam sagittis consequat
+1 10.000 132.072 libero venenatis tincidunt.
+1 166.000 132.072 consectetur, scelerisque nec diam.
+1 166.000 142.072 Vestibulum urna mi, hendrerit ac lacinia
+1 10.000 152.072 Curabitur dui tortor, congue in
+1 166.000 152.072 et, eleifend vitae ligula. In a urna quam.
+1 10.000 162.072 condimentum dapibus, volutpat non
+1 10.000 172.072 ligula. Proin tincidunt, sem eget luctus
+1 166.000 172.072 Duis iaculis ultrices congue. Sed sodales
+1 10.000 182.072 iaculis, mi neque posuere dui, non
+1 166.000 182.072 iaculis dapibus. Aenean vel felis odio,
+1 10.000 192.072 elementum ante diam quis odio. Nam
+1 166.000 192.072 sed facilisis erat. Nam molestie, quam ac
+1 10.000 202.072 blandit elit massa, vel tempus tortor.
+1 166.000 202.072 aliquam cursus, lectus lectus ullamcorper
+1 10.000 212.072 Phasellus et sem nec ante dignissim
+1 166.000 212.072 massa, eget porttitor erat lectus a mi.
+1 10.000 222.072 pellentesque id sed est. Sed vel magna
+1 166.000 222.072 Duis quis elit at nunc convallis tempor sed
+1 140.753 237.513 Page Footer
+2 139.385 16.113 Page Header
+2 10.000 32.072 nec risus. Nullam sit amet ante lectus,
+2 166.000 32.072 Nunc posuere facilisis risus, vitae ultrices
+2 10.000 42.072 rutrum congue mi. Curabitur dui risus,
+2 166.000 42.072 velit tincidunt sed.
+2 10.000 52.072 malesuada at varius vel, aliquam vel elit.
+2 10.000 62.072 Integer dictum erat in nulla accumsan in tincidunt mauris vehicula. Aenean sed enim
+2 10.000 72.072 ligula, sollicitudin porta magna. Suspendisse scelerisque tincidunt purus, sit amet
+2 10.000 82.072 viverra libero porta eget. Aliquam erat volutpat. Curabitur eu tempor leo.
+2 10.000 92.072 Etiam placerat, ante vel lacinia mattis,
+2 166.000 92.072 magna massa, feugiat eu adipiscing
+2 10.000 102.072 tellus lectus facilisis dui, id accumsan
+2 166.000 102.072 ac, tincidunt quis mi. Mauris fermentum
+2 - 112.072 ante neque ut turpis. Aenean lorem arcu,
+2 - 112.072 ullamcorper magna, eget molestie felis
+2 - 122.072 aliquam vel tincidunt vel, malesuada quis
+2 - 122.072 auctor quis.
+2 10.000 132.072 nulla. Aliquam erat volutpat. Praesent
+2 10.000 142.072 sapien nisl, malesuada eget hendrerit vel,
+2 10.000 152.072 posuere in lectus.
+2 10.000 172.072 Quisque porttitor tellus a leo adipiscing
+2 10.000 182.072 malesuada. Nunc molestie, erat et
+2 10.000 192.072 ullamcorper vulputate, augue eros
+2 10.000 202.072 lobortis ligula, non fringilla diam tortor
+2 10.000 212.072 a nunc. Aenean ante sapien, bibendum
+2 10.000 222.072 in gravida rhoncus, mollis ut arcu. Sed
+2 140.753 237.513 Page Footer
+3 131.804 16.113 Last Page Header
+3 133.172 137.513 Last Page Footer

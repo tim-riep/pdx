@@ -1,9 +1,8 @@
 package app
 
 import (
-	"errors"
-
 	"github.com/tim-riep/pdx/designer/internal/model"
+	"github.com/tim-riep/pdx/msg"
 )
 
 // TemplateService returns the projection of the template and applies commands.
@@ -21,7 +20,7 @@ func (s *TemplateService) Snapshot() (model.Snapshot, error) {
 	s.c.mu.Lock()
 	defer s.c.mu.Unlock()
 	if s.c.doc == nil {
-		return model.Snapshot{}, errors.New("keine Vorlage geöffnet")
+		return model.Snapshot{}, msg.New("PDX-DES-105", "no template open")
 	}
 	s.c.view = model.Project(s.c.doc.Pkg.Template, s.c.doc.Rev(), cat)
 	return s.c.view, nil
@@ -82,7 +81,7 @@ func (s *TemplateService) change(f func(*model.Document) (string, error)) (Resul
 	defer s.c.mu.Unlock()
 	d := s.c.doc
 	if d == nil {
-		return Result{}, errors.New("keine Vorlage geöffnet")
+		return Result{}, msg.New("PDX-DES-105", "no template open")
 	}
 	if s.c.view.Nodes == nil {
 		s.c.view = model.Project(d.Pkg.Template, d.Rev(), cat)
@@ -139,9 +138,9 @@ func (s *TemplateService) Drop(drop Drop) (Result, error) {
 		if err != nil {
 			return "", err
 		}
-		label := "Feld einfügen"
+		label := "Insert field"
 		if n := sc.Find(drop.Path); n != nil {
-			label = n.Name + " einfügen"
+			label = "Insert " + n.Name
 		}
 		if err := d.Apply(label, cmd); err != nil {
 			return "", err

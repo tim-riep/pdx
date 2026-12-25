@@ -30,6 +30,11 @@ func (pa *paragraph) foreign(n *tree.Node, parent *props.Computed) error {
 	if err != nil {
 		return err
 	}
+	for _, c := range n.Children {
+		if c.Is(nsSVG, "svg") {
+			return pa.inlineSVG(n, c, p, avail)
+		}
+	}
 	var bn *tree.Node
 	for _, c := range n.Children {
 		if c.Kind == tree.Element {
@@ -37,13 +42,13 @@ func (pa *paragraph) foreign(n *tree.Node, parent *props.Computed) error {
 				return pa.formField(n, c, p)
 			}
 			if !c.Is(tree.NSPDX, "barcode") {
-				return tree.Errorf(c, "in fo:instream-foreign-object werden nur pdx:barcode und pdx:form-field unterstützt")
+				return tree.Errorf(c, "PDX-FO-319", "fo:instream-foreign-object only supports svg:svg, pdx:barcode and pdx:form-field")
 			}
 			bn = c
 		}
 	}
 	if bn == nil {
-		return tree.Errorf(n, "fo:instream-foreign-object ist leer")
+		return tree.Errorf(n, "PDX-FO-320", "fo:instream-foreign-object is empty")
 	}
 	val := attrOr(bn, "value", "")
 	if val == "" {
@@ -63,7 +68,7 @@ func (pa *paragraph) foreign(n *tree.Node, parent *props.Computed) error {
 		}}
 	m, err := barcode.Generate(spec)
 	if err != nil {
-		return tree.Errorf(bn, "%v", err)
+		return tree.Errorf(bn, "PDX-FO-313", "%v", err)
 	}
 	// Natural size from module width and quiet zone.
 	defModule := "0.5mm"
@@ -72,13 +77,13 @@ func (pa *paragraph) foreign(n *tree.Node, parent *props.Computed) error {
 	}
 	mw, err := props.EvalLength(attrOr(bn, "module-width", defModule), p.FontSize, -1, nil)
 	if err != nil || mw <= 0 {
-		return tree.Errorf(bn, "module-width ist ungültig")
+		return tree.Errorf(bn, "PDX-FO-321", "module-width is invalid")
 	}
 	iw := areatree.Length(m.Cols+2*m.Quiet) * mw
 	ih := areatree.Length(m.Rows+2*m.Quiet) * mw
 	if m.Linear {
 		if ih, err = props.EvalLength(attrOr(bn, "bar-height", "15mm"), p.FontSize, -1, nil); err != nil || ih <= 0 {
-			return tree.Errorf(bn, "bar-height ist ungültig")
+			return tree.Errorf(bn, "PDX-FO-322", "bar-height is invalid")
 		}
 	}
 	w, h, err := graphicSize(n, p, iw, ih, avail)
@@ -89,7 +94,7 @@ func (pa *paragraph) foreign(n *tree.Node, parent *props.Computed) error {
 	if spec.Type != "girocode" {
 		src += ":" + val
 	}
-	pa.pieces = append(pa.pieces, piece{kind: pGraphic, width: w, height: h,
+	pa.pieces = append(pa.pieces, piece{kind: pGraphic, width: w, height: h, shift: p.Shift, alt: n.Attrs[pdxAttr("alt")],
 		code: &codeArt{m: m, color: p.Color, source: src}})
 	return nil
 }

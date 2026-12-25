@@ -12,8 +12,8 @@ import (
 	"github.com/tim-riep/pdx/pdf/profile"
 )
 
-const facturX = `<?xml version="1.0" encoding="UTF-8"?>
-<rsm:CrossIndustryInvoice xmlns:rsm="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100"/>
+const anhangXML = `<?xml version="1.0" encoding="UTF-8"?>
+<rechnung><nummer>RE-2026-0001</nummer></rechnung>
 `
 
 func pdfa3b(t testing.TB) profile.Profile {
@@ -33,8 +33,8 @@ func pdfaDoc(t testing.TB) *areatree.Document {
 			Properties: []areatree.XMPProperty{{Name: "Version", Value: "1.0", Description: "Version des Testschemas"}}}},
 	}
 	doc.Attachments = []areatree.Attachment{{
-		Name: "factur-x.xml", MIMEType: "text/xml", Relationship: areatree.Alternative,
-		Description: "Rechnungsdaten", Data: []byte(facturX),
+		Name: "rechnungsdaten.xml", MIMEType: "text/xml", Relationship: areatree.Alternative,
+		Description: "Rechnungsdaten", Data: []byte(anhangXML),
 	}}
 	// Add shapes with gray and RGB.
 	doc.Pages[0].Areas = append(doc.Pages[0].Areas, shapes().Pages[0].Areas...)
@@ -50,7 +50,7 @@ func TestPDFA3bGolden(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []string{"/GTS_PDFA1", "<pdfaid:part>3</pdfaid:part>", "/AFRelationship /Alternative",
-		"/Subtype /text#2Fxml", "/EmbeddedFiles", "/UF (factur-x.xml)", "pdfaExtension:schemas"} {
+		"/Subtype /text#2Fxml", "/EmbeddedFiles", "/UF (rechnungsdaten.xml)", "pdfaExtension:schemas"} {
 		if !bytes.Contains(b, []byte(want)) {
 			t.Errorf("%s fehlt", want)
 		}
@@ -127,7 +127,7 @@ func TestPDFA2Attachments(t *testing.T) {
 
 	doc := shapes()
 	doc.Attachments = []areatree.Attachment{
-		{Name: "daten.xml", MIMEType: "text/xml", Data: []byte(facturX)},
+		{Name: "daten.xml", MIMEType: "text/xml", Data: []byte(anhangXML)},
 		{Name: "alt.pdf", MIMEType: "application/pdf", Data: []byte("%PDF-1.7\n%%EOF\n")},
 		{Name: "anlage.pdf", MIMEType: "application/pdf", Data: inner},
 	}
@@ -135,7 +135,7 @@ func TestPDFA2Attachments(t *testing.T) {
 	if err == nil {
 		t.Fatal("unzulässige Anhänge angenommen")
 	}
-	for _, want := range []string{`"daten.xml" ist kein PDF`, `"alt.pdf" ist kein Dokument in PDF/A-1, PDF/A-2`, "6.8"} {
+	for _, want := range []string{`"daten.xml" is not a PDF`, `"alt.pdf" is not a document in PDF/A-1, PDF/A-2`, "6.8"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("%q fehlt in %v", want, err)
 		}
@@ -150,7 +150,7 @@ func TestPDFA2Attachments(t *testing.T) {
 	}
 	testutil.Conform(t, "pdfa2b-anhang.pdf", b, "pdfa-2b")
 	// Under PDF/A-3 every attachment is allowed.
-	doc.Attachments = []areatree.Attachment{{Name: "daten.xml", MIMEType: "text/xml", Data: []byte(facturX)}}
+	doc.Attachments = []areatree.Attachment{{Name: "daten.xml", MIMEType: "text/xml", Data: []byte(anhangXML)}}
 	if _, err := Render(doc, Options{Profile: lookup(t, "pdfa-3u"), CreationDate: testDate}); err != nil {
 		t.Fatal(err)
 	}
@@ -208,7 +208,7 @@ func TestPDFA4(t *testing.T) {
 		!strings.Contains(err.Error(), "ISO 19005-4 6.9") {
 		t.Errorf("4f ohne Anhang: %v", err)
 	}
-	doc.Attachments = []areatree.Attachment{{Name: "daten.xml", MIMEType: "text/xml", Relationship: areatree.Data, Data: []byte(facturX)}}
+	doc.Attachments = []areatree.Attachment{{Name: "daten.xml", MIMEType: "text/xml", Relationship: areatree.Data, Data: []byte(anhangXML)}}
 	b, err = Render(doc, Options{Profile: lookup(t, "pdfa-4f"), CreationDate: testDate})
 	if err != nil {
 		t.Fatal(err)
@@ -225,7 +225,7 @@ func TestPDFA4(t *testing.T) {
 	}
 	doc.Attachments = append(doc.Attachments, areatree.Attachment{Name: "a3.pdf", MIMEType: "application/pdf", Data: inner})
 	_, err = Render(doc, Options{Profile: lookup(t, "pdfa-4"), CreationDate: testDate})
-	for _, want := range []string{`"daten.xml" ist kein PDF`, `"a3.pdf" ist kein Dokument in PDF/A-1, PDF/A-2, PDF/A-4`} {
+	for _, want := range []string{`"daten.xml" is not a PDF`, `"a3.pdf" is not a document in PDF/A-1, PDF/A-2, PDF/A-4`} {
 		if err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%q fehlt in %v", want, err)
 		}

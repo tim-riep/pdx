@@ -73,7 +73,7 @@
   }
 
   const mac = typeof navigator !== "undefined" && /Mac/.test(navigator.platform);
-  const mod = mac ? "⌘" : "Strg+";
+  const mod = mac ? "⌘" : "Ctrl+";
 
   // Entries of the command palette. Elements with selection only if there is one.
   function paletteItems(): PaletteItem[] {

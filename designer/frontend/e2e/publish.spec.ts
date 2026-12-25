@@ -19,7 +19,7 @@ test("Veröffentlichen mit Versionsvergleich", async ({ page }, info) => {
   await expect(dlg).toHaveAttribute("data-ready", "true");
   // One backend for all tests: disconnect a connection from an earlier
   // run.
-  const disconnect = page.getByRole("button", { name: "Trennen" });
+  const disconnect = page.getByRole("button", { name: "Disconnect" });
   await expect(dlg.getByTestId("publish-url").or(disconnect)).toBeVisible();
   if (await disconnect.isVisible()) {
     await disconnect.click();
@@ -28,21 +28,21 @@ test("Veröffentlichen mit Versionsvergleich", async ({ page }, info) => {
   await dlg.getByTestId("publish-url").fill(process.env.PDX_E2E_SERVER!);
   await dlg.getByTestId("publish-id").fill(id);
 
-  await dlg.getByTestId("publish-key").fill("falsch");
+  await dlg.getByTestId("publish-key").fill("false");
   await page.getByTestId("publish-connect").click();
-  await expect(dlg.getByTestId("publish-error")).toContainText("API-Schlüssel");
+  await expect(dlg.getByTestId("publish-error")).toContainText("API key");
 
   await dlg.getByTestId("publish-key").fill(e2eServerKey);
   await page.getByTestId("publish-connect").click();
   await expect(dlg.getByTestId("publish-connected")).toBeVisible();
-  await expect(dlg.getByTestId("publish-diff")).toContainText("noch nicht");
-  await expect(dlg.locator('[data-file="template.xml"]')).toContainText("neu");
+  await expect(dlg.getByTestId("publish-diff")).toContainText("not exist");
+  await expect(dlg.locator('[data-file="template.xml"]')).toContainText("new");
 
   await page.getByTestId("publish-upload-activate").click();
-  await expect(dlg.getByTestId("publish-result")).toContainText("Version 1 angelegt");
-  await expect(dlg.getByTestId("publish-result")).toContainText("Version 1 ist aktiv");
+  await expect(dlg.getByTestId("publish-result")).toContainText("Version 1 created");
+  await expect(dlg.getByTestId("publish-result")).toContainText("Version 1 is active");
   await expect(dlg.getByTestId("publish-same")).toBeVisible();
-  await page.getByRole("button", { name: "Schließen" }).click();
+  await page.getByRole("button", { name: "Close" }).click();
 
   // Change: margin of the first page master.
   await selectInTree(page, ["seiten", "erste"]);
@@ -54,14 +54,14 @@ test("Veröffentlichen mit Versionsvergleich", async ({ page }, info) => {
   await expect(dlg.getByTestId("publish-connected")).toBeVisible();
   await dlg.getByTestId("publish-id").fill(id);
   await dlg.getByTestId("publish-id").press("Enter");
-  await expect(dlg.getByTestId("publish-diff")).toContainText("Aktive Version auf dem Server: 1");
+  await expect(dlg.getByTestId("publish-diff")).toContainText("Active version on the server: 1");
   await expect(dlg.getByTestId("publish-lines")).toContainText('margin="20mm"');
 
   await page.getByTestId("publish-upload").click();
-  await expect(dlg.getByTestId("publish-result")).toContainText("Version 2 angelegt");
+  await expect(dlg.getByTestId("publish-result")).toContainText("Version 2 created");
   await page.getByTestId("publish-activate").click();
-  await expect(dlg.getByTestId("publish-result")).toContainText("Version 2 ist aktiv");
-  await expect(dlg.getByTestId("publish-diff")).toContainText("Aktive Version auf dem Server: 2 (von 2)");
+  await expect(dlg.getByTestId("publish-result")).toContainText("Version 2 is active");
+  await expect(dlg.getByTestId("publish-diff")).toContainText("Active version on the server: 2 (of 2)");
 
   // The key appears nowhere in the document of the page, disconnecting forgets it.
   expect(await page.content()).not.toContain(e2eServerKey);

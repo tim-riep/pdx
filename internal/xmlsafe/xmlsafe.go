@@ -9,12 +9,13 @@ package xmlsafe
 
 import (
 	"bytes"
-	"errors"
 	"unicode/utf16"
+
+	"github.com/tim-riep/pdx/msg"
 )
 
 // ErrEntities reports XML with an entity declaration.
-var ErrEntities = errors.New("XML mit Entity-Deklarationen (<!ENTITY) wird nicht verarbeitet, Schutz vor Entity-Expansion")
+var ErrEntities = msg.New("PDX-DATA-351", "XML with entity declarations (<!ENTITY) is not processed, protection against entity expansion")
 
 // decl is the declaration in UTF-8 and in both byte orders of UTF-16,
 // because the parser also reads UTF-16 documents.

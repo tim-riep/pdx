@@ -14,8 +14,8 @@ test("Problemliste meldet Fehler und führt zum Element", async ({ page }) => {
   await bind.fill("inv:betrag ");
   await bind.evaluate((e) => (e as HTMLInputElement).blur());
   await expect(entry.first()).toBeVisible();
-  await expect(entry.first()).toContainText("Feld");
-  await expect(page.getByRole("tab", { name: /^Probleme \(\d+\)$/ })).toBeVisible();
+  await expect(entry.first()).toContainText("Field");
+  await expect(page.getByRole("tab", { name: /^Problems \(\d+\)$/ })).toBeVisible();
 
   // Select another element, a click on the finding leads back.
   await selectInTree(page, ["inhalt", "titel"]);
@@ -26,6 +26,6 @@ test("Problemliste meldet Fehler und führt zum Element", async ({ page }) => {
   await expect(page.getByTestId("hierarchy").locator('[aria-selected="true"] .id')).toHaveText("z-betrag-f");
 
   // Undo: the finding disappears.
-  await page.getByRole("button", { name: "Rückgängig", exact: true }).click();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(entry).toHaveCount(0);
 });

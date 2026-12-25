@@ -25,7 +25,7 @@ jobs:
       - name: Identities
         run: |
           # Only the certificate type, no names or team IDs.
-          security find-identity -v "$MACOS_KEYCHAIN" | sed -n 's/.*"\(Developer ID [A-Za-z]*\): .*/\1 gefunden/p'
+          security find-identity -v "$MACOS_KEYCHAIN" | sed -n 's/.*"\(Developer ID [A-Za-z]*\): .*/\1 found/p'
           security find-identity -v "$MACOS_KEYCHAIN" | tail -1
       - name: Sign in to the notary service
         env:
@@ -33,11 +33,11 @@ jobs:
           NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
         run: |
           if ! printf '%s' "$NOTARY_ISSUER_ID" | grep -Eq '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'; then
-            echo "::error::NOTARY_ISSUER_ID ist keine UUID (Issuer ID über der Schlüsseltabelle in App Store Connect)"
+            echo "::error::NOTARY_ISSUER_ID is not a UUID (issuer ID above the key table in App Store Connect)"
             exit 1
           fi
           xcrun notarytool history --key "$NOTARY_KEY_PATH" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID" | head -5
-          echo "Anmeldung beim Notardienst erfolgreich"
+          echo "Signed in to the notary service"
       - name: Remove keychain
         if: always()
         run: if [ -n "${MACOS_KEYCHAIN:-}" ]; then security delete-keychain "$MACOS_KEYCHAIN"; fi
@@ -87,5 +87,5 @@ jobs:
           make -o package installer ISCC="C:/Program Files (x86)/Inno Setup 6/ISCC.exe"
           setup=$(ls ../out/installer/*-setup.exe)
           status=$(powershell -NoProfile -Command "\$s = Get-AuthenticodeSignature -LiteralPath '$(cygpath -w "$setup")'; if (\$s.Status -eq 'Valid' -and \$s.TimeStamperCertificate) { 'ok' } else { \$s.Status }")
-          [ "${status//$'\r'/}" = ok ] || { echo "Setup nicht gültig signiert: $status" >&2; exit 1; }
+          [ "${status//$'\r'/}" = ok ] || { echo "setup is not validly signed: $status" >&2; exit 1; }
           echo "Setup signiert"

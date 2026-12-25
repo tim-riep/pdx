@@ -1,12 +1,11 @@
 package app
 
 import (
-	"errors"
-	"fmt"
 	"regexp"
 	"strings"
 
 	"github.com/tim-riep/pdx/designer/internal/model"
+	"github.com/tim-riep/pdx/msg"
 	"github.com/tim-riep/pdx/template"
 )
 
@@ -29,7 +28,7 @@ var tokenDefaults = map[string][]template.Attr{
 	"font":   {{Name: "family", Value: "Liberation Sans"}, {Name: "size", Value: "10pt"}},
 }
 
-var tokenBase = map[string]string{"color": "farbe", "length": "abstand", "font": "schrift"}
+var tokenBase = map[string]string{"color": "color", "length": "length", "font": "font"}
 
 // Tokens changes the design tokens as one step.
 func (s *TemplateService) Tokens(op TokenOp) (Result, error) {
@@ -45,7 +44,7 @@ func (s *TemplateService) Tokens(op TokenOp) (Result, error) {
 		case "add":
 			defs, ok := tokenDefaults[op.Kind]
 			if !ok {
-				return "", fmt.Errorf("Token-Art %q unbekannt", op.Kind)
+				return "", msg.Errorf("PDX-DES-138", "unknown token kind %q", op.Kind)
 			}
 			base := op.ID
 			if base == "" {
@@ -62,20 +61,20 @@ func (s *TemplateService) Tokens(op TokenOp) (Result, error) {
 			} else {
 				cmd = model.Command{Op: "insert", Parent: model.Ref(tokens), Index: -1, XML: fragment(el)}
 			}
-			return id, d.Apply(map[string]string{"color": "Farb-Token anlegen", "length": "Längen-Token anlegen", "font": "Schrift-Token anlegen"}[op.Kind], cmd)
+			return id, d.Apply(map[string]string{"color": "Create color token", "length": "Create length token", "font": "Create font token"}[op.Kind], cmd)
 		case "rename":
 			n := tokenNode(t, op.ID)
 			if n == nil {
-				return "", fmt.Errorf("Token $%s gibt es nicht", op.ID)
+				return "", msg.Errorf("PDX-DES-139", "there is no token $%s", op.ID)
 			}
 			if op.NewID == op.ID {
 				return op.ID, nil
 			}
 			if !idPattern.MatchString(op.NewID) {
-				return "", fmt.Errorf("„%s“ taugt nicht als Name eines Tokens", op.NewID)
+				return "", msg.Errorf("PDX-DES-140", "%q cannot be the name of a token", op.NewID)
 			}
 			if t.ByID(op.NewID) != nil {
-				return "", fmt.Errorf("Der Name %s ist schon vergeben", op.NewID)
+				return "", msg.Errorf("PDX-DES-141", "the name %s is already taken", op.NewID)
 			}
 			cmds := []model.Command{{Op: "setAttr", Ref: model.Ref(n), Name: "id", Value: op.NewID}}
 			re := refPattern(op.ID)
@@ -84,22 +83,22 @@ func (s *TemplateService) Tokens(op TokenOp) (Result, error) {
 					cmds = append(cmds, model.Command{Op: "setAttr", Ref: model.Ref(x), Name: a.Name, Value: v})
 				}
 			})
-			return op.NewID, d.Apply("Token umbenennen", model.Command{Op: "batch", Cmds: cmds})
+			return op.NewID, d.Apply("Rename token", model.Command{Op: "batch", Cmds: cmds})
 		case "remove":
 			n := tokenNode(t, op.ID)
 			if n == nil {
-				return "", fmt.Errorf("Token $%s gibt es nicht", op.ID)
+				return "", msg.Errorf("PDX-DES-139", "there is no token $%s", op.ID)
 			}
 			if used := tokenUsage(t, cat)[op.ID]; used > 0 {
-				return "", fmt.Errorf("Token $%s wird noch an %d Stellen verwendet", op.ID, used)
+				return "", msg.Errorf("PDX-DES-142", "token $%s is still used in %d places", op.ID, used)
 			}
 			target := n
 			if len(tokens.Elements("")) == 1 {
 				target = tokens // an empty tokens is invalid
 			}
-			return "", d.Apply("Token entfernen", model.Command{Op: "remove", Ref: model.Ref(target)})
+			return "", d.Apply("Remove token", model.Command{Op: "remove", Ref: model.Ref(target)})
 		}
-		return "", fmt.Errorf("Token-Befehl %q unbekannt", op.Op)
+		return "", msg.Errorf("PDX-DES-143", "unknown token command %q", op.Op)
 	})
 }
 
@@ -112,7 +111,7 @@ func (s *TemplateService) TokenUsage() (map[string]int, error) {
 	s.c.mu.Lock()
 	defer s.c.mu.Unlock()
 	if s.c.doc == nil {
-		return nil, errors.New("keine Vorlage geöffnet")
+		return nil, msg.New("PDX-DES-105", "no template open")
 	}
 	return tokenUsage(s.c.doc.Pkg.Template, cat), nil
 }
@@ -214,18 +213,18 @@ func (s *TemplateService) AddStyle(parent string) (Result, error) {
 		t := d.Pkg.Template
 		if parent != "" {
 			if p := t.ByID(parent); p == nil || p.Name != "style" {
-				return "", fmt.Errorf("%s ist kein Stil", parent)
+				return "", msg.Errorf("PDX-DES-144", "%s is not a style", parent)
 			}
 		}
 		b := &builder{t: t, used: map[string]bool{}}
-		attrs := []template.Attr{{Name: "id", Value: b.id("stil")}}
+		attrs := []template.Attr{{Name: "id", Value: b.id("style")}}
 		if parent != "" {
 			attrs = append(attrs, template.Attr{Name: "parent", Value: parent})
 		}
 		st := template.NewElement("style", attrs...)
 		id := st.ID()
 		if styles := t.Root.First("styles"); styles != nil {
-			return id, d.Apply("Stil anlegen", model.Command{Op: "insert", Parent: model.Ref(styles), Index: -1, XML: fragment(st)})
+			return id, d.Apply("Create style", model.Command{Op: "insert", Parent: model.Ref(styles), Index: -1, XML: fragment(st)})
 		}
 		wrap := template.NewElement("styles")
 		wrap.InsertChild(-1, st)
@@ -235,6 +234,6 @@ func (s *TemplateService) AddStyle(parent string) (Result, error) {
 				idx = i + 1
 			}
 		}
-		return id, d.Apply("Stil anlegen", model.Command{Op: "insert", Parent: model.Ref(t.Root), Index: idx, XML: fragment(wrap)})
+		return id, d.Apply("Create style", model.Command{Op: "insert", Parent: model.Ref(t.Root), Index: idx, XML: fragment(wrap)})
 	})
 }

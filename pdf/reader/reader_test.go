@@ -108,9 +108,9 @@ func TestStructureProblems(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []string{
-		"Seite 1: 1 zeichnende Operatoren ohne Markierung",
-		"P verweist auf Seite 1 MCID 7, die es nicht gibt",
-		"Seite 1 MCID 1 gehört zu keinem Element",
+		"PDX-PDF-403: page 1: 1 painting operators without marking",
+		"PDX-PDF-408: P refers to page 1 MCID 7, which does not exist",
+		"PDX-PDF-413: page 1 MCID 1 belongs to no element",
 	}
 	if !reflect.DeepEqual(st.Problems, want) {
 		t.Errorf("Befunde:\n%q\nerwartet:\n%q", st.Problems, want)

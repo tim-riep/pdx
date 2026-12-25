@@ -1,10 +1,11 @@
 package props
 
 import (
-	"fmt"
 	"math"
 	"strconv"
 	"strings"
+
+	"github.com/tim-riep/pdx/msg"
 )
 
 // Env provides functions that depend on the context. Fields may be nil,
@@ -68,9 +69,9 @@ func EvalLength(s string, fontSize, percentBase Length, env *Env) (Length, error
 		if v.num == 0 {
 			return 0, nil
 		}
-		return 0, fmt.Errorf("Ausdruck %q liefert eine Zahl statt einer Länge", strings.TrimSpace(s))
+		return 0, msg.Errorf("PDX-FO-208", "expression %q yields a number instead of a length", strings.TrimSpace(s))
 	}
-	return 0, fmt.Errorf("proportional-column-width ist nur an fo:table-column erlaubt")
+	return 0, msg.Errorf("PDX-FO-209", "proportional-column-width is only allowed on fo:table-column")
 }
 
 // EvalColumnWidth evaluates column-width. The result is either a
@@ -86,7 +87,7 @@ func EvalColumnWidth(s string, fontSize, tableWidth Length) (fixed Length, prop 
 	case vLength:
 		return Length(math.Round(v.num)), v.prop, nil
 	}
-	return 0, 0, fmt.Errorf("column-width %q ist keine Länge", s)
+	return 0, 0, msg.Errorf("PDX-FO-210", "column-width %q is not a length", s)
 }
 
 func eval(s string, fontSize, percentBase Length, env *Env) (value, error) {
@@ -97,7 +98,7 @@ func eval(s string, fontSize, percentBase Length, env *Env) (value, error) {
 		return value{}, err
 	}
 	if p.tok.kind != tEOF {
-		return value{}, fmt.Errorf("unerwartetes %q in Ausdruck %q", p.tok.text, strings.TrimSpace(s))
+		return value{}, msg.Errorf("PDX-FO-211", "unexpected %q in expression %q", p.tok.text, strings.TrimSpace(s))
 	}
 	return v, nil
 }
@@ -194,7 +195,7 @@ func (p *parser) additive() (value, error) {
 			lf, lp, ok1 := l.parts()
 			rf, rp, ok2 := r.parts()
 			if !ok1 || !ok2 {
-				return l, fmt.Errorf("Addition von Zahl und Anteil in %q", strings.TrimSpace(p.s))
+				return l, msg.Errorf("PDX-FO-212", "addition of a number and a proportion in %q", strings.TrimSpace(p.s))
 			}
 			if op == "-" {
 				rf, rp = -rf, -rp
@@ -207,7 +208,7 @@ func (p *parser) additive() (value, error) {
 			continue
 		}
 		if l.kind != r.kind && !(l.kind == vNumber && l.num == 0) && !(r.kind == vNumber && r.num == 0) {
-			return l, fmt.Errorf("Addition von Zahl und Länge in %q", strings.TrimSpace(p.s))
+			return l, msg.Errorf("PDX-FO-213", "addition of a number and a length in %q", strings.TrimSpace(p.s))
 		}
 		kind := l.kind
 		if l.kind == vNumber && l.num == 0 {
@@ -242,17 +243,17 @@ func (p *parser) multiplicative() (value, error) {
 			case r.kind == vNumber:
 				l = value{kind: l.kind, num: l.num * r.num}
 			default:
-				return l, fmt.Errorf("Produkt zweier Längen in %q", strings.TrimSpace(p.s))
+				return l, msg.Errorf("PDX-FO-214", "product of two lengths in %q", strings.TrimSpace(p.s))
 			}
 		case "div", "mod":
 			if r.num == 0 {
-				return l, fmt.Errorf("Division durch 0 in %q", strings.TrimSpace(p.s))
+				return l, msg.Errorf("PDX-FO-215", "division by 0 in %q", strings.TrimSpace(p.s))
 			}
 			kind := l.kind
 			if l.kind == r.kind {
 				kind = vNumber
 			} else if r.kind != vNumber {
-				return l, fmt.Errorf("Zahl geteilt durch Länge in %q", strings.TrimSpace(p.s))
+				return l, msg.Errorf("PDX-FO-216", "number divided by a length in %q", strings.TrimSpace(p.s))
 			}
 			if op == "div" {
 				l = value{kind: kind, num: l.num / r.num}
@@ -288,7 +289,7 @@ func (p *parser) primary() (value, error) {
 		}
 		f, err := strconv.ParseFloat(text, 64)
 		if err != nil {
-			return value{}, fmt.Errorf("ungültige Zahl %q", text)
+			return value{}, msg.Errorf("PDX-FO-217", "invalid number %q", text)
 		}
 		return value{kind: vNumber, num: f}, nil
 	case tLParen:
@@ -298,7 +299,7 @@ func (p *parser) primary() (value, error) {
 			return v, err
 		}
 		if p.tok.kind != tRParen {
-			return v, fmt.Errorf("schließende Klammer fehlt in %q", strings.TrimSpace(p.s))
+			return v, msg.Errorf("PDX-FO-218", "closing parenthesis is missing in %q", strings.TrimSpace(p.s))
 		}
 		p.next()
 		return v, nil
@@ -306,7 +307,7 @@ func (p *parser) primary() (value, error) {
 		name := p.tok.text
 		p.next()
 		if p.tok.kind != tLParen {
-			return value{}, fmt.Errorf("unbekannter Wert %q", name)
+			return value{}, msg.Errorf("PDX-FO-219", "unknown value %q", name)
 		}
 		p.next()
 		var args []value
@@ -321,19 +322,19 @@ func (p *parser) primary() (value, error) {
 				continue
 			}
 			if p.tok.kind != tRParen {
-				return a, fmt.Errorf("Argumentliste von %s nicht geschlossen", name)
+				return a, msg.Errorf("PDX-FO-220", "argument list of %s is not closed", name)
 			}
 		}
 		p.next()
 		return p.call(name, args)
 	}
-	return value{}, fmt.Errorf("Ausdruck %q ist unvollständig", strings.TrimSpace(p.s))
+	return value{}, msg.Errorf("PDX-FO-221", "expression %q is incomplete", strings.TrimSpace(p.s))
 }
 
 func (p *parser) call(name string, args []value) (value, error) {
 	need := func(n int) error {
 		if len(args) != n {
-			return fmt.Errorf("%s erwartet %d Argumente", name, n)
+			return msg.Errorf("PDX-FO-222", "%s expects %d arguments", name, n)
 		}
 		return nil
 	}
@@ -350,7 +351,7 @@ func (p *parser) call(name string, args []value) (value, error) {
 			}
 		}
 		if f == nil {
-			return value{}, fmt.Errorf("%s() ist nur innerhalb von fo:list-item erlaubt", name)
+			return value{}, msg.Errorf("PDX-FO-223", "%s() is only allowed within fo:list-item", name)
 		}
 		l, err := f()
 		return value{kind: vLength, num: float64(l)}, err
@@ -359,7 +360,7 @@ func (p *parser) call(name string, args []value) (value, error) {
 			return value{}, err
 		}
 		if args[0].kind != vNumber || args[0].num <= 0 {
-			return value{}, fmt.Errorf("proportional-column-width erwartet eine positive Zahl")
+			return value{}, msg.Errorf("PDX-FO-224", "proportional-column-width expects a positive number")
 		}
 		return value{kind: vProportional, num: args[0].num}, nil
 	case "abs", "floor", "ceiling", "round":
@@ -383,12 +384,12 @@ func (p *parser) call(name string, args []value) (value, error) {
 			return value{}, err
 		}
 		if args[0].kind != args[1].kind {
-			return value{}, fmt.Errorf("%s mit verschiedenen Arten", name)
+			return value{}, msg.Errorf("PDX-FO-225", "%s with different kinds", name)
 		}
 		if (name == "min") == (args[0].num < args[1].num) {
 			return args[0], nil
 		}
 		return args[1], nil
 	}
-	return value{}, fmt.Errorf("Funktion %s() wird nicht unterstützt", name)
+	return value{}, msg.Errorf("PDX-FO-226", "function %s() is not supported", name)
 }

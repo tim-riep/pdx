@@ -4,12 +4,13 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"fmt"
 	"io"
 	"net/http"
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/tim-riep/pdx/msg"
 )
 
 // Client talks to a pdx-server, for example from the designer or the
@@ -26,11 +27,11 @@ func NewClient(base, key string) (*Client, error) {
 	base = strings.TrimSuffix(strings.TrimSpace(base), "/")
 	u, err := url.Parse(base)
 	if err != nil || u.Host == "" || (u.Scheme != "https" && u.Scheme != "http") {
-		return nil, fmt.Errorf("Adresse %q ist keine HTTP-Adresse", base)
+		return nil, msg.Errorf("PDX-SRV-107", "address %q is not an HTTP address", base)
 	}
 	host := u.Hostname()
 	if u.Scheme == "http" && host != "localhost" && host != "127.0.0.1" && host != "::1" {
-		return nil, fmt.Errorf("Adresse %s: außer für localhost ist nur HTTPS erlaubt", base)
+		return nil, msg.Errorf("PDX-SRV-108", "address %s: except for localhost only HTTPS is allowed", base)
 	}
 	return &Client{URL: base, key: key, HTTP: &http.Client{Timeout: 60 * time.Second}}, nil
 }
@@ -67,7 +68,7 @@ func (c *Client) do(ctx context.Context, method, path, ctype string, body []byte
 	}
 	resp, err := c.HTTP.Do(req)
 	if err != nil {
-		return nil, nil, fmt.Errorf("pdx-server nicht erreichbar: %w", err)
+		return nil, nil, msg.Errorf("PDX-SRV-109", "pdx-server cannot be reached: %w", err)
 	}
 	defer resp.Body.Close()
 	b, err := io.ReadAll(io.LimitReader(resp.Body, 256<<20))

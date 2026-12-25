@@ -44,13 +44,13 @@ type seqMaster struct {
 func (e *engine) readSequenceMaster(n *tree.Node) error {
 	name, ok := n.Attr("master-name")
 	if !ok || name == "" {
-		return tree.Errorf(n, "master-name fehlt")
+		return tree.Errorf(n, "PDX-FO-307", "master-name is missing")
 	}
 	if _, dup := e.masters[name]; dup {
-		return tree.Errorf(n, "master-name %q ist doppelt", name)
+		return tree.Errorf(n, "PDX-FO-308", "master-name %q is a duplicate", name)
 	}
 	if _, dup := e.seqMasters[name]; dup {
-		return tree.Errorf(n, "master-name %q ist doppelt", name)
+		return tree.Errorf(n, "PDX-FO-308", "master-name %q is a duplicate", name)
 	}
 	sm := &seqMaster{node: n}
 	for _, c := range n.Children {
@@ -81,13 +81,13 @@ func (e *engine) readSequenceMaster(n *tree.Node) error {
 				})
 			}
 			if len(sp.conds) == 0 {
-				return tree.Errorf(c, "fo:repeatable-page-master-alternatives ohne fo:conditional-page-master-reference")
+				return tree.Errorf(c, "PDX-FO-341", "fo:repeatable-page-master-alternatives without fo:conditional-page-master-reference")
 			}
 			sm.specs = append(sm.specs, sp)
 		}
 	}
 	if len(sm.specs) == 0 {
-		return tree.Errorf(n, "fo:page-sequence-master ohne Teilfolge")
+		return tree.Errorf(n, "PDX-FO-342", "fo:page-sequence-master without sub-sequence")
 	}
 	e.seqMasters[name] = sm
 	return nil
@@ -100,7 +100,7 @@ func maxRepeats(n *tree.Node) (int, error) {
 	}
 	m, err := strconv.Atoi(v)
 	if err != nil || m < 0 {
-		return 0, tree.Errorf(n, "maximum-repeats %q ist ungültig", v)
+		return 0, tree.Errorf(n, "PDX-FO-343", "maximum-repeats %q is invalid", v)
 	}
 	return m, nil
 }
@@ -124,7 +124,7 @@ func (e *engine) checkMasters() error {
 			}
 			for _, r := range refs {
 				if _, ok := e.masters[r.name]; !ok {
-					return tree.Errorf(r.node, "master-reference %q verweist auf keine fo:simple-page-master", r.name)
+					return tree.Errorf(r.node, "PDX-FO-344", "master-reference %q refers to no fo:simple-page-master", r.name)
 				}
 			}
 		}
@@ -157,7 +157,7 @@ func (e *engine) newSelector(ps *tree.Node, ref string) (*selector, error) {
 	if sm, ok := e.seqMasters[ref]; ok {
 		return &selector{e: e, sm: sm}, nil
 	}
-	return nil, tree.Errorf(ps, "Seitenvorlage %q nicht gefunden", ref)
+	return nil, tree.Errorf(ps, "PDX-FO-345", "page master %q not found", ref)
 }
 
 // pick selects the master for a page. With commit the page is
@@ -186,7 +186,7 @@ func (s *selector) pick(c pageCond, commit bool) (*master, error) {
 				// No alternative matches. XSL 1.1 6.4.5 allows continuing to use the
 				// most recently used master.
 				if s.last == "" {
-					return nil, tree.Errorf(sp.node, "keine fo:conditional-page-master-reference passt zu Seite %d", c.number)
+					return nil, tree.Errorf(sp.node, "PDX-FO-346", "no fo:conditional-page-master-reference matches page %d", c.number)
 				}
 				name = s.last
 			}
@@ -200,7 +200,7 @@ func (s *selector) pick(c pageCond, commit bool) (*master, error) {
 	if s.last != "" {
 		return s.e.masters[s.last], nil
 	}
-	return nil, tree.Errorf(s.sm.node, "Seitenfolge erschöpft bei Seite %d, die Teilfolgen reichen nicht aus", c.number)
+	return nil, tree.Errorf(s.sm.node, "PDX-FO-347", "page sequence exhausted at page %d, the sub-sequences do not suffice", c.number)
 }
 
 func (cr condRef) matches(c pageCond) bool {
