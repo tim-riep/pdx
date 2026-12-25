@@ -39,7 +39,7 @@
       if (res) tpl.history = res.history;
       ui.error = "";
     } catch (e) {
-      if (!message(e).includes("nicht verfügbar")) {
+      if (!message(e).includes("not available")) {
         ui.error = message(e);
         return;
       }

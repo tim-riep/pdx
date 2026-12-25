@@ -26,7 +26,7 @@ func Render(c Case, timeout time.Duration) Outcome {
 	go func() {
 		defer func() {
 			if r := recover(); r != nil {
-				done <- Outcome{Err: fmt.Errorf("Absturz: %v\n%s", r, debug.Stack())}
+				done <- Outcome{Err: fmt.Errorf("crash: %v\n%s", r, debug.Stack())}
 			}
 		}()
 		res, err := pdx.RenderFile(c.File, pdx.Options{
@@ -44,7 +44,7 @@ func Render(c Case, timeout time.Duration) Outcome {
 	case o := <-done:
 		return o
 	case <-time.After(timeout):
-		return Outcome{Err: fmt.Errorf("Zeitüberschreitung nach %s", timeout)}
+		return Outcome{Err: fmt.Errorf("timeout after %s", timeout)}
 	}
 }
 
@@ -55,11 +55,11 @@ type Diff string
 // per page by text and occurrence, the position must be within tol points.
 func Compare(c Case, o Outcome, e *Expect, tol float64) []Diff {
 	if o.Err != nil {
-		return []Diff{Diff("Fehler in pdx: " + o.Err.Error())}
+		return []Diff{Diff("error in pdx: " + o.Err.Error())}
 	}
 	var out []Diff
 	if o.Pages != e.Pages {
-		out = append(out, Diff(fmt.Sprintf("Seiten: pdx %d, FOP %d", o.Pages, e.Pages)))
+		out = append(out, Diff(fmt.Sprintf("pages: pdx %d, FOP %d", o.Pages, e.Pages)))
 	}
 	type key struct {
 		page int
@@ -108,7 +108,7 @@ func Compare(c Case, o Outcome, e *Expect, tol float64) []Diff {
 		k := key{l.Page, textFor(c.Suite, l.Text)}
 		q := rest[k]
 		if len(q) == 0 {
-			out = append(out, Diff(fmt.Sprintf("Seite %d: Zeile nur in pdx: %q", l.Page, plain)))
+			out = append(out, Diff(fmt.Sprintf("page %d: line only in pdx: %q", l.Page, plain)))
 			continue
 		}
 		want := q[0]
@@ -119,13 +119,13 @@ func Compare(c Case, o Outcome, e *Expect, tol float64) []Diff {
 			dx = l.X - want.X
 		}
 		if math.Abs(dx) > tol || math.Abs(dy) > tol {
-			out = append(out, Diff(fmt.Sprintf("Seite %d: %q verschoben um %.2f pt waagerecht, %.2f pt senkrecht",
+			out = append(out, Diff(fmt.Sprintf("page %d: %q shifted by %.2f pt horizontally, %.2f pt vertically",
 				l.Page, show(want.Text, plain), dx, dy)))
 		}
 	}
 	for _, k := range order {
 		for _, l := range rest[k] {
-			out = append(out, Diff(fmt.Sprintf("Seite %d: Zeile nur in FOP: %q", l.Page, l.Text)))
+			out = append(out, Diff(fmt.Sprintf("page %d: line only in FOP: %q", l.Page, l.Text)))
 		}
 	}
 	return out

@@ -1,6 +1,7 @@
 package pdx
 
 import (
+	"cmp"
 	"encoding/xml"
 	"errors"
 	"fmt"
@@ -9,6 +10,7 @@ import (
 
 	"github.com/tim-riep/pdx/dataschema"
 	"github.com/tim-riep/pdx/internal/dataxml"
+	"github.com/tim-riep/pdx/msg"
 	"github.com/tim-riep/pdx/pdf/reader"
 	"github.com/tim-riep/pdx/template"
 )
@@ -38,7 +40,7 @@ func (t *Template) ExtractData(pdf, base []byte) ([]byte, error) {
 	}
 	fields := f.Fields()
 	if len(fields) == 0 {
-		return nil, fmt.Errorf("das PDF enthält keine Formularfelder")
+		return nil, msg.Errorf("PDX-DATA-201", "the PDF contains no form fields")
 	}
 	if base == nil {
 		base, err = t.embeddedData(f)
@@ -58,12 +60,12 @@ func (t *Template) ExtractData(pdf, base []byte) ([]byte, error) {
 		// TM is contextpath|templateID, the ID contains no |.
 		i := strings.LastIndexByte(fl.TM, '|')
 		if i < 0 {
-			errs = append(errs, &template.Error{Msg: fmt.Sprintf("Feld %s: TM %q ist unbekannt aufgebaut", fl.Name, fl.TM)})
+			errs = append(errs, &template.Error{Code: "PDX-DATA-202", Msg: fmt.Sprintf("field %s: TM %q has an unknown structure", fl.Name, fl.TM)})
 			continue
 		}
 		ctx, id := fl.TM[:i], fl.TM[i+1:]
 		if err := ex.set(ctx, id, fl); err != nil {
-			errs = append(errs, &template.Error{ID: id, Msg: fmt.Sprintf("Feld %s: %v", fl.Name, err)})
+			errs = append(errs, &template.Error{ID: id, Code: cmp.Or(msg.Code(err), "PDX-DATA-203"), Msg: fmt.Sprintf("field %s: %s", fl.Name, msg.Text(err))})
 		}
 	}
 	if len(errs) > 0 {
@@ -90,17 +92,10 @@ func (t *Template) embeddedData(f *reader.File) ([]byte, error) {
 			return data, nil
 		}
 	}
-	if e := t.Compiled.EInvoice; e != nil {
-		for _, name := range []string{"factur-x.xml", "xrechnung.xml"} {
-			if data, ok := files[name]; ok {
-				return data, nil
-			}
-		}
-	}
 	root := t.Package.Template.Root
 	dr := root.Get("dataRoot", "")
 	if dr == "" {
-		return nil, fmt.Errorf("weder eingebettete Daten noch template/@dataRoot, die Daten lassen sich nicht aufbauen")
+		return nil, msg.Errorf("PDX-DATA-204", "neither embedded data nor template/@dataRoot, the data cannot be built")
 	}
 	prefix, local, ok := strings.Cut(dr, ":")
 	if !ok {
@@ -167,7 +162,7 @@ func (t *Template) newExtractor(base []byte) (*extractor, error) {
 func (ex *extractor) set(ctx, id string, fl reader.Field) error {
 	n := ex.nodes[id]
 	if n == nil {
-		return fmt.Errorf("Vorlagenelement %s fehlt in der Vorlage", id)
+		return msg.Errorf("PDX-DATA-205", "template element %s is missing in the template", id)
 	}
 	var v string
 	switch n.Name {
@@ -184,7 +179,7 @@ func (ex *extractor) set(ctx, id string, fl reader.Field) error {
 		}
 		v = fl.Value
 	default:
-		return fmt.Errorf("%s ist kein Formularfeld", n.Name)
+		return msg.Errorf("PDX-DATA-206", "%s is not a form field", n.Name)
 	}
 	// An empty field does not create missing nodes, an empty element
 	// would be invalid for optional typed nodes.
@@ -203,12 +198,12 @@ func (ex *extractor) set(ctx, id string, fl reader.Field) error {
 		case st == "" || st == ".":
 		case st == "..":
 			if cur.Parent == nil {
-				return fmt.Errorf("Bindung führt über die Wurzel der Daten hinaus")
+				return msg.Errorf("PDX-DATA-207", "the binding leads beyond the root of the data")
 			}
 			cur = cur.Parent
 		case strings.HasPrefix(st, "@"):
 			if !last {
-				return fmt.Errorf("Attribut %s ist nicht der letzte Schritt der Bindung", st)
+				return msg.Errorf("PDX-DATA-208", "attribute %s is not the last step of the binding", st)
 			}
 			name, err := ex.qname(st[1:], true)
 			if err != nil {
@@ -277,7 +272,7 @@ func (ex *extractor) exists(ctx, bind string) bool {
 // qname resolves a step with a template prefix.
 func (ex *extractor) qname(s string, attr bool) (xml.Name, error) {
 	if strings.ContainsAny(s, "[]()*") {
-		return xml.Name{}, fmt.Errorf("Schritt %q ist kein einfacher Name", s)
+		return xml.Name{}, msg.Errorf("PDX-DATA-209", "step %q is not a simple name", s)
 	}
 	p, local, ok := strings.Cut(s, ":")
 	if !ok {
@@ -285,7 +280,7 @@ func (ex *extractor) qname(s string, attr bool) (xml.Name, error) {
 	}
 	uri, ok := ex.ns[p]
 	if !ok {
-		return xml.Name{}, fmt.Errorf("Präfix %s ist in der Vorlage nicht deklariert", p)
+		return xml.Name{}, msg.Errorf("PDX-DATA-210", "prefix %s is not declared in the template", p)
 	}
 	return xml.Name{Space: uri, Local: local}, nil
 }
@@ -298,11 +293,11 @@ func (ex *extractor) context(path string) (*dataxml.Node, error) {
 		return nil, err
 	}
 	if len(steps) == 0 {
-		return nil, fmt.Errorf("Kontextpfad %q ist leer", path)
+		return nil, msg.Errorf("PDX-DATA-211", "context path %q is empty", path)
 	}
 	root := ex.doc.Root
 	if root.Name != steps[0].name {
-		return nil, fmt.Errorf("Kontextpfad %q passt nicht zur Wurzel {%s}%s der Daten", path, root.Name.Space, root.Name.Local)
+		return nil, msg.Errorf("PDX-DATA-212", "context path %q does not match the root {%s}%s of the data", path, root.Name.Space, root.Name.Local)
 	}
 	cur := root
 	for _, st := range steps[1:] {
@@ -319,7 +314,7 @@ type pathStep struct {
 // parsePath splits a path from fn:path (XPath 3.1 section 14.6.2).
 func parsePath(p string) ([]pathStep, error) {
 	var out []pathStep
-	bad := fmt.Errorf("Kontextpfad %q ist kein Pfad aus fn:path", p)
+	bad := msg.Errorf("PDX-DATA-213", "context path %q is not a path from fn:path", p)
 	for len(p) > 0 {
 		if p[0] != '/' {
 			return nil, bad

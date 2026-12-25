@@ -198,8 +198,8 @@ var groupOrder = map[string]int{"general": 0, "binding": 1, "form": 2, "access":
 var groups = map[string]string{
 	"id": "general", "style": "general", "presence": "general", "title": "general",
 	"parent": "general", "use": "general", "type": "general", "name": "general",
-	"profile": "general", "afRelationship": "general",
-	"role": "access", "alt": "access", "altBind": "access", "lang": "access", "readingOrder": "access",
+	"profile": "general",
+	"role":    "access", "alt": "access", "altBind": "access", "lang": "access", "readingOrder": "access",
 	"artifact": "access", "scope": "access", "label": "access",
 	"readOnly": "form", "required": "form", "multiline": "form", "maxLength": "form",
 	"onValue": "form", "offValue": "form", "editable": "form",
@@ -212,6 +212,7 @@ var groups = map[string]string{
 	"rowspan": "position", "verticalAlign": "position", "moduleWidth": "position", "barHeight": "position",
 	"font": "text", "family": "text", "fontFamily": "text", "fontSize": "text", "fontWeight": "text", "fontStyle": "text", "color": "text",
 	"textAlign": "text", "lineHeight": "text", "hyphenate": "text",
+	"textDecoration": "text", "textTransform": "text", "letterSpacing": "text", "wordSpacing": "text", "baselineShift": "text",
 	"spaceBefore": "spacing", "spaceAfter": "spacing", "padding": "spacing",
 	"backgroundColor": "border", "border": "border", "borderTop": "border", "borderBottom": "border",
 	"borderLeft": "border", "borderRight": "border", "borders": "border", "fill": "border",
@@ -248,9 +249,9 @@ type diagErr []xsd.Diagnostic
 
 func (d diagErr) Error() string {
 	if len(d) == 0 {
-		return "XSD des Vorlagenformats nicht lesbar"
+		return "XSD of the template format not readable"
 	}
-	return "XSD des Vorlagenformats: " + d[0].Message
+	return "XSD of the template format: " + d[0].Message
 }
 
 func diagError(d []xsd.Diagnostic) error { return diagErr(d) }

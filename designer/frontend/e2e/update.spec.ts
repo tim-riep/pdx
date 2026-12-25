@@ -30,9 +30,9 @@ test("Neue Version: Dialog mit bereinigten Hinweisen, Herunterladen, Überspring
   await page.goto("/");
   const dlg = page.getByTestId("update-dialog");
   await expect(dlg).toBeVisible();
-  await expect(page.getByRole("dialog")).toHaveAccessibleName(`pdx Designer ${version} ist verfügbar`);
+  await expect(page.getByRole("dialog")).toHaveAccessibleName(`pdx Designer ${version} is available`);
   await expect(dlg).toContainText("Signierte Programme");
-  await expect(dlg).toContainText("24.10.2026");
+  await expect(dlg).toContainText("24 October 2026");
   await expect(dlg.locator("img, script")).toHaveCount(0);
   expect(await page.evaluate(() => (window as { boese?: number }).boese)).toBeUndefined();
 
@@ -51,16 +51,16 @@ test("Neue Version: Dialog mit bereinigten Hinweisen, Herunterladen, Überspring
   await page.getByTestId("update-skip").click();
   await expect(dlg).toHaveCount(0);
   await page.reload();
-  await expect(page.getByTestId("update-open")).toHaveText(`Version ${version} verfügbar`);
+  await expect(page.getByTestId("update-open")).toHaveText(`Version ${version} available`);
   await expect(dlg).toHaveCount(0);
 
   // Switched off in About, the button disappears and no request goes out.
-  await page.getByRole("button", { name: /Designer .*Engine/ }).click();
+  await page.getByRole("button", { name: /Designer .*engine/ }).click();
   const check = page.getByTestId("update-check");
   await expect(check).toBeChecked();
   await check.uncheck();
   await expect(page.getByTestId("update-open")).toHaveCount(0);
-  await page.getByRole("button", { name: "Schließen" }).click();
+  await page.getByRole("button", { name: "Close" }).click();
   const before = await checks(page);
   await page.reload();
   await expect(page.getByTestId("status")).toBeVisible();
@@ -69,10 +69,10 @@ test("Neue Version: Dialog mit bereinigten Hinweisen, Herunterladen, Überspring
   await expect(page.getByTestId("update-open")).toHaveCount(0);
 
   // Switched on again for the other tests.
-  await page.getByRole("button", { name: /Designer .*Engine/ }).click();
+  await page.getByRole("button", { name: /Designer .*engine/ }).click();
   await page.getByTestId("update-check").check();
   await expect(page.getByTestId("update-open")).toBeVisible();
-  await page.getByRole("button", { name: "Schließen" }).click();
+  await page.getByRole("button", { name: "Close" }).click();
 });
 
 test("Gleiche oder ältere Version: kein Dialog, kein Knopf", async ({ page }) => {

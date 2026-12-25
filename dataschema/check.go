@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/tim-riep/pdx/msg"
 	"github.com/tim-riep/pdx/template"
 )
 
@@ -15,9 +16,9 @@ type Level string
 
 const (
 	// Error makes the template unusable for the data schema.
-	Error Level = "Fehler"
+	Error Level = "error"
 	// Warning is a notice, the template remains usable.
-	Warning Level = "Hinweis"
+	Warning Level = "warning"
 )
 
 // Finding is a finding of the binding check.
@@ -25,11 +26,12 @@ type Finding struct {
 	Level     Level
 	ID        string
 	Line, Col int
+	Code      string
 	Msg       string
 }
 
 func (f Finding) String() string {
-	return (&template.Error{ID: f.ID, Line: f.Line, Col: f.Col, Msg: string(f.Level) + ": " + f.Msg}).Error()
+	return (&template.Error{ID: f.ID, Line: f.Line, Col: f.Col, Msg: string(f.Level) + ": " + msg.Join(f.Code, f.Msg)}).Error()
 }
 
 // HasErrors reports whether the findings include errors.
@@ -102,8 +104,8 @@ func run(t *template.Template, m Model) *checker {
 	return c
 }
 
-func (c *checker) report(l Level, n *template.Node, format string, args ...any) {
-	c.out = append(c.out, Finding{Level: l, ID: n.NearestID(), Line: n.Line, Col: n.Col, Msg: fmt.Sprintf(format, args...)})
+func (c *checker) report(l Level, n *template.Node, code, format string, args ...any) {
+	c.out = append(c.out, Finding{Level: l, ID: n.NearestID(), Line: n.Line, Col: n.Col, Code: code, Msg: fmt.Sprintf(format, args...)})
 }
 
 func (c *checker) dataRoot() (ctx, bool) {
@@ -114,12 +116,12 @@ func (c *checker) dataRoot() (ctx, bool) {
 		if len(roots) == 1 {
 			return ctx{roots[0]}, true
 		}
-		c.report(Error, root, "dataRoot fehlt und das Datenschema hat %d globale Elemente", len(roots))
+		c.report(Error, root, "PDX-TPL-402", "dataRoot is missing and the data schema has %d global elements", len(roots))
 		return nil, false
 	}
 	name, ok := c.qname(dr, false)
 	if !ok {
-		c.report(Error, root, "Präfix in dataRoot %q ist nicht in namespaces deklariert", dr)
+		c.report(Error, root, "PDX-TPL-403", "the prefix in dataRoot %q is not declared in namespaces", dr)
 		return nil, false
 	}
 	for _, r := range roots {
@@ -127,7 +129,7 @@ func (c *checker) dataRoot() (ctx, bool) {
 			return ctx{r}, true
 		}
 	}
-	c.report(Error, root, "dataRoot %s ist kein globales Element des Datenschemas", dr)
+	c.report(Error, root, "PDX-TPL-404", "dataRoot %s is not a global element of the data schema", dr)
 	return nil, false
 }
 
@@ -187,7 +189,7 @@ func (c *checker) elem(n *template.Node, cur ctx) {
 func (c *checker) formField(n *template.Node, cur ctx) {
 	expr := n.Get("bind", "")
 	if _, _, ok := splitPath(strings.TrimSpace(expr)); !ok {
-		c.report(Error, n, "%s ist kein einfacher Pfad, die Eingabe ließe sich nicht in die Daten zurückschreiben", expr)
+		c.report(Error, n, "PDX-TPL-405", "%s is not a simple path, the input could not be written back to the data", expr)
 		return
 	}
 	c.value(n, "bind", cur, "")
@@ -198,22 +200,22 @@ func (c *checker) formField(n *template.Node, cur ctx) {
 	switch n.Name {
 	case "radioGroup", "listBox", "comboBox":
 		if len(n.Elements("option")) == 0 && len(d.Enum) == 0 && !(n.Name == "comboBox" && n.Get("editable", "false") == "true") {
-			c.report(Error, n, "%s hat weder option-Elemente noch eine Enumeration im Daten-XSD, das Feld hätte keine Auswahl", expr)
+			c.report(Error, n, "PDX-TPL-406", "%s has neither option elements nor an enumeration in the data XSD, the field would have no choices", expr)
 		}
 		for _, o := range n.Elements("option") {
 			if v := o.Get("value", ""); len(d.Enum) > 0 && !slices.Contains(d.Enum, v) {
-				c.report(Error, o, "Option %q steht nicht in der Enumeration von %s (%s)", v, expr, strings.Join(d.Enum, ", "))
+				c.report(Error, o, "PDX-TPL-407", "option %q is not in the enumeration of %s (%s)", v, expr, strings.Join(d.Enum, ", "))
 			}
 		}
 	case "textField":
 		if v, ok := n.Attr("maxLength"); ok && d.MaxLength > 0 {
 			if l, err := strconv.Atoi(v); err == nil && l > d.MaxLength {
-				c.report(Warning, n, "maxLength %d ist größer als die Höchstlänge %d von %s im Daten-XSD, längere Eingaben scheitern erst beim Auslesen", l, d.MaxLength, expr)
+				c.report(Warning, n, "PDX-TPL-408", "maxLength %d is larger than the maximum length %d of %s in the data XSD, longer input only fails when it is extracted", l, d.MaxLength, expr)
 			}
 		}
 	case "checkBox":
 		if d.Type != "" && d.Type != "boolean" && !hasAttrs(n, "onValue", "offValue") {
-			c.report(Warning, n, "%s hat den Typ xs:%s, onValue und offValue sollten zu diesem Typ passen", expr, d.Type)
+			c.report(Warning, n, "PDX-TPL-409", "%s has the type xs:%s, onValue and offValue should match this type", expr, d.Type)
 		}
 	}
 }
@@ -228,7 +230,7 @@ func (c *checker) subform(n *template.Node, cur ctx) ctx {
 		return nil
 	}
 	if r.max != 1 && n.Get("repeat", "false") != "true" {
-		c.report(Error, n, "%s kann mehrfach vorkommen, das Teilformular wiederholt sich aber nicht (repeat=\"true\" fehlt)", b)
+		c.report(Error, n, "PDX-TPL-410", "%s can occur several times, but the subform does not repeat (repeat=\"true\" is missing)", b)
 	}
 	return r.path
 }
@@ -240,7 +242,7 @@ func (c *checker) table(n *template.Node, cur ctx) {
 	if ok {
 		item = r.path
 		if r.max == 1 {
-			c.report(Warning, n, "%s kommt höchstens einmal vor, die Tabelle hat dann nur eine Zeile", b)
+			c.report(Warning, n, "PDX-TPL-411", "%s occurs at most once, the table then has only one row", b)
 		}
 	}
 	for _, sec := range n.Elements("") {
@@ -288,12 +290,12 @@ func (c *checker) sum(n *template.Node, item ctx) {
 		return
 	}
 	if r.max != 1 {
-		c.report(Error, n, "%s kann je Datenknoten mehrfach vorkommen, eine Summe braucht einen Wert", of)
+		c.report(Error, n, "PDX-TPL-412", "%s can occur several times per data node, a total needs one value", of)
 	}
 	if r.decl.Type != "" && !numeric[r.decl.Type] {
-		c.report(Error, n, "%s hat den Typ xs:%s, summiert werden nur Zahlen", of, r.decl.Type)
+		c.report(Error, n, "PDX-TPL-413", "%s has the type xs:%s, only numbers can be totaled", of, r.decl.Type)
 	} else if !r.decl.Simple {
-		c.report(Error, n, "%s hat keinen Textinhalt, summiert werden nur Zahlen", of)
+		c.report(Error, n, "PDX-TPL-414", "%s has no text content, only numbers can be totaled", of)
 	}
 }
 
@@ -305,10 +307,10 @@ func (c *checker) value(n *template.Node, attr string, cur ctx, format string) {
 		return
 	}
 	if r.max != 1 {
-		c.report(Error, n, "%s kann mehrfach vorkommen, wiederholt werden nur Tabellen und Teilformulare mit repeat=\"true\"", expr)
+		c.report(Error, n, "PDX-TPL-415", "%s can occur several times, only tables and subforms with repeat=\"true\" repeat", expr)
 	}
 	if !r.decl.Simple {
-		c.report(Error, n, "%s hat keinen Textinhalt, sondern nur Unterelemente", expr)
+		c.report(Error, n, "PDX-TPL-416", "%s has no text content, only child elements", expr)
 		return
 	}
 	if id := n.ID(); id != "" {
@@ -324,15 +326,15 @@ func (c *checker) value(n *template.Node, attr string, cur ctx, format string) {
 	switch kind {
 	case "number":
 		if !numeric[r.decl.Type] {
-			c.report(Error, n, "Zahlenformat %s an %s vom Typ xs:%s", format, expr, r.decl.Type)
+			c.report(Error, n, "PDX-TPL-417", "number format %s on %s of type xs:%s", format, expr, r.decl.Type)
 		}
 	case "date":
 		if r.decl.Type != "date" {
-			c.report(Error, n, "Datumsformat %s an %s vom Typ xs:%s, erwartet ist xs:date", format, expr, r.decl.Type)
+			c.report(Error, n, "PDX-TPL-418", "date format %s on %s of type xs:%s, expected is xs:date", format, expr, r.decl.Type)
 		}
 	case "dateTime":
 		if r.decl.Type != "dateTime" {
-			c.report(Error, n, "Format %s an %s vom Typ xs:%s, erwartet ist xs:dateTime", format, expr, r.decl.Type)
+			c.report(Error, n, "PDX-TPL-419", "format %s on %s of type xs:%s, expected is xs:dateTime", format, expr, r.decl.Type)
 		}
 	}
 }
@@ -368,7 +370,7 @@ func (c *checker) resolve(n *template.Node, expr string, cur ctx) (result, bool)
 		case stepSelf:
 		case stepParent:
 			if len(path) == 0 {
-				c.report(Error, n, "%s führt über die Wurzel der Daten hinaus", expr)
+				c.report(Error, n, "PDX-TPL-420", "%s leads beyond the root of the data", expr)
 				return result{}, false
 			}
 			path = path[:len(path)-1]
@@ -380,7 +382,7 @@ func (c *checker) resolve(n *template.Node, expr string, cur ctx) (result, bool)
 		default:
 			name, ok := c.qname(st.name, st.kind == stepAttr)
 			if !ok {
-				c.report(Error, n, "Präfix in %s ist nicht in namespaces deklariert", st.name)
+				c.report(Error, n, "PDX-TPL-421", "the prefix in %s is not declared in namespaces", st.name)
 				return result{}, false
 			}
 			var next *Decl
@@ -404,15 +406,15 @@ func (c *checker) resolve(n *template.Node, expr string, cur ctx) (result, bool)
 				}
 			}
 			if next == nil {
-				where := "der Wurzel"
+				where := "the root"
 				if last != nil {
 					where = display(last.Name, c.ns)
 				}
-				what := "Element"
+				what := "element"
 				if st.attr() {
-					what = "Attribut"
+					what = "attribute"
 				}
-				c.report(Error, n, "%s: %s %s gibt es unter %s nicht", expr, what, st.name, where)
+				c.report(Error, n, "PDX-TPL-422", "%s: there is no %s %s under %s", expr, what, st.name, where)
 				return result{}, false
 			}
 			lo, hi = lo*next.Min, mulMax(hi, next.Max)

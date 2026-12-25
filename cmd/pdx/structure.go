@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 
+	"github.com/tim-riep/pdx/msg"
 	"github.com/tim-riep/pdx/pdf/reader"
 )
 
@@ -20,7 +21,7 @@ func cmdStructure(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	if len(pos) != 1 {
-		fmt.Fprintln(stderr, "pdx structure: genau eine PDF-Datei erwartet")
+		fmt.Fprintf(stderr, "pdx structure: %v\n", msg.New("PDX-CLI-204", "expected exactly one PDF file"))
 		return 2
 	}
 	data, err := os.ReadFile(pos[0])

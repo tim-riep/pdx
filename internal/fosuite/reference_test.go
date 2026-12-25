@@ -13,13 +13,14 @@ import (
 	"github.com/tim-riep/pdx/internal/fopcompare"
 )
 
-const expectHeader = "Erwartung aus Apache FOP 2.11 (fop -r), erzeugt mit PDX_FOP=1 PDX_SUITE_UPDATE=1"
+const expectHeader = "Expectation from Apache FOP 2.11 (fop -r), generated with PDX_FOP=1 PDX_SUITE_UPDATE=1"
 
 // TestReference generates the expectations of all active cases with FOP.
-// PDX_SUITE=fop or w3c restricts it to one suite.
+// PDX_SUITE=fop or w3c restricts it to one suite, PDX_SUITE_NEW=1 to cases
+// without an expectation, for example after a repeated import.
 func TestReference(t *testing.T) {
 	if !fopcompare.Enabled() || os.Getenv("PDX_SUITE_UPDATE") != "1" {
-		t.Skip("PDX_FOP=1 und PDX_SUITE_UPDATE=1 setzen, um Erwartungen mit FOP zu erzeugen")
+		t.Skip("set PDX_FOP=1 and PDX_SUITE_UPDATE=1 to generate expectations with FOP")
 	}
 	ctx := context.Background()
 	root, err := fopcompare.RepoRoot()
@@ -40,6 +41,11 @@ func TestReference(t *testing.T) {
 	for _, c := range cases {
 		if only != "" && c.Suite != only {
 			continue
+		}
+		if os.Getenv("PDX_SUITE_NEW") == "1" {
+			if _, err := os.Stat(filepath.Join(DataDir(root), c.Suite, "expect", filepath.Base(strings.TrimSuffix(c.File, ".fo"))+".txt")); err == nil {
+				continue
+			}
 		}
 		if why, ok := disabled[c.ID()]; ok {
 			if !strings.HasPrefix(why, ReasonFOPFails) {
@@ -82,7 +88,7 @@ func TestReference(t *testing.T) {
 			}
 			written++
 		}
-		t.Logf("%s: %d Erwartungen geschrieben", suite, written)
+		t.Logf("%s: %d expectations written", suite, written)
 	}
 	if err := WriteList(listPath, disabledHeader, disabled); err != nil {
 		t.Fatal(err)

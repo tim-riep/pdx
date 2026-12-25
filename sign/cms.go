@@ -7,9 +7,9 @@ import (
 	"crypto/rsa"
 	"crypto/x509"
 	"encoding/asn1"
-	"errors"
-	"fmt"
 	"math/big"
+
+	"github.com/tim-riep/pdx/msg"
 )
 
 // Object identifiers (RFC 5652, RFC 5035, RFC 3161, RFC 5754, RFC 8017,
@@ -52,17 +52,17 @@ func signatureAlgorithm(pub crypto.PublicKey, hash crypto.Hash) ([]byte, error) 
 	case *rsa.PublicKey:
 		o := map[crypto.Hash]asn1.ObjectIdentifier{crypto.SHA256: oidSHA256WithRSA, crypto.SHA384: oidSHA384WithRSA, crypto.SHA512: oidSHA512WithRSA}[hash]
 		if o == nil {
-			return nil, fmt.Errorf("Hashverfahren %v wird für RSA nicht unterstützt", hash)
+			return nil, msg.Errorf("PDX-SIGN-101", "hash algorithm %v is not supported for RSA", hash)
 		}
 		return algorithm(o, true), nil
 	case *ecdsa.PublicKey:
 		o := map[crypto.Hash]asn1.ObjectIdentifier{crypto.SHA256: oidECDSAWithSHA256, crypto.SHA384: oidECDSAWithSHA384, crypto.SHA512: oidECDSAWithSHA512}[hash]
 		if o == nil {
-			return nil, fmt.Errorf("Hashverfahren %v wird für ECDSA nicht unterstützt", hash)
+			return nil, msg.Errorf("PDX-SIGN-102", "hash algorithm %v is not supported for ECDSA", hash)
 		}
 		return algorithm(o, false), nil
 	}
-	return nil, fmt.Errorf("Schlüsseltyp %T wird nicht unterstützt, erwartet RSA oder ECDSA", pub)
+	return nil, msg.Errorf("PDX-SIGN-103", "key type %T is not supported, expected RSA or ECDSA", pub)
 }
 
 // attribute encodes an attribute with one value.
@@ -118,11 +118,11 @@ func SignedData(ctx context.Context, s Signer, content []byte, opt SignedOptions
 	}
 	hashOID, ok := hashOIDs[opt.Hash]
 	if !ok {
-		return nil, fmt.Errorf("Hashverfahren %v wird nicht unterstützt", opt.Hash)
+		return nil, msg.Errorf("PDX-SIGN-104", "hash algorithm %v is not supported", opt.Hash)
 	}
 	certs := s.Certificates()
 	if len(certs) == 0 {
-		return nil, errors.New("der Signer hat kein Zertifikat")
+		return nil, msg.New("PDX-SIGN-105", "the signer has no certificate")
 	}
 	cert := certs[0]
 	h := opt.Hash.New()
@@ -137,7 +137,7 @@ func SignedData(ctx context.Context, s Signer, content []byte, opt SignedOptions
 	ah.Write(signedAttrs)
 	sig, err := s.SignDigest(ctx, opt.Hash, ah.Sum(nil))
 	if err != nil {
-		return nil, fmt.Errorf("Signieren: %w", err)
+		return nil, msg.Errorf("PDX-SIGN-106", "signing: %w", err)
 	}
 	sigAlg, err := signatureAlgorithm(cert.PublicKey, opt.Hash)
 	if err != nil {

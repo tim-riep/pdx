@@ -24,13 +24,13 @@ test("Klick im Canvas wählt das Vorlagenelement", async ({ page }) => {
 test("Auswahl in der Hierarchie zeigt Eigenschaften und alle Vorkommen", async ({ page }) => {
   await openMuster(page, true);
   const tree = page.getByTestId("hierarchy");
-  await tree.getByRole("treeitem").filter({ hasText: "Inhalt" }).getByRole("button", { name: "Aufklappen" }).click();
-  await tree.getByRole("button", { name: /Tabelle\s*positionen/ }).click();
+  await tree.getByRole("treeitem").filter({ hasText: "Content" }).getByRole("button", { name: "Expand" }).click();
+  await tree.getByRole("button", { name: /Table\s*positionen/ }).click();
   const inspector = page.getByTestId("inspector");
-  await expect(inspector.locator("header strong")).toHaveText("Tabelle");
+  await expect(inspector.locator("header strong")).toHaveText("Table");
   await expect(inspector.locator('[data-prop="bind"] input')).toHaveValue(/inv:/);
   // Search filters the properties.
-  await inspector.getByRole("searchbox").fill("bindung");
+  await inspector.getByRole("searchbox").fill("binding");
   await expect(inspector.locator("[data-prop]")).toHaveCount(1);
   // The table runs over three pages, each page shows one occurrence.
   await expect(page.locator(".box.related")).toHaveCount(2);

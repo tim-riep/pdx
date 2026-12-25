@@ -78,7 +78,7 @@ func (c *compiler) radioGroup(n *node) {
 	c.start("fo:block", n, append([]string{"pdx:id", n.ID()}, c.blockAttrs(n)...)...)
 	opts := c.choices(n)
 	if len(opts) == 0 {
-		c.errorf(n, "Optionsfeldgruppe ohne Optionen: option-Elemente oder Enumeration im Daten-XSD fehlen")
+		c.errorf(n, "PDX-TPL-313", "radio group without options: option elements or an enumeration in the data XSD are missing")
 	}
 	for _, o := range opts {
 		c.w.start("fo:block")

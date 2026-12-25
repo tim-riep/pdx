@@ -33,7 +33,7 @@ func (c *Content) nums(vs ...float64) {
 func (c *Content) op(s string) {
 	c.b.WriteString(s)
 	c.b.WriteByte('\n')
-	if s == "W n" {
+	if s == "W n" || s == "W* n" {
 		c.ops += 2
 	} else {
 		c.ops++
@@ -114,6 +114,33 @@ func (c *Content) Fill() { c.op("f") }
 
 // Stroke writes S.
 func (c *Content) Stroke() { c.op("S") }
+
+// ClipEvenOdd makes the current path the clipping path by the even-odd rule
+// (W* n).
+func (c *Content) ClipEvenOdd() { c.op("W* n") }
+
+// FillEvenOdd fills the path by the even-odd rule (f*).
+func (c *Content) FillEvenOdd() { c.op("f*") }
+
+// LineJoin sets the line join (0 miter, 1 round, 2 bevel).
+func (c *Content) LineJoin(v int) { c.b.WriteString(strconv.Itoa(v)); c.op(" j") }
+
+// MiterLimit sets the miter limit (M).
+func (c *Content) MiterLimit(v float64) { c.nums(v); c.op("M") }
+
+// FillPattern selects a pattern from the resources for filling.
+func (c *Content) FillPattern(name Name) {
+	c.op("/Pattern cs")
+	name.writePDF(&c.b)
+	c.op(" scn")
+}
+
+// StrokePattern selects a pattern from the resources for stroking.
+func (c *Content) StrokePattern(name Name) {
+	c.op("/Pattern CS")
+	name.writePDF(&c.b)
+	c.op(" SCN")
+}
 
 // Clip writes W n.
 func (c *Content) Clip() { c.op("W n") }

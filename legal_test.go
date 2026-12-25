@@ -16,13 +16,13 @@ func TestLegalTexts(t *testing.T) {
 	}
 	cs := Components(ThirdPartyNotices)
 	want := map[string]string{
-		"pdx (NOTICE)":                         "Apache-2.0",
-		"Go (Standardbibliothek und Laufzeit)": "BSD-3-Clause",
-		"golang.org/x/text":                    "BSD-3-Clause",
-		"github.com/boombuler/barcode":         "MIT",
-		"github.com/tim-riep/go-xslt":          "Apache-2.0",
-		"software.sslmate.com/src/go-pkcs12":   "BSD-3-Clause",
-		"Liberation Fonts":                     "OFL-1.1",
+		"pdx (NOTICE)":                       "Apache-2.0",
+		"Go (standard library and runtime)":  "BSD-3-Clause",
+		"golang.org/x/text":                  "BSD-3-Clause",
+		"github.com/boombuler/barcode":       "MIT",
+		"github.com/tim-riep/go-xslt":        "Apache-2.0",
+		"software.sslmate.com/src/go-pkcs12": "BSD-3-Clause",
+		"Liberation Fonts":                   "OFL-1.1",
 	}
 	found := map[string]bool{}
 	for _, c := range cs {

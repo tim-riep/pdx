@@ -28,7 +28,7 @@ if [ $CHECK -eq 1 ]; then
   D2=$(build "$OUT.2")
   rm -f "$OUT.2" "$OUT.2.json"
   if [ "$D1" != "$D2" ]; then
-    echo "nicht reproduzierbar: $D1 und $D2" >&2
+    echo "not reproducible: $D1 and $D2" >&2
     exit 1
   fi
   echo "reproduzierbar"

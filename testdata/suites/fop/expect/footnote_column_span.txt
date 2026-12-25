@@ -1,0 +1,78 @@
+# Expectation from Apache FOP 2.11 (fop -r), generated with PDX_FOP=1 PDX_SUITE_UPDATE=1
+pages 2
+1 72.000 82.590 Lorem ipsum dolor sit amet, consectetur adipiscing
+1 315.000 82.590 Lorem ipsum dolor sit amet, consectetur adipiscing
+1 72.000 98.590 elit. Integer nec odio. Praesent libero. Sed cursus
+1 315.000 98.590 elit. Integer nec odio. Praesent libero. Sed cursus
+1 72.000 114.590 ante dapibus diam. Sed nisi. Nulla quis sem at
+1 315.000 114.590 ante dapibus diam. Sed nisi. Nulla quis sem at
+1 72.000 130.590 nibh elementum imperdiet. Duis sagittis ipsum.
+1 315.000 130.590 nibh elementum imperdiet. Duis sagittis ipsum.
+1 72.000 146.590 Praesent mauris. Fusce nec tellus sed augue
+1 315.000 146.590 Praesent mauris. Fusce nec tellus sed augue
+1 72.000 162.590 semper porta. Mauris massa. Vestibulum lacinia
+1 315.000 162.590 semper porta. Mauris massa. Vestibulum lacinia
+1 72.000 178.590 arcu eget nulla. Class aptent taciti sociosqu ad
+1 315.000 178.590 arcu eget nulla. Class aptent taciti sociosqu ad
+1 72.000 194.590 litora torquent per conubia nostra, per inceptos
+1 315.000 194.590 litora torquent per conubia nostra, per inceptos
+1 315.000 210.590 himenaeos.
+1 - 213.686 himenaeos.1
+1 72.000 229.465 ●
+1 96.000 229.686 Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer nec odio. Praesent libero. Sed
+1 96.000 245.686 cursus ante dapibus diam. Sed nisi. Nulla quis sem at nibh elementum imperdiet. Duis sagittis
+1 96.000 261.686 ipsum. Praesent mauris. Fusce nec tellus sed augue semper porta. Mauris massa. Vestibulum
+1 96.000 277.686 lacinia arcu eget nulla. Class aptent taciti sociosqu ad litora torquent per conubia nostra, per
+1 96.000 293.686 inceptos himenaeos.
+1 72.000 309.465 ●
+1 96.000 309.686 Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer nec odio. Praesent libero. Sed
+1 96.000 325.686 cursus ante dapibus diam. Sed nisi. Nulla quis sem at nibh elementum imperdiet. Duis sagittis
+1 96.000 341.686 ipsum. Praesent mauris. Fusce nec tellus sed augue semper porta. Mauris massa. Vestibulum
+1 96.000 357.686 lacinia arcu eget nulla. Class aptent taciti sociosqu ad litora torquent per conubia nostra, per
+1 96.000 373.686 inceptos himenaeos.
+1 72.000 389.465 ●
+1 96.000 389.686 Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer nec odio. Praesent libero. Sed
+1 96.000 405.686 cursus ante dapibus diam. Sed nisi. Nulla quis sem at nibh elementum imperdiet. Duis sagittis
+1 96.000 421.686 ipsum. Praesent mauris. Fusce nec tellus sed augue semper porta. Mauris massa. Vestibulum
+1 96.000 437.686 lacinia arcu eget nulla. Class aptent taciti sociosqu ad litora torquent per conubia nostra, per
+1 96.000 453.686 inceptos himenaeos.
+1 72.000 469.465 ●
+1 96.000 469.686 Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer nec odio. Praesent libero. Sed
+1 96.000 485.686 cursus ante dapibus diam. Sed nisi. Nulla quis sem at nibh elementum imperdiet. Duis sagittis
+1 96.000 501.686 ipsum. Praesent mauris. Fusce nec tellus sed augue semper porta. Mauris massa. Vestibulum
+1 96.000 517.686 lacinia arcu eget nulla. Class aptent taciti sociosqu ad litora torquent per conubia nostra, per
+1 96.000 533.686 inceptos himenaeos.
+1 72.000 549.465 ●
+1 96.000 549.686 Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer nec odio. Praesent libero. Sed
+1 96.000 565.686 cursus ante dapibus diam. Sed nisi. Nulla quis sem at nibh elementum imperdiet. Duis sagittis
+1 96.000 581.686 ipsum. Praesent mauris. Fusce nec tellus sed augue semper porta. Mauris massa. Vestibulum
+1 96.000 597.686 lacinia arcu eget nulla. Class aptent taciti sociosqu ad litora torquent per conubia nostra, per
+1 96.000 613.686 inceptos himenaeos.
+1 72.000 629.465 ●
+1 96.000 629.686 Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer nec odio. Praesent libero. Sed
+1 96.000 645.686 cursus ante dapibus diam. Sed nisi. Nulla quis sem at nibh elementum imperdiet. Duis sagittis
+1 72.000 665.813 1
+1 90.000 666.590 Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer nec odio. Praesent libero. Sed cursus
+1 90.000 682.590 ante dapibus diam. Sed nisi. Nulla quis sem at nibh elementum imperdiet. Duis sagittis ipsum.
+1 90.000 698.590 Praesent mauris. Fusce nec tellus sed augue semper porta. Mauris massa. Vestibulum lacinia arcu
+1 90.000 714.590 eget nulla. Class aptent taciti sociosqu ad litora torquent per conubia nostra, per inceptos himenaeos.
+2 96.000 82.590 ipsum. Praesent mauris. Fusce nec tellus sed augue semper porta. Mauris massa. Vestibulum
+2 96.000 98.590 lacinia arcu eget nulla. Class aptent taciti sociosqu ad litora torquent per conubia nostra, per
+2 96.000 114.590 inceptos himenaeos.
+2 72.000 130.369 ●
+2 96.000 130.590 Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer nec odio. Praesent libero. Sed
+2 96.000 146.590 cursus ante dapibus diam. Sed nisi. Nulla quis sem at nibh elementum imperdiet. Duis sagittis
+2 96.000 162.590 ipsum. Praesent mauris. Fusce nec tellus sed augue semper porta. Mauris massa. Vestibulum
+2 96.000 178.590 lacinia arcu eget nulla. Class aptent taciti sociosqu ad litora torquent per conubia nostra, per
+2 96.000 194.590 inceptos himenaeos.
+2 72.000 210.369 ●
+2 96.000 210.590 Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer nec odio. Praesent libero. Sed
+2 96.000 226.590 cursus ante dapibus diam. Sed nisi. Nulla quis sem at nibh elementum imperdiet. Duis sagittis
+2 96.000 242.590 ipsum. Praesent mauris. Fusce nec tellus sed augue semper porta. Mauris massa. Vestibulum
+2 96.000 258.590 lacinia arcu eget nulla. Class aptent taciti sociosqu ad litora torquent per conubia nostra, per
+2 - 277.686 inceptos himenaeos. 2
+2 72.000 665.813 2
+2 90.000 666.590 Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer nec odio. Praesent libero. Sed cursus
+2 90.000 682.590 ante dapibus diam. Sed nisi. Nulla quis sem at nibh elementum imperdiet. Duis sagittis ipsum.
+2 90.000 698.590 Praesent mauris. Fusce nec tellus sed augue semper porta. Mauris massa. Vestibulum lacinia arcu
+2 90.000 714.590 eget nulla. Class aptent taciti sociosqu ad litora torquent per conubia nostra, per inceptos himenaeos.

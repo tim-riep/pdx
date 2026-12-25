@@ -1,0 +1,5 @@
+# Expectation from Apache FOP 2.11 (fop -r), generated with PDX_FOP=1 PDX_SUITE_UPDATE=1
+pages 1
+1 0.000 10.308 block content inline
+1 0.000 24.708 a block inside the wrapper
+1 0.000 39.108 inline wrapper is finished.

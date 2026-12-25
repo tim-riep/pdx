@@ -7,12 +7,12 @@ package profile
 
 import (
 	"errors"
-	"fmt"
 	"sort"
 	"strings"
 	"time"
 
 	"github.com/tim-riep/pdx/areatree"
+	"github.com/tim-riep/pdx/msg"
 	"github.com/tim-riep/pdx/pdf"
 )
 
@@ -61,7 +61,7 @@ func register(name string, f func() Profile) { registry[name] = f }
 func Lookup(spec string) (Profile, error) {
 	names := Split(spec)
 	if len(names) == 0 {
-		return nil, fmt.Errorf("kein Profil angegeben, verfügbar: %v", Names())
+		return nil, msg.Errorf("PDX-CONF-109", "no profile given, available: %v", Names())
 	}
 	var parts []Profile
 	var errs []error
@@ -70,9 +70,9 @@ func Lookup(spec string) (Profile, error) {
 		f, ok := registry[n]
 		switch {
 		case !ok:
-			errs = append(errs, fmt.Errorf("unbekanntes Profil %q, verfügbar: %v", n, Names()))
+			errs = append(errs, msg.Errorf("PDX-CONF-110", "unknown profile %q, available: %v", n, Names()))
 		case seen[n]:
-			errs = append(errs, fmt.Errorf("Profil %q ist doppelt angegeben", n))
+			errs = append(errs, msg.Errorf("PDX-CONF-111", "profile %q is given twice", n))
 		default:
 			seen[n] = true
 			parts = append(parts, f())
@@ -145,7 +145,7 @@ func combine(parts []Profile) (Claim, error) {
 		}
 		if pc.Version != "" {
 			if c.Version != "" && c.Version != pc.Version {
-				errs = append(errs, fmt.Errorf("%s verlangt PDF %s, %s verlangt PDF %s, beide lassen sich nicht kombinieren",
+				errs = append(errs, msg.Errorf("PDX-CONF-112", "%s requires PDF %s, %s requires PDF %s, the two cannot be combined",
 					parts[0].Name(), c.Version, p.Name(), pc.Version))
 			} else {
 				c.Version = pc.Version
@@ -153,13 +153,13 @@ func combine(parts []Profile) (Claim, error) {
 		}
 	}
 	if len(parts) > 1 && len(plain) > 0 {
-		errs = append(errs, fmt.Errorf("%s steht für PDF ohne Konformitätsanspruch und lässt sich nicht kombinieren", strings.Join(plain, ", ")))
+		errs = append(errs, msg.Errorf("PDX-CONF-113", "%s stands for PDF without a conformance claim and cannot be combined", strings.Join(plain, ", ")))
 	}
 	if len(pdfa) > 1 {
-		errs = append(errs, fmt.Errorf("nur ein PDF/A-Profil je Datei, angegeben: %s", strings.Join(pdfa, ", ")))
+		errs = append(errs, msg.Errorf("PDX-CONF-114", "only one PDF/A profile per file, given: %s", strings.Join(pdfa, ", ")))
 	}
 	if len(ua) > 1 {
-		errs = append(errs, fmt.Errorf("nur ein PDF/UA-Profil je Datei, angegeben: %s", strings.Join(ua, ", ")))
+		errs = append(errs, msg.Errorf("PDX-CONF-115", "only one PDF/UA profile per file, given: %s", strings.Join(ua, ", ")))
 	}
 	if c.Version == "" {
 		c.Version = "1.7"

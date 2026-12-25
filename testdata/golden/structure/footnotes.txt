@@ -1,0 +1,39 @@
+MarkInfo Marked true, language "en", 18 artifact texts
+Document lang="en"
+  H1 "Footnotes"
+  P "The wrapper passes its color on to the blocks inside it, another one to a part of the line."
+  P "A footnote belongs to the page of its citation 1 . Several of them 2 stand below each other."
+  Table
+    THead
+      TR
+        TH scope=Column
+          P "Item"
+        TH scope=Column
+          P "Price"
+    TBody
+      TR
+        TD
+          P "Paper"
+        TD
+          P "4,00 3"
+      TR
+        TD
+          P "Ink 4"
+        TD
+          P "9,00"
+  Note
+    P
+      "1 The first footnote with a"
+      Link
+        "link to the end"
+        Annotation Link "link to the end"
+      "."
+  Note
+    P "2 The second footnote."
+  Note
+    P "3 Per 500 sheets."
+  Note
+    P "4 Black only."
+  P "Some lines before the citation shorten the page so that the footnote does not fit on it completely and has to be split. Some lines before the citation shorten the page so that the footnote does not fit on it completely and has to be split. Some lines before the citation shorten the page so that the footnote does not fit on it completely and has to be split. A very long footnote 5 fills more than one page."
+  Note
+    P "5 This footnote is longer than half a page and therefore may continue. Its beginning stays with the citation, the rest follows at the bottom of the next page. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore."

@@ -24,23 +24,23 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 func (s *Server) uploadTemplate(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	if !ValidID(id) {
-		writeProblem(w, Problem{Status: http.StatusBadRequest, Title: "Vorlagen-ID ungültig",
-			Detail: "Erlaubt sind Kleinbuchstaben, Ziffern, - und _, bis 64 Zeichen."})
+		writeProblem(w, Problem{Status: http.StatusBadRequest, Code: "PDX-SRV-215", Title: "Invalid template ID",
+			Detail: "Allowed are lowercase letters, digits, - and _, up to 64 characters."})
 		return
 	}
 	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, s.cfg.MaxTemplate))
 	if err != nil {
 		var mbe *http.MaxBytesError
 		if errors.As(err, &mbe) {
-			writeProblem(w, Problem{Status: http.StatusRequestEntityTooLarge, Title: "Paket zu groß",
-				Detail: fmt.Sprintf("Höchstens %d Bytes sind erlaubt.", s.cfg.MaxTemplate)})
+			writeProblem(w, Problem{Status: http.StatusRequestEntityTooLarge, Code: "PDX-SRV-216", Title: "Package too large",
+				Detail: fmt.Sprintf("At most %d bytes are allowed.", s.cfg.MaxTemplate)})
 			return
 		}
-		writeProblem(w, Problem{Status: http.StatusBadRequest, Title: "Rumpf nicht lesbar"})
+		writeProblem(w, Problem{Status: http.StatusBadRequest, Code: "PDX-SRV-210", Title: "Body not readable"})
 		return
 	}
 	if !s.acquire(r.Context()) {
-		writeProblem(w, Problem{Status: http.StatusServiceUnavailable, Title: "Ausgelastet"})
+		writeProblem(w, Problem{Status: http.StatusServiceUnavailable, Code: "PDX-SRV-204", Title: "Busy"})
 		return
 	}
 	p, err := pkg.Read(raw)
@@ -49,7 +49,7 @@ func (s *Server) uploadTemplate(w http.ResponseWriter, r *http.Request) {
 	}
 	s.release()
 	if err != nil {
-		writeProblem(w, Problem{Type: typeBase + "vorlage", Status: http.StatusUnprocessableEntity, Title: "Vorlage fehlerhaft", Findings: findings(err)})
+		writeProblem(w, Problem{Type: typeBase + "template", Status: http.StatusUnprocessableEntity, Code: "PDX-SRV-212", Title: "Invalid template", Findings: findings(err)})
 		return
 	}
 	v, created, err := s.store.Put(r.Context(), id, raw)
@@ -74,11 +74,11 @@ func (s *Server) uploadTemplate(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) storeError(w http.ResponseWriter, err error) {
 	if errors.Is(err, ErrNotFound) {
-		writeProblem(w, Problem{Status: http.StatusNotFound, Title: "Vorlage oder Version unbekannt"})
+		writeProblem(w, Problem{Status: http.StatusNotFound, Code: "PDX-SRV-211", Title: "Unknown template or version"})
 		return
 	}
-	s.log.Error("Ablage", "fehler", err.Error())
-	writeProblem(w, Problem{Status: http.StatusInternalServerError, Title: "Ablage nicht verfügbar"})
+	s.log.Error("store", "error", err.Error())
+	writeProblem(w, Problem{Status: http.StatusInternalServerError, Code: "PDX-SRV-206", Title: "Store not available"})
 }
 
 // listTemplates: GET /v1/templates.
@@ -130,7 +130,7 @@ func (s *Server) activate(w http.ResponseWriter, r *http.Request) {
 		Version string `json:"version"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&req); err != nil || req.Version == "" {
-		writeProblem(w, Problem{Status: http.StatusBadRequest, Title: `Rumpf muss {"version": "…"} sein`})
+		writeProblem(w, Problem{Status: http.StatusBadRequest, Code: "PDX-SRV-217", Title: `The body must be {"version": "…"}`})
 		return
 	}
 	if err := s.store.Activate(r.Context(), r.PathValue("id"), req.Version); err != nil {

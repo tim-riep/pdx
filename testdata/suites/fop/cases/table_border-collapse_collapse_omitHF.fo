@@ -15,7 +15,7 @@
   See the License for the specific language governing permissions and
   limitations under the License.
 -->
-<!-- Aus Apache FOP 2.11, test/layoutengine/standard-testcases/table_border-collapse_collapse_omitHF.xml -->
+<!-- From Apache FOP 2.11, test/layoutengine/standard-testcases/table_border-collapse_collapse_omitHF.xml -->
 <fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
       <fo:layout-master-set>
         <fo:simple-page-master master-name="page" page-height="5cm" page-width="15cm" margin="1cm">

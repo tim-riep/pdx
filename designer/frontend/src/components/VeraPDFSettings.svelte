@@ -36,7 +36,7 @@
     try {
       p = await AppAPI.PickFile(t("verapdf.pick"), "veraPDF", "*");
     } catch (e) {
-      if (!message(e).includes("nicht verfügbar")) {
+      if (!message(e).includes("not available")) {
         error = message(e);
         return;
       }

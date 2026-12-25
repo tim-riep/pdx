@@ -1,4 +1,4 @@
-MarkInfo Marked true, Sprache "de-DE", 17 Artefakttexte
+MarkInfo Marked true, language "de-DE", 17 artifact texts
 Document lang="de-DE"
   P "Einleitung"
   P "Die folgende Aufstellung läuft über mehrere Seiten. Jede Zeile trägt zwei Marker: den Übertrag vor der Zeile und die Zwischensumme nach der Zeile. Der Tabellenfuß zeigt die Zwischensumme der Seite, der Kopf der Folgeseite den Übertrag."

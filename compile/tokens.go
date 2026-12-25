@@ -1,6 +1,7 @@
 package compile
 
 import (
+	"fmt"
 	"regexp"
 	"strings"
 
@@ -107,8 +108,8 @@ type tokenResolver struct {
 	errs template.Errors
 }
 
-func (r *tokenResolver) errorf(n *template.Node, msg string) {
-	r.errs = append(r.errs, &template.Error{ID: n.NearestID(), Line: n.Line, Col: n.Col, Msg: msg})
+func (r *tokenResolver) errorf(n *template.Node, code, format string, args ...any) {
+	r.errs = append(r.errs, &template.Error{ID: n.NearestID(), Line: n.Line, Col: n.Col, Code: code, Msg: fmt.Sprintf(format, args...)})
 }
 
 // resolve resolves a token, including references to other tokens. at is the
@@ -120,11 +121,11 @@ func (r *tokenResolver) resolve(id string, at *template.Node) *token {
 	}
 	n, ok := r.decl[id]
 	if !ok {
-		r.errorf(at, "Token $"+id+" gibt es nicht")
+		r.errorf(at, "PDX-TPL-381", "there is no token $%s", id)
 		return nil
 	}
 	if r.busy[id] {
-		r.errorf(n, "Token $"+id+" verweist im Kreis auf sich selbst")
+		r.errorf(n, "PDX-TPL-382", "token $%s refers to itself in a cycle", id)
 		r.done[id] = nil
 		return nil
 	}
@@ -141,7 +142,7 @@ func (r *tokenResolver) resolve(id string, at *template.Node) *token {
 				return nil
 			}
 			if ref.kind != n.Name {
-				r.errorf(n, "Token $"+id+" verweist auf $"+v[1:]+", das ist "+kindName(ref.kind))
+				r.errorf(n, "PDX-TPL-383", "token $%s refers to $%s, which is %s", id, v[1:], kindName(ref.kind))
 				r.done[id] = nil
 				return nil
 			}
@@ -156,7 +157,7 @@ func (r *tokenResolver) resolve(id string, at *template.Node) *token {
 					ref := r.resolve(v[1:], n)
 					if ref == nil || ref.kind != kindLength {
 						if ref != nil {
-							r.errorf(n, "Schriftgröße $"+v[1:]+" ist kein Längen-Token")
+							r.errorf(n, "PDX-TPL-384", "font size $%s is not a length token", v[1:])
 						}
 						continue
 					}
@@ -183,7 +184,7 @@ func (r *tokenResolver) apply(n *template.Node) {
 		if kind == kindFont {
 			t := r.resolve(strings.TrimPrefix(a.Value, "$"), n)
 			if t != nil && t.kind != kindFont {
-				r.errorf(n, "font verweist auf $"+strings.TrimPrefix(a.Value, "$")+", das ist kein Schrift-Token")
+				r.errorf(n, "PDX-TPL-385", "font refers to $%s, which is not a font token", strings.TrimPrefix(a.Value, "$"))
 				continue
 			}
 			font = t
@@ -199,13 +200,13 @@ func (r *tokenResolver) apply(n *template.Node) {
 				if f, ok := t.font["fontFamily"]; ok {
 					return f
 				}
-				r.errorf(n, "Schrift-Token "+ref+" nennt keine Familie")
+				r.errorf(n, "PDX-TPL-386", "font token %s names no family", ref)
 			case kind == kindBorder && (t.kind == kindColor || t.kind == kindLength):
 				return t.value
 			case kind == t.kind:
 				return t.value
 			default:
-				r.errorf(n, a.Name+" erwartet "+kindName(kind)+", "+ref+" ist "+kindName(t.kind))
+				r.errorf(n, "PDX-TPL-387", "%s expects %s, %s is %s", a.Name, kindName(kind), ref, kindName(t.kind))
 			}
 			return ref
 		})
@@ -225,13 +226,13 @@ func (r *tokenResolver) apply(n *template.Node) {
 func kindName(kind string) string {
 	switch kind {
 	case kindColor:
-		return "ein Farb-Token"
+		return "a color token"
 	case kindLength:
-		return "ein Längen-Token"
+		return "a length token"
 	case kindFont:
-		return "ein Schrift-Token"
+		return "a font token"
 	case kindFamily:
-		return "eine Schriftfamilie"
+		return "a font family"
 	}
-	return "ein passendes Token"
+	return "a matching token"
 }

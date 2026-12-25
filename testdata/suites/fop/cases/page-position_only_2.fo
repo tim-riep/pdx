@@ -15,7 +15,7 @@
   See the License for the specific language governing permissions and
   limitations under the License.
 -->
-<!-- Aus Apache FOP 2.11, test/layoutengine/standard-testcases/page-position_only_2.xml -->
+<!-- From Apache FOP 2.11, test/layoutengine/standard-testcases/page-position_only_2.xml -->
 <fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
   <fo:layout-master-set>
     <fo:simple-page-master margin-left="20mm" margin-right="20mm" page-height="297mm" page-width="210mm" master-name="OnlyPage" margin-bottom="5mm" margin-top="12mm">

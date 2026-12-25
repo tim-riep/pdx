@@ -4,10 +4,10 @@
 package render
 
 import (
-	"fmt"
 	"time"
 
 	"github.com/tim-riep/pdx/areatree"
+	"github.com/tim-riep/pdx/msg"
 	"github.com/tim-riep/pdx/pdf"
 	"github.com/tim-riep/pdx/pdf/profile"
 )
@@ -106,7 +106,7 @@ type renderer struct {
 
 func newRenderer(doc *areatree.Document, opts Options) (*renderer, error) {
 	if opts.CreationDate.IsZero() {
-		return nil, fmt.Errorf("render: CreationDate fehlt")
+		return nil, msg.Errorf("PDX-PDF-220", "the creation date is missing")
 	}
 	if opts.Profile == nil {
 		opts.Profile = profile.PDF17{}
@@ -143,7 +143,7 @@ type pageRes struct {
 
 func (r *renderer) build() error {
 	if len(r.doc.Pages) == 0 {
-		return fmt.Errorf("render: Dokument hat keine Seiten")
+		return msg.Errorf("PDX-PDF-221", "the document has no pages")
 	}
 	r.pages = r.d.Reserve()
 	if err := r.fonts.collect(); err != nil {
@@ -166,7 +166,7 @@ func (r *renderer) build() error {
 		r.pageIdx = i
 		ref, err := r.page(p)
 		if err != nil {
-			return fmt.Errorf("Seite %d: %w", p.Number, err)
+			return msg.Errorf("PDX-PDF-222", "page %d: %w", p.Number, err)
 		}
 		kids = append(kids, ref)
 	}

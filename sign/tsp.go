@@ -7,12 +7,12 @@ import (
 	"crypto/rand"
 	"crypto/x509"
 	"encoding/asn1"
-	"errors"
-	"fmt"
 	"io"
 	"math/big"
 	"net/http"
 	"time"
+
+	"github.com/tim-riep/pdx/msg"
 )
 
 // OIDTSTInfo is the content type of a timestamp (RFC 3161 2.4.2).
@@ -62,15 +62,15 @@ func (t *TSA) Timestamp(ctx context.Context, data []byte) ([]byte, error) {
 	hr.Header.Set("Content-Type", "application/timestamp-query")
 	resp, err := client.Do(hr)
 	if err != nil {
-		return nil, fmt.Errorf("Zeitstempeldienst: %w", err)
+		return nil, msg.Errorf("PDX-SIGN-121", "time stamp service: %w", err)
 	}
 	defer resp.Body.Close()
 	body, err := io.ReadAll(io.LimitReader(resp.Body, maxTSAResponse))
 	if err != nil {
-		return nil, fmt.Errorf("Zeitstempeldienst: %w", err)
+		return nil, msg.Errorf("PDX-SIGN-121", "time stamp service: %w", err)
 	}
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("Zeitstempeldienst antwortet mit %s", resp.Status)
+		return nil, msg.Errorf("PDX-SIGN-136", "the time stamp service answers with %s", resp.Status)
 	}
 	token, err := parseTimeStampResp(body)
 	if err != nil {
@@ -81,10 +81,10 @@ func (t *TSA) Timestamp(ctx context.Context, data []byte) ([]byte, error) {
 		return nil, err
 	}
 	if !bytes.Equal(info.Imprint, imprint) {
-		return nil, errors.New("Zeitstempel: der Abdruck passt nicht zur Anfrage")
+		return nil, msg.New("PDX-SIGN-137", "time stamp: the imprint does not match the request")
 	}
 	if info.Nonce == nil || info.Nonce.Cmp(nonce) != 0 {
-		return nil, errors.New("Zeitstempel: die Nonce passt nicht zur Anfrage")
+		return nil, msg.New("PDX-SIGN-138", "time stamp: the nonce does not match the request")
 	}
 	return token, nil
 }
@@ -105,14 +105,14 @@ func parseTimeStampResp(der []byte) ([]byte, error) {
 	var r timeStampResp
 	rest, err := asn1.Unmarshal(der, &r)
 	if err != nil || len(rest) > 0 {
-		return nil, fmt.Errorf("Zeitstempel: Antwort nicht lesbar")
+		return nil, msg.Errorf("PDX-SIGN-139", "time stamp: answer not readable")
 	}
 	// granted (0) or grantedWithMods (1), RFC 3161 2.4.2.
 	if r.Status.Status > 1 {
-		return nil, fmt.Errorf("Zeitstempel abgelehnt, Status %d", r.Status.Status)
+		return nil, msg.Errorf("PDX-SIGN-140", "time stamp rejected, status %d", r.Status.Status)
 	}
 	if len(r.Token.FullBytes) == 0 {
-		return nil, errors.New("Zeitstempel: Antwort ohne Token")
+		return nil, msg.New("PDX-SIGN-141", "time stamp: answer without a token")
 	}
 	return r.Token.FullBytes, nil
 }
@@ -164,14 +164,14 @@ type tstInfo struct {
 func ParseTimeStamp(token []byte) (*TimeStampInfo, error) {
 	sd, err := ParseSignedData(token)
 	if err != nil {
-		return nil, fmt.Errorf("Zeitstempel: %w", err)
+		return nil, msg.Errorf("PDX-SIGN-142", "time stamp: %w", err)
 	}
 	if !sd.ContentType.Equal(oidTSTInfo) {
-		return nil, errors.New("Zeitstempel: Inhalt ist kein TSTInfo")
+		return nil, msg.New("PDX-SIGN-143", "time stamp: the content is not a TSTInfo")
 	}
 	var ti tstInfo
 	if _, err := asn1.Unmarshal(sd.Content, &ti); err != nil {
-		return nil, fmt.Errorf("Zeitstempel: TSTInfo nicht lesbar: %v", err)
+		return nil, msg.Errorf("PDX-SIGN-144", "time stamp: TSTInfo not readable: %v", err)
 	}
 	return &TimeStampInfo{Time: ti.GenTime, Imprint: ti.Imprint.Hash, Hash: ti.Imprint.Alg.Algorithm,
 		Nonce: ti.Nonce, Serial: ti.Serial, Certificates: sd.Certificates}, nil
@@ -209,27 +209,27 @@ type signedData struct {
 func ParseSignedData(der []byte) (*SignedDataInfo, error) {
 	var ci contentInfo
 	if _, err := asn1.Unmarshal(der, &ci); err != nil {
-		return nil, fmt.Errorf("CMS nicht lesbar: %v", err)
+		return nil, msg.Errorf("PDX-SIGN-145", "CMS not readable: %v", err)
 	}
 	if !ci.Type.Equal(oidSignedData) {
-		return nil, errors.New("CMS enthält kein SignedData")
+		return nil, msg.New("PDX-SIGN-146", "CMS contains no SignedData")
 	}
 	var sd signedData
 	if _, err := asn1.Unmarshal(ci.Content.Bytes, &sd); err != nil {
-		return nil, fmt.Errorf("SignedData nicht lesbar: %v", err)
+		return nil, msg.Errorf("PDX-SIGN-147", "SignedData not readable: %v", err)
 	}
 	out := &SignedDataInfo{ContentType: sd.Encap.Type}
 	if len(sd.Encap.Content.Bytes) > 0 {
 		var oct []byte
 		if _, err := asn1.Unmarshal(sd.Encap.Content.Bytes, &oct); err != nil {
-			return nil, fmt.Errorf("Inhalt von SignedData nicht lesbar: %v", err)
+			return nil, msg.Errorf("PDX-SIGN-148", "content of SignedData not readable: %v", err)
 		}
 		out.Content = oct
 	}
 	if len(sd.Certs.Bytes) > 0 {
 		certs, err := x509.ParseCertificates(sd.Certs.Bytes)
 		if err != nil {
-			return nil, fmt.Errorf("Zertifikate in SignedData: %v", err)
+			return nil, msg.Errorf("PDX-SIGN-149", "certificates in SignedData: %v", err)
 		}
 		out.Certificates = certs
 	}
@@ -237,7 +237,7 @@ func ParseSignedData(der []byte) (*SignedDataInfo, error) {
 		var raw asn1.RawValue
 		var err error
 		if rest, err = asn1.Unmarshal(rest, &raw); err != nil {
-			return nil, fmt.Errorf("SignerInfo nicht lesbar: %v", err)
+			return nil, msg.Errorf("PDX-SIGN-150", "SignerInfo not readable: %v", err)
 		}
 		out.SignerInfos = append(out.SignerInfos, raw.FullBytes)
 	}

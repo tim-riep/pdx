@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/tim-riep/pdx/msg"
 	"github.com/tim-riep/pdx/pdf"
 )
 
@@ -39,10 +40,10 @@ func pdfaAllowAction(name string, part int, s, named pdf.Name) error {
 		allowed, clause = actionsA4, "ISO 19005-4 6.6.1"
 	}
 	if !slices.Contains(allowed, s) {
-		return fmt.Errorf("Profil %s: Aktion %s ist verboten, %s erlaubt nur %s", name, s, clause, names(allowed))
+		return msg.Errorf("PDX-CONF-101", "profile %s: action %s is forbidden, %s only allows %s", name, s, clause, names(allowed))
 	}
 	if s == "Named" && !slices.Contains(namedActions, named) {
-		return fmt.Errorf("Profil %s: Named-Aktion %s ist verboten, %s erlaubt nur %s", name, named, clause, names(namedActions))
+		return msg.Errorf("PDX-CONF-102", "profile %s: named action %s is forbidden, %s only allows %s", name, named, clause, names(namedActions))
 	}
 	return nil
 }
@@ -52,9 +53,9 @@ func pdfaAllowAA(name string, part int, owner pdf.Name, keys []pdf.Name) error {
 	if part != 4 {
 		switch owner {
 		case "Catalog", "Page":
-			return fmt.Errorf("Profil %s: ISO 19005-%d 6.5.2 verbietet Zusatzaktionen (AA) an %s", name, part, ownerLabel[owner])
+			return msg.Errorf("PDX-CONF-103", "profile %s: ISO 19005-%d 6.5.2 forbids additional actions (AA) on %s", name, part, ownerLabel[owner])
 		case "Widget", "Field":
-			return fmt.Errorf("Profil %s: ISO 19005-%d 6.4.1 verbietet Zusatzaktionen (AA) an %s", name, part, ownerLabel[owner])
+			return msg.Errorf("PDX-CONF-104", "profile %s: ISO 19005-%d 6.4.1 forbids additional actions (AA) on %s", name, part, ownerLabel[owner])
 		}
 		return nil
 	}
@@ -68,7 +69,7 @@ func pdfaAllowAA(name string, part int, owner pdf.Name, keys []pdf.Name) error {
 		}
 	}
 	if len(bad) > 0 {
-		return fmt.Errorf("Profil %s: Auslöser %s in AA an %s sind verboten, ISO 19005-4 6.6.3 erlaubt nur %s", name, names(bad), ownerLabel[owner], names(aaKeysA4))
+		return msg.Errorf("PDX-CONF-105", "profile %s: triggers %s in AA on %s are forbidden, ISO 19005-4 6.6.3 only allows %s", name, names(bad), ownerLabel[owner], names(aaKeysA4))
 	}
 	return nil
 }
@@ -76,11 +77,11 @@ func pdfaAllowAA(name string, part int, owner pdf.Name, keys []pdf.Name) error {
 // pdfaAllowWidgetAction forbids the entry A on widgets (ISO 19005-2 6.4.1,
 // ISO 19005-4 6.4.1).
 func pdfaAllowWidgetAction(name string, part int) error {
-	return fmt.Errorf("Profil %s: ISO 19005-%d 6.4.1 verbietet Aktionen (A) an Formularfeldern", name, part)
+	return msg.Errorf("PDX-CONF-106", "profile %s: ISO 19005-%d 6.4.1 forbids actions (A) on form fields", name, part)
 }
 
 var ownerLabel = map[pdf.Name]string{
-	"Catalog": "Katalog", "Page": "Seiten", "Widget": "Formularfeldern", "Field": "Formularfeldern", "Annot": "Annotationen",
+	"Catalog": "the catalog", "Page": "pages", "Widget": "form fields", "Field": "form fields", "Annot": "annotations",
 }
 
 // AllowAction checks an action.

@@ -12,6 +12,7 @@ import (
 
 	"github.com/boxesandglue/textshape/ot"
 	"github.com/boxesandglue/textshape/subset"
+	"github.com/tim-riep/pdx/msg"
 	"github.com/tim-riep/pdx/pdf"
 )
 
@@ -60,7 +61,7 @@ type Embedded struct {
 func Embed(d *pdf.Document, u *Usage) (*Embedded, error) {
 	f := u.Face
 	if !f.Embeddable() {
-		return nil, fmt.Errorf("Schrift %s darf laut Lizenz (OS/2 fsType) nicht eingebettet werden", f.PostScript)
+		return nil, msg.Errorf("PDX-FONT-101", "font %s must not be embedded according to its license (OS/2 fsType)", f.PostScript)
 	}
 	gids := u.GIDs()
 	in := subset.NewInput()
@@ -71,17 +72,17 @@ func Embed(d *pdf.Document, u *Usage) (*Embedded, error) {
 	}
 	plan, err := subset.CreatePlan(f.font, in)
 	if err != nil {
-		return nil, fmt.Errorf("Teilmenge von %s: %w", f.PostScript, err)
+		return nil, msg.Errorf("PDX-FONT-102", "subset of %s: %w", f.PostScript, err)
 	}
 	program, err := plan.Execute()
 	if err != nil {
-		return nil, fmt.Errorf("Teilmenge von %s: %w", f.PostScript, err)
+		return nil, msg.Errorf("PDX-FONT-102", "subset of %s: %w", f.PostScript, err)
 	}
 	if f.CFF {
 		// Only the CFF table is embedded, as FontFile3 /CIDFontType0C.
 		check, err := ot.ParseFont(program, 0)
 		if err != nil || !check.HasTable(ot.TagCFF) {
-			return nil, fmt.Errorf("Teilmenge von %s: CFF-Tabelle konnte nicht gebildet werden", f.PostScript)
+			return nil, msg.Errorf("PDX-FONT-103", "subset of %s: the CFF table could not be built", f.PostScript)
 		}
 		program, _ = check.TableData(ot.TagCFF)
 	}
@@ -97,7 +98,7 @@ func Embed(d *pdf.Document, u *Usage) (*Embedded, error) {
 	for _, g := range gids {
 		n, ok := plan.MapGlyph(ot.GlyphID(g))
 		if !ok {
-			return nil, fmt.Errorf("Teilmenge von %s: Glyphe %d fehlt", f.PostScript, g)
+			return nil, msg.Errorf("PDX-FONT-104", "subset of %s: glyph %d is missing", f.PostScript, g)
 		}
 		w := f.scale1000(f.Advance(g))
 		e.CID[g] = uint16(n)
@@ -204,7 +205,7 @@ func Embed(d *pdf.Document, u *Usage) (*Embedded, error) {
 	}
 	if len(unmapped) > 0 {
 		if err := d.Use(pdf.UnmappedGlyph); err != nil {
-			return nil, fmt.Errorf("Schrift %s, Glyphen %s: %w", f.PostScript, strings.Join(unmapped, ", "), err)
+			return nil, msg.Errorf("PDX-FONT-105", "font %s, glyphs %s: %w", f.PostScript, strings.Join(unmapped, ", "), err)
 		}
 	}
 	toUni := d.Add(pdf.NewFlateStream(nil, toUnicode(cm)))

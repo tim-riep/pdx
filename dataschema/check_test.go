@@ -39,16 +39,16 @@ func TestBroken(t *testing.T) {
 	cases := []struct {
 		name, old, new, id, msg string
 	}{
-		{"pfad", `bind="inv:seller/inv:name"/></text>`, `bind="inv:seller/inv:nam"/></text>`, "briefkopf-firma-name", "inv:nam gibt es unter inv:seller nicht"},
-		{"attribut", `bind="inv:quantity" format="menge"`, `bind="inv:quantity/@einheit" format="menge"`, "z-menge-f", "Attribut einheit"},
-		{"zahlformat", `bind="inv:description"`, `bind="inv:description" format="betrag"`, "z-leistung-f", "Zahlenformat betrag"},
-		{"datumsformat", `bind="inv:issueDate" format="datum"`, `bind="inv:totals/inv:net" format="datum"`, "rechnungsdatum-wert", "erwartet ist xs:date"},
-		{"kardinalität", `bind="inv:number" fontWeight`, `bind="inv:items/inv:item/inv:amount" fontWeight`, "rechnungsnummer-wert", "kann mehrfach vorkommen"},
-		{"ohne text", `bind="inv:number" fontWeight`, `bind="inv:seller" fontWeight`, "rechnungsnummer-wert", "keinen Textinhalt"},
+		{"pfad", `bind="inv:seller/inv:name"/></text>`, `bind="inv:seller/inv:nam"/></text>`, "briefkopf-firma-name", "there is no element inv:nam under inv:seller"},
+		{"attribut", `bind="inv:quantity" format="menge"`, `bind="inv:quantity/@einheit" format="menge"`, "z-menge-f", "attribute einheit"},
+		{"zahlformat", `bind="inv:description"`, `bind="inv:description" format="betrag"`, "z-leistung-f", "number format betrag"},
+		{"datumsformat", `bind="inv:issueDate" format="datum"`, `bind="inv:totals/inv:net" format="datum"`, "rechnungsdatum-wert", "expected is xs:date"},
+		{"kardinalität", `bind="inv:number" fontWeight`, `bind="inv:items/inv:item/inv:amount" fontWeight`, "rechnungsnummer-wert", "can occur several times"},
+		{"ohne text", `bind="inv:number" fontWeight`, `bind="inv:seller" fontWeight`, "rechnungsnummer-wert", "no text content"},
 		{"teilformular", `id="empfaenger" bind="inv:buyer"`, `id="empfaenger" bind="inv:items/inv:item"`, "empfaenger", "repeat"},
-		{"summe", `id="u-carry" format="betrag" of="inv:amount"`, `id="u-carry" format="betrag" of="inv:description"`, "u-carry", "nur Zahlen"},
-		{"datenwurzel", `dataRoot="inv:invoice"`, `dataRoot="inv:rechnung"`, "musterrechnung", "kein globales Element"},
-		{"präfix", `bind="inv:position"`, `bind="x:position"`, "z-pos-f", "Präfix"},
+		{"summe", `id="u-carry" format="betrag" of="inv:amount"`, `id="u-carry" format="betrag" of="inv:description"`, "u-carry", "only numbers"},
+		{"datenwurzel", `dataRoot="inv:invoice"`, `dataRoot="inv:rechnung"`, "musterrechnung", "not a global element"},
+		{"präfix", `bind="inv:position"`, `bind="x:position"`, "z-pos-f", "prefix"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

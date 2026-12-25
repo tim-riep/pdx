@@ -32,7 +32,6 @@ export {
     ContentEdit,
     DiffLine,
     Drop,
-    EInvoice,
     Field,
     FileChange,
     Info,

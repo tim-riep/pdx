@@ -19,6 +19,15 @@ type sequence struct {
 	page    *areatree.Page
 	m       *master
 	count   int // pages of this sequence
+	// carry are the footnotes continued from the previous page.
+	carry []item
+	sepH  map[*master]areatree.Length
+}
+
+// flowWidth are the measures of a region body on which the galley depends.
+type flowWidth struct {
+	w, colW areatree.Length
+	cols    int
 }
 
 func (e *engine) pageSequence(ps *tree.Node, rootProps *props.Computed) error {
@@ -40,7 +49,7 @@ func (e *engine) pageSequence(ps *tree.Node, rootProps *props.Computed) error {
 	default:
 		n, err := strconv.Atoi(v)
 		if err != nil || n < 1 {
-			return tree.Errorf(ps, "initial-page-number %q wird nicht unterstützt", v)
+			return tree.Errorf(ps, "PDX-FO-349", "initial-page-number %q is not supported", v)
 		}
 		e.pageNo = n - 1
 	}
@@ -56,18 +65,18 @@ func (e *engine) pageSequence(ps *tree.Node, rootProps *props.Computed) error {
 		case c.IsFO("static-content"):
 			name, _ := c.Attr("flow-name")
 			if _, dup := s.statics[name]; dup {
-				return tree.Errorf(c, "flow-name %q ist doppelt", name)
+				return tree.Errorf(c, "PDX-FO-350", "flow-name %q is a duplicate", name)
 			}
 			s.statics[name] = c
 		case c.IsFO("flow"):
 			if s.flow != nil {
-				return tree.Errorf(c, "mehr als ein fo:flow")
+				return tree.Errorf(c, "PDX-FO-351", "more than one fo:flow")
 			}
 			s.flow = c
 		}
 	}
 	if s.flow == nil {
-		return tree.Errorf(ps, "fo:flow fehlt")
+		return tree.Errorf(ps, "PDX-FO-352", "fo:flow is missing")
 	}
 	if err := s.paginate(); err != nil {
 		return err
@@ -80,17 +89,22 @@ func (e *engine) pageSequence(ps *tree.Node, rootProps *props.Computed) error {
 // laid out again from the break.
 func (s *sequence) galleyFor(m *master, skip ordinal, resume []resumePoint) ([]item, error) {
 	if name, _ := s.flow.Attr("flow-name"); name != m.bodyName {
-		return nil, tree.Errorf(s.flow, "flow-name %q passt nicht zur Region %q", name, m.bodyName)
+		return nil, tree.Errorf(s.flow, "PDX-FO-353", "flow-name %q does not match the region %q", name, m.bodyName)
 	}
-	fp, err := props.Compute(s.props, s.flow, m.body.W)
+	fp, err := props.Compute(s.props, s.flow, m.colW)
 	if err != nil {
 		return nil, err
 	}
-	g := newGalley(s.e, m.body.W, 0)
+	g := newGalley(s.e, m.colW, 0)
+	if m.cols > 1 {
+		g.fullW, g.colW = m.body.W, m.colW
+	}
 	g.skip, g.resume = skip, resume
 	if err := g.blocks(s.flow, fp); err != nil {
 		return nil, err
 	}
+	g.finish()
+	markRuns(g.items)
 	return g.items, nil
 }
 
@@ -109,7 +123,7 @@ func nextBox(items []item, pos int) (*item, bool) {
 // that one is taken (page-position="last" and "only").
 func (s *sequence) paginate() error {
 	var items []item
-	var width areatree.Length = -1
+	width := flowWidth{w: -1}
 	pos, empty := 0, 0
 	for {
 		if err := s.e.opts.Context.Err(); err != nil {
@@ -138,7 +152,7 @@ func (s *sequence) paginate() error {
 			continue
 		}
 		if unmapped {
-			return tree.Errorf(s.flow, "flow-name %q passt nicht zur Region %q", name, m.bodyName)
+			return tree.Errorf(s.flow, "PDX-FO-353", "flow-name %q does not match the region %q", name, m.bodyName)
 		}
 		if items, pos, err = s.adapt(m, items, pos, &width); err != nil {
 			return err
@@ -173,14 +187,22 @@ func (s *sequence) paginate() error {
 		}
 		if mLast == nil {
 		} else if mLast == m {
-			last = breakPage(items, pos, m.body.H) >= len(items)
+			f, err := s.fill(m, items, pos)
+			if err != nil {
+				return err
+			}
+			last = f.done(items)
 		} else {
 			w := width
 			li, lp, err := s.adapt(mLast, items, pos, &w)
 			if err != nil {
 				return err
 			}
-			if breakPage(li, lp, mLast.body.H) >= len(li) {
+			f, err := s.fill(mLast, li, lp)
+			if err != nil {
+				return err
+			}
+			if f.done(li) {
 				m, items, pos, width, last = mLast, li, lp, w, true
 			}
 		}
@@ -188,13 +210,17 @@ func (s *sequence) paginate() error {
 		if _, err := s.sel.pick(cond, true); err != nil {
 			return err
 		}
-		end := breakPage(items, pos, m.body.H)
+		f, err := s.fill(m, items, pos)
+		if err != nil {
+			return err
+		}
+		end := f.end
 		// If the page overflows because a keep must not be broken, and
 		// the next page has more space, this page stays empty. This way the keep
 		// is satisfied without overflow (XSL 1.1 4.8 allows both).
-		if empty < maxEmptyPages && overflows(items, pos, end, m.body.H) && !last {
+		if empty < maxEmptyPages && f.overflows() {
 			next := pageCond{number: s.e.pageNo + 2}
-			if nm, err := s.sel.pick(next, false); err == nil && nm != nil && nm.body.H > m.body.H {
+			if nm, err := s.sel.pick(next, false); err == nil && nm != nil && nm.body.H >= f.tallest() {
 				s.newPage(m)
 				if err := s.finishPage(); err != nil {
 					return err
@@ -204,15 +230,31 @@ func (s *sequence) paginate() error {
 			}
 		}
 		region := s.newPage(m)
-		if err := newPlacer(s.e, s.page, m.body, region).place(items[pos:end]); err != nil {
+		var seen map[any]*mkEvent
+		for _, sl := range f.slots {
+			ref := areatree.Rect{X: m.body.X + sl.x, Y: m.body.Y + sl.y, W: sl.w, H: m.body.H - sl.y}
+			pl := newPlacer(s.e, s.page, ref, region)
+			pl.seen = seen
+			if err := pl.place(items[sl.from:sl.to]); err != nil {
+				return err
+			}
+			seen = pl.seen
+		}
+		if err := s.placeNotes(m, f.notes, region); err != nil {
 			return err
 		}
+		s.carry = f.rest
 		empty = 0
 		if err := s.finishPage(); err != nil {
 			return err
 		}
-		if end >= len(items) {
+		if f.done(items) {
 			return nil
+		}
+		start := pos
+		pos = f.next
+		if end >= len(items) || f.next == start {
+			continue // only footnotes are left or filled the page
 		}
 		// odd-page and even-page force a blank page if needed.
 		if brk := items[end].brk; brk == "odd-page" || brk == "even-page" {
@@ -222,28 +264,7 @@ func (s *sequence) paginate() error {
 				}
 			}
 		}
-		pos = end + 1
 	}
-}
-
-// overflows reports whether the content items[pos:end] is taller than avail.
-func overflows(items []item, pos, end int, avail areatree.Length) bool {
-	var h areatree.Length
-	seen := false
-	for _, it := range items[pos:min(end, len(items))] {
-		switch it.kind {
-		case itBox:
-			h += it.h
-			seen = true
-		case itGlue:
-			if seen {
-				h += it.h
-			} else {
-				h += it.keep
-			}
-		}
-	}
-	return h > avail
 }
 
 // maxEmptyPages limits empty pages in a row for regions without area.
@@ -251,8 +272,9 @@ const maxEmptyPages = 8
 
 // adapt returns the galley for the width of the master. If the
 // width changes, it is regenerated from the current position.
-func (s *sequence) adapt(m *master, items []item, pos int, width *areatree.Length) ([]item, int, error) {
-	if m.body.W == *width {
+func (s *sequence) adapt(m *master, items []item, pos int, width *flowWidth) ([]item, int, error) {
+	mw := flowWidth{m.body.W, m.colW, m.cols}
+	if mw == *width {
 		return items, pos, nil
 	}
 	skip := ordinal{}
@@ -260,7 +282,7 @@ func (s *sequence) adapt(m *master, items []item, pos int, width *areatree.Lengt
 	if items != nil {
 		b, ok := nextBox(items, pos)
 		if !ok {
-			*width = m.body.W
+			*width = mw
 			return nil, 0, nil
 		}
 		skip, resume = b.ord, b.resume
@@ -269,7 +291,7 @@ func (s *sequence) adapt(m *master, items []item, pos int, width *areatree.Lengt
 	if err != nil {
 		return nil, 0, err
 	}
-	*width = m.body.W
+	*width = mw
 	return ni, 0, nil
 }
 
@@ -288,7 +310,7 @@ func (s *sequence) newPage(m *master) *areatree.Container {
 			s.e.recordDest(id, s.page, areatree.Point{}, "")
 		}
 	}
-	region := &areatree.Container{Kind: areatree.KindRegion, Rect: m.body, Source: m.bodyNode.Label(), ID: m.bodyNode.TemplateID()}
+	region := &areatree.Container{Kind: areatree.KindRegion, Rect: m.body, Background: m.bg, Source: m.bodyNode.Label(), ID: m.bodyNode.TemplateID()}
 	s.page.Areas = append(s.page.Areas, region)
 	return region
 }
@@ -296,22 +318,30 @@ func (s *sequence) newPage(m *master) *areatree.Container {
 // finishPage lays out the static content of the current page.
 func (s *sequence) finishPage() error {
 	for _, r := range s.m.regions {
+		cont := &areatree.Container{Kind: areatree.KindRegion, Rect: r.rect, Background: r.bg, Source: r.node.Label(), ID: r.node.TemplateID()}
 		sc, ok := s.statics[r.name]
 		if !ok {
+			if r.bg != nil {
+				s.page.Areas = append(s.page.Areas, cont)
+			}
 			continue
 		}
 		p, err := props.Compute(s.props, sc, r.rect.W)
 		if err != nil {
 			return err
 		}
-		cont := &areatree.Container{Kind: areatree.KindRegion, Rect: r.rect, Source: r.node.Label(), ID: r.node.TemplateID()}
 		s.page.Areas = append(s.page.Areas, cont)
 		g := newGalley(s.e, r.rect.W, s.page.Number)
 		g.page = s.page
 		if err := g.blocks(sc, p); err != nil {
 			return err
 		}
-		if err := newPlacer(s.e, s.page, r.rect, cont).place(g.items); err != nil {
+		g.finish()
+		pl := newPlacer(s.e, s.page, r.rect, cont)
+		if r.align != "before" {
+			pl.y += alignOffset(r.align, r.rect.H-contentHeight(g.items))
+		}
+		if err := pl.place(g.items); err != nil {
 			return err
 		}
 	}
@@ -366,7 +396,7 @@ func (s *sequence) needsBlank(count, last int) (bool, error) {
 	case "no-force":
 		return false, nil
 	default:
-		return false, tree.Errorf(s.node, "force-page-count %q ist ungültig", v)
+		return false, tree.Errorf(s.node, "PDX-FO-354", "force-page-count %q is invalid", v)
 	}
 }
 

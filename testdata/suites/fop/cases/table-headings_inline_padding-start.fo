@@ -15,7 +15,7 @@
   See the License for the specific language governing permissions and
   limitations under the License.
 -->
-<!-- Aus Apache FOP 2.11, test/layoutengine/standard-testcases/table-headings_inline_padding-start.xml -->
+<!-- From Apache FOP 2.11, test/layoutengine/standard-testcases/table-headings_inline_padding-start.xml -->
 <fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
       <fo:layout-master-set>
         <fo:simple-page-master master-name="normal" page-width="220pt" page-height="120pt" margin="10pt">

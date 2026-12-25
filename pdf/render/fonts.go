@@ -1,12 +1,12 @@
 package render
 
 import (
-	"fmt"
 	"math"
 	"strconv"
 
 	"github.com/tim-riep/pdx/areatree"
 	"github.com/tim-riep/pdx/font"
+	"github.com/tim-riep/pdx/msg"
 	"github.com/tim-riep/pdx/pdf"
 )
 
@@ -44,7 +44,7 @@ func (fs *fontSet) collect() error {
 			}
 			for _, gl := range g.Glyphs {
 				if gl.ID == 0 {
-					return fmt.Errorf("Seite %d: Glyph-Run nutzt die .notdef-Glyphe", p.Number)
+					return msg.Errorf("PDX-PDF-203", "page %d: a glyph run uses the .notdef glyph", p.Number)
 				}
 				u.Add(gl.ID, gl.Text)
 			}
@@ -58,11 +58,11 @@ func (fs *fontSet) usageFor(id areatree.FontID) (*font.Usage, error) {
 		return u, nil
 	}
 	if int(id) < 0 || int(id) >= len(fs.r.doc.Fonts) {
-		return nil, fmt.Errorf("Schrift %d ist im Dokument nicht deklariert", id)
+		return nil, msg.Errorf("PDX-PDF-204", "font %d is not declared in the document", id)
 	}
 	face, ok := fs.r.doc.Fonts[id].Source.(*font.Face)
 	if !ok {
-		return nil, fmt.Errorf("Schrift %d hat keine ladbare Schriftquelle", id)
+		return nil, msg.Errorf("PDX-PDF-205", "font %d has no loadable font source", id)
 	}
 	u := font.NewUsage(face)
 	fs.usage[id] = u
@@ -96,14 +96,17 @@ func (pc *pageCtx) glyphs(g *areatree.GlyphRun) error {
 	}
 	e, ok := pc.r.fonts.emb[g.Font]
 	if !ok {
-		return fmt.Errorf("Schrift %d wurde nicht eingebettet", g.Font)
+		return msg.Errorf("PDX-PDF-206", "font %d was not embedded", g.Font)
 	}
 	name := fontResName(g.Font)
 	pc.res.fonts.Set(name, e.Ref)
 
 	size := g.Size.Pt()
+	if g.Size == 0 {
+		return nil // allowed in XSL-FO, invisible
+	}
 	if size <= 0 {
-		return fmt.Errorf("Schriftgröße muss positiv sein")
+		return msg.Errorf("PDX-PDF-207", "the font size must be positive")
 	}
 	pc.c.Save()
 	if err := pc.fill(g.Color); err != nil {

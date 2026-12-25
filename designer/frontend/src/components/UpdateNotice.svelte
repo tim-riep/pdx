@@ -10,7 +10,7 @@
 
   const info = $derived(update.info);
   const notes = $derived(sanitizeNotes(info?.notesHtml));
-  const published = $derived(info?.publishedAt ? new Date(info.publishedAt).toLocaleDateString("de-DE") : "");
+  const published = $derived(info?.publishedAt ? new Date(info.publishedAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : "");
 
   // A link in the notes never opens inside the app window. Release pages of
   // pdx open in the browser, the service refuses every other address.

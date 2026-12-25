@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PT_PER_MM, fmtMM, gaps, snap, toMM } from "./geometry";
 
-describe("Längen", () => {
+describe("Lengths", () => {
   it("rechnet Einheiten in Millimeter um", () => {
     expect(toMM("20mm")).toBe(20);
     expect(toMM("2cm")).toBe(20);

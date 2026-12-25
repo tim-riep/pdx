@@ -15,7 +15,7 @@
   See the License for the specific language governing permissions and
   limitations under the License.
 -->
-<!-- Aus Apache FOP 2.11, test/layoutengine/standard-testcases/marker_page-number-citation_bugzilla45295.xml -->
+<!-- From Apache FOP 2.11, test/layoutengine/standard-testcases/marker_page-number-citation_bugzilla45295.xml -->
 <fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
       <fo:layout-master-set>
         <fo:simple-page-master master-name="first" margin-right="1.5cm" margin-left="1.5cm" margin-bottom="2cm" margin-top="1cm" page-width="21cm" page-height="29.7cm">

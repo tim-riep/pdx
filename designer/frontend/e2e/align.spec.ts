@@ -10,9 +10,9 @@ test("Ausrichten am Elternelement und an mehreren Elementen", async ({ page }) =
   await expect(y).toHaveValue("45mm");
 
   // Alone: align to the header.
-  await tools.getByRole("button", { name: "Oben", exact: true }).click();
+  await tools.getByRole("button", { name: "Top", exact: true }).click();
   await expect(y).toHaveValue("0mm");
-  await page.getByRole("button", { name: "Rückgängig", exact: true }).click();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(y).toHaveValue("45mm");
 
   // Shift+click on the invoice data (hit on the text inside).
@@ -20,9 +20,9 @@ test("Ausrichten am Elternelement und an mehreren Elementen", async ({ page }) =
   const mm = (72 / 25.4) * zoom;
   await page.locator('[data-page="1"]').click({ position: { x: 130 * mm, y: 52 * mm }, modifiers: ["Shift"] });
   await expect(page.locator('[data-extra="rechnungsdaten"]')).toBeVisible();
-  await expect(tools).toContainText("2 Elemente");
-  await tools.getByRole("button", { name: "Oben", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Rückgängig", exact: true })).toBeEnabled();
+  await expect(tools).toContainText("2 elements");
+  await tools.getByRole("button", { name: "Top", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Undo", exact: true })).toBeEnabled();
 
   // The invoice data now sits at the height of the address window.
   await selectInTree(page, ["seiten", "erste", "erste-kopf", "rechnungsdaten"]);

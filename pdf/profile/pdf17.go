@@ -18,9 +18,9 @@ func (PDF17) Name() string { return "pdf-1.7" }
 func (p PDF17) Allow(f pdf.Feature) error {
 	switch f {
 	case pdf.UnembeddedFont:
-		return deny(p, f, "pdx bettet jede Schrift ein")
+		return deny(p, f, "pdx embeds every font")
 	case pdf.ExternalContent:
-		return deny(p, f, "pdx schreibt nur in sich geschlossene Dateien")
+		return deny(p, f, "pdx only writes self-contained files")
 	}
 	return nil
 }

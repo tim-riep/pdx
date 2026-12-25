@@ -24,7 +24,7 @@ func TestTokens(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.Select != "farbe" {
+	if res.Select != "color" {
 		t.Fatalf("Auswahl %q", res.Select)
 	}
 	var names []string
@@ -40,27 +40,27 @@ func TestTokens(t *testing.T) {
 
 	// Use: color and length in style and element, also twice.
 	for _, cmd := range []model.Command{
-		{Op: "setAttr", Ref: "st-titel", Name: "color", Value: "$farbe"},
+		{Op: "setAttr", Ref: "st-titel", Name: "color", Value: "$color"},
 		{Op: "setAttr", Ref: "titel", Name: "padding", Value: "$abstand-m $abstand-m"},
-		{Op: "setAttr", Ref: "titel", Name: "border", Value: "0.5pt solid $farbe"},
-		{Op: "setAttr", Ref: "titel", Name: "presence", Value: "not($farbe)"},
+		{Op: "setAttr", Ref: "titel", Name: "border", Value: "0.5pt solid $color"},
+		{Op: "setAttr", Ref: "titel", Name: "presence", Value: "not($color)"},
 	} {
 		if _, err := ts.Apply("test", cmd); err != nil {
 			t.Fatalf("%+v: %v", cmd, err)
 		}
 	}
 	use, _ := ts.TokenUsage()
-	if use["farbe"] != 2 || use["abstand-m"] != 2 {
+	if use["color"] != 2 || use["abstand-m"] != 2 {
 		t.Fatalf("Verwendung %v (XPath zählt nicht)", use)
 	}
 
 	// Removing is not possible while in use.
-	if _, err := ts.Tokens(TokenOp{Op: "remove", ID: "farbe"}); err == nil || !strings.Contains(err.Error(), "2 Stellen") {
+	if _, err := ts.Tokens(TokenOp{Op: "remove", ID: "color"}); err == nil || !strings.Contains(err.Error(), "2 places") {
 		t.Fatalf("Entfernen trotz Verwendung: %v", err)
 	}
 
 	// Renaming updates all references, XPath stays, as one step.
-	if _, err := ts.Tokens(TokenOp{Op: "rename", ID: "farbe", NewID: "primaer"}); err != nil {
+	if _, err := ts.Tokens(TokenOp{Op: "rename", ID: "color", NewID: "primaer"}); err != nil {
 		t.Fatal(err)
 	}
 	if v := tpl().ByID("st-titel").Get("color", ""); v != "$primaer" {
@@ -69,7 +69,7 @@ func TestTokens(t *testing.T) {
 	if v := tpl().ByID("titel").Get("border", ""); v != "0.5pt solid $primaer" {
 		t.Fatalf("Rahmen: %q", v)
 	}
-	if v := tpl().ByID("titel").Get("presence", ""); v != "not($farbe)" {
+	if v := tpl().ByID("titel").Get("presence", ""); v != "not($color)" {
 		t.Fatalf("XPath verändert: %q", v)
 	}
 	if _, err := ts.Tokens(TokenOp{Op: "rename", ID: "abstand-m", NewID: "rand"}); err != nil {
@@ -118,17 +118,17 @@ func TestTokensRender(t *testing.T) {
 	if _, err := ts.Tokens(TokenOp{Op: "add", Kind: "font", ID: "gross"}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := ts.Apply("Schrift", model.Command{Op: "setAttr", Ref: "titel", Name: "font", Value: "$gross"}); err != nil {
+	if _, err := ts.Apply("Font", model.Command{Op: "setAttr", Ref: "titel", Name: "font", Value: "$gross"}); err != nil {
 		t.Fatal(err)
 	}
 	ps := runChecks(template.Write(c.doc.Pkg.Template), c.doc.Pkg.Files)
 	for _, p := range ps {
-		if p.Level == "Fehler" {
+		if p.Level == "error" {
 			t.Fatalf("Fehler mit Schrift-Token: %+v", p)
 		}
 	}
 	// Unknown token: the compiler reports it on the element.
-	if _, err := ts.Apply("Farbe", model.Command{Op: "setAttr", Ref: "titel", Name: "color", Value: "$fehlt"}); err != nil {
+	if _, err := ts.Apply("Color", model.Command{Op: "setAttr", Ref: "titel", Name: "color", Value: "$fehlt"}); err != nil {
 		t.Fatal(err)
 	}
 	ps = runChecks(template.Write(c.doc.Pkg.Template), c.doc.Pkg.Files)

@@ -67,10 +67,10 @@ func TestSchemaErrorsCarryID(t *testing.T) {
 		t.Errorf("Fehler ohne passende ID oder Position: %v", errs[0])
 	}
 	cases := map[string]string{
-		`<template xmlns="urn:falsch"/>`: "Namespace",
+		`<template xmlns="urn:falsch"/>`: "namespace",
 		`<template xmlns="https://github.com/tim-riep/pdx/ns/template/1" id="a" lang="de" version="1"><pageSet id="p"><pageMaster id="m"/></pageSet><body id="b"><unbekannt id="u"/></body></template>`:          "Schema",
 		`<template xmlns="https://github.com/tim-riep/pdx/ns/template/1" id="a" lang="de" version="1"><pageSet id="p"><pageMaster id="m"/></pageSet><body id="b"><text id="x"/><text id="x"/></body></template>`: "Schema",
-		`<template xmlns="https://github.com/tim-riep/pdx/ns/template/1" id="a" lang="de" version="1"><pageSet id="p">Text</pageSet></template>`:                                                                 "keinen Text",
+		`<template xmlns="https://github.com/tim-riep/pdx/ns/template/1" id="a" lang="de" version="1"><pageSet id="p">Text</pageSet></template>`:                                                                 "must not contain text",
 	}
 	for in, want := range cases {
 		if _, err := Parse([]byte(in)); err == nil || !strings.Contains(err.Error(), want) {

@@ -215,7 +215,7 @@ func (c *checker) path(i, end int, ctx string) (int, string) {
 		case t.is(".."):
 			if known {
 				if cur == "" || !strings.Contains(cur, "/") {
-					c.out = append(c.out, Problem{pos, stepEnd, "Der Pfad verlässt die Datenwurzel"})
+					c.out = append(c.out, Problem{pos, stepEnd, "the path leaves the data root"})
 					known = false
 				} else {
 					cur = cur[:strings.LastIndex(cur, "/")]
@@ -239,9 +239,9 @@ func (c *checker) path(i, end int, ctx string) (int, string) {
 				if !c.open(cur) {
 					where := cur
 					if where == "" {
-						where = "der Datenwurzel"
+						where = "the data root"
 					}
-					c.out = append(c.out, Problem{pos, stepEnd, fmt.Sprintf("%s gibt es unter %s nicht", step, where)})
+					c.out = append(c.out, Problem{pos, stepEnd, fmt.Sprintf("there is no %s under %s", step, where)})
 				}
 				known = false
 			}

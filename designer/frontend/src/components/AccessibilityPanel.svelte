@@ -71,7 +71,7 @@
         onclick={() => go(n.id)} data-struct={n.type} data-ref={n.id}>
         <span class="type">{typeLabel(n.type)}</span>
         {#if n.id && node(n.id)}<code>{n.id}</code>{/if}
-        {#if n.alt}<span class="alt" title={t("prop.alt")}>„{n.alt}“</span>{:else if n.text}<span class="text">{n.text}</span>{/if}
+        {#if n.alt}<span class="alt" title={t("prop.alt")}>"{n.alt}"</span>{:else if n.text}<span class="text">{n.text}</span>{/if}
         {#if n.lang}<span class="lang">{n.lang}</span>{/if}
       </button>
       {#if sib.length > 1}
@@ -103,7 +103,7 @@
     {#each a.problems as p, i (i)}
       <button class="item" disabled={!p.id} onclick={() => go(p.id)}>
         <span class="where">{p.id ? where(p.id) : t("problems.document")}</span>
-        <span>{p.msg}</span>
+        <span>{p.msg}{#if p.code} <code>{p.code}</code>{/if}</span>
       </button>
     {/each}
     {#if a.tree}
@@ -114,7 +114,7 @@
       {#each a.findings as f, i (i)}
         <button class="item" disabled={!f.id} onclick={() => go(f.id)} data-ref={f.id}>
           <span class="where">{f.id ? where(f.id) : t("problems.document")}{#if f.id && node(f.id)}<code>{f.id}</code>{/if}</span>
-          <span>{f.msg}</span>
+          <span>{f.msg}{#if f.code} <code>{f.code}</code>{/if}</span>
         </button>
       {/each}
       <p class="hint">{t("access.hint")}</p>

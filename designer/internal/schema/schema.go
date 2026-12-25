@@ -5,12 +5,12 @@ package schema
 
 import (
 	"encoding/xml"
-	"errors"
 	"fmt"
 	"sort"
 	"strings"
 
 	"github.com/tim-riep/pdx/dataschema"
+	"github.com/tim-riep/pdx/msg"
 	"github.com/tim-riep/pdx/template"
 	"github.com/tim-riep/pdx/template/pkg"
 )
@@ -84,7 +84,7 @@ func Load(p *pkg.Package) (*Schema, error) {
 		s.Roots = append(s.Roots, s.build(d, "", nil, 0))
 	}
 	if len(s.Roots) == 0 && root != "" {
-		return nil, fmt.Errorf("Datenwurzel %s nicht im Daten-XSD %s", root, main)
+		return nil, msg.Errorf("PDX-DES-261", "data root %s is not in the data XSD %s", root, main)
 	}
 	return s, nil
 }
@@ -173,7 +173,7 @@ func Context(t *template.Template, n *template.Node) (string, error) {
 		}
 	}
 	if ctx == "" {
-		return "", errors.New("die Vorlage hat keine Datenwurzel (dataRoot)")
+		return "", msg.New("PDX-DES-262", "the template has no data root (dataRoot)")
 	}
 	return ctx, nil
 }

@@ -7,7 +7,7 @@
   const info = $derived(xp.info && xp.infoExpr === xp.draft ? xp.info : null);
   const r = $derived(info?.result);
   const bad = $derived(!!r?.error || (info?.problems.length ?? 0) > 0);
-  const quote = (v: string) => `„${v.length > 40 ? v.slice(0, 39) + "…" : v}“`;
+  const quote = (v: string) => `"${v.length > 40 ? v.slice(0, 39) + "…" : v}"`;
 
   const summary = $derived.by(() => {
     if (!info) return "";

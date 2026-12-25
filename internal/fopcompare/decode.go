@@ -43,7 +43,7 @@ func Decode(ctx context.Context, pdf []byte) ([]Symbol, error) {
 	}
 	var z zbarXML
 	if err := xml.Unmarshal(data, &z); err != nil {
-		return nil, fmt.Errorf("zbar-Ausgabe: %w", err)
+		return nil, fmt.Errorf("zbar output: %w", err)
 	}
 	var out []Symbol
 	for _, s := range z.Sources {

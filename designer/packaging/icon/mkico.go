@@ -15,7 +15,7 @@ import (
 
 func main() {
 	if len(os.Args) < 3 {
-		fmt.Fprintln(os.Stderr, "Aufruf: go run mkico.go ausgabe.ico bild.png ...")
+		fmt.Fprintln(os.Stderr, "Usage: go run mkico.go output.ico image.png ...")
 		os.Exit(2)
 	}
 	var images [][]byte
@@ -30,7 +30,7 @@ func main() {
 			fail(fmt.Errorf("%s: %w", p, err))
 		}
 		if cfg.Width != cfg.Height || cfg.Width > 256 {
-			fail(fmt.Errorf("%s: quadratisch bis 256 Pixel verlangt, hat %dx%d", p, cfg.Width, cfg.Height))
+			fail(fmt.Errorf("%s: must be square up to 256 pixels, is %dx%d", p, cfg.Width, cfg.Height))
 		}
 		images = append(images, b)
 		dims = append(dims, [2]int{cfg.Width, cfg.Height})

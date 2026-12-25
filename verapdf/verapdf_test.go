@@ -39,7 +39,7 @@ func TestParseNonconforming(t *testing.T) {
 	}
 	var b bytes.Buffer
 	r.WriteText(&b)
-	for _, want := range []string{"nicht konform", "Klausel 6.2.4.3 Test 4", "und 1 weitere", "operators[1]/colorSpace[0]"} {
+	for _, want := range []string{"not conformant", "clause 6.2.4.3 test 4", "and 1 more", "operators[1]/colorSpace[0]"} {
 		if !strings.Contains(b.String(), want) {
 			t.Errorf("Textausgabe ohne %q:\n%s", want, b.String())
 		}

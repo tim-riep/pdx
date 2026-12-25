@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -14,6 +13,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/tim-riep/pdx/msg"
 )
 
 // releasesURL is GitHub's "latest release" endpoint for pdx. It excludes
@@ -117,7 +118,7 @@ func (s *UpdateService) Skip(version string) (UpdateSettings, error) {
 func (s *UpdateService) Check() UpdateInfo {
 	info := UpdateInfo{Current: Version}
 	if !s.Settings().Check {
-		info.Error = "Suche nach neuen Versionen ist ausgeschaltet"
+		info.Error = "looking for new versions is switched off"
 		return info
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -138,7 +139,7 @@ func (s *UpdateService) Check() UpdateInfo {
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		info.Error = fmt.Sprintf("GitHub antwortete mit %s", resp.Status)
+		info.Error = fmt.Sprintf("GitHub answered with %s", resp.Status)
 		return info
 	}
 	var rel struct {
@@ -161,7 +162,7 @@ func (s *UpdateService) Check() UpdateInfo {
 }
 
 // ErrNotReleasePage reports a URL outside the release pages of pdx.
-var ErrNotReleasePage = errors.New("nur Release-Seiten von pdx lassen sich öffnen")
+var ErrNotReleasePage = msg.New("PDX-DES-145", "only release pages of pdx can be opened")
 
 // Open shows a release page of pdx in the system's browser. Other addresses
 // are refused, so the UI cannot be used to open arbitrary links. Without

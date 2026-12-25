@@ -38,11 +38,11 @@ var fieldTypes = map[string]bool{"text": true, "checkbox": true, "radio": true, 
 func (pa *paragraph) formField(n, fn *tree.Node, p *props.Computed) error {
 	typ := attrOr(fn, "type", "")
 	if !fieldTypes[typ] {
-		return tree.Errorf(fn, "pdx:form-field: Feldtyp %q ist unbekannt", typ)
+		return tree.Errorf(fn, "PDX-FO-323", "pdx:form-field: unknown field type %q", typ)
 	}
 	name := attrOr(fn, "name", "")
 	if name == "" || strings.ContainsAny(name, ".") {
-		return tree.Errorf(fn, "pdx:form-field: name %q fehlt oder enthält einen Punkt", name)
+		return tree.Errorf(fn, "PDX-FO-324", "pdx:form-field: name %q is missing or contains a dot", name)
 	}
 	st, err := pa.style(n, p, nil)
 	if err != nil {
@@ -60,7 +60,7 @@ func (pa *paragraph) formField(n, fn *tree.Node, p *props.Computed) error {
 	}
 	if v := attrOr(fn, "max-length", ""); v != "" {
 		if f.MaxLength, err = strconv.Atoi(v); err != nil || f.MaxLength <= 0 {
-			return tree.Errorf(fn, "pdx:form-field: max-length %q ist keine positive Zahl", v)
+			return tree.Errorf(fn, "PDX-FO-325", "pdx:form-field: max-length %q is not a positive number", v)
 		}
 	}
 	for _, c := range fn.Children {
@@ -69,8 +69,17 @@ func (pa *paragraph) formField(n, fn *tree.Node, p *props.Computed) error {
 			f.Options = append(f.Options, areatree.FieldOption{Value: v, Label: attrOr(c, "label", v)})
 		}
 	}
+	texts := []string{f.Value}
+	for _, o := range f.Options {
+		texts = append(texts, o.Label)
+	}
+	for _, s := range texts {
+		if strings.ContainsFunc(s, font.RightToLeft) {
+			return tree.Errorf(fn, "PDX-FO-395", "pdx:form-field: text from right to left is not supported: %q", s)
+		}
+	}
 	if typ == "radio" && f.Export == "" {
-		return tree.Errorf(fn, "pdx:form-field: Optionsfeld ohne export")
+		return tree.Errorf(fn, "PDX-FO-326", "pdx:form-field: radio button without export")
 	}
 	// Natural size per field type, content-width and content-height take precedence.
 	line := p.FontSize * 12 / 10
@@ -97,7 +106,7 @@ func (pa *paragraph) formField(n, fn *tree.Node, p *props.Computed) error {
 	if err != nil {
 		return err
 	}
-	pa.pieces = append(pa.pieces, piece{kind: pGraphic, width: w, height: h, st: st,
+	pa.pieces = append(pa.pieces, piece{kind: pGraphic, width: w, height: h, shift: p.Shift, st: st,
 		widget: &widgetArt{field: f, st: st}})
 	return nil
 }
@@ -111,7 +120,7 @@ func fieldLength(n *tree.Node, name string, def, fontSize areatree.Length) (area
 	}
 	l, err := props.ParseLength(v, fontSize, def)
 	if err != nil || l <= 0 {
-		return 0, tree.Errorf(n, "%s %q ist für ein Formularfeld ungültig", name, v)
+		return 0, tree.Errorf(n, "PDX-FO-327", "%s %q is invalid for a form field", name, v)
 	}
 	return l, nil
 }

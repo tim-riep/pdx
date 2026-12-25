@@ -10,8 +10,8 @@ import (
 
 // declarations reads the pdx extensions in fo:declarations.
 //
-//	<pdx:attachment src="factur-x.xml" name="factur-x.xml" mime-type="text/xml"
-//	                relationship="Alternative" description="Invoice data"/>
+//	<pdx:attachment src="data.xml" name="data.xml" mime-type="text/xml"
+//	                relationship="Data" description="Invoice data"/>
 //	<pdx:metadata title="..." author="..." subject="..." keywords="..." creator="..."/>
 //
 // Apache FOP ignores elements of foreign namespaces in fo:declarations.
@@ -36,7 +36,7 @@ func (e *engine) declarations(d *tree.Node) error {
 				}
 			}
 		default:
-			return tree.Errorf(n, "unbekannte Erweiterung pdx:%s", n.Name)
+			return tree.Errorf(n, "PDX-FO-315", "unknown extension pdx:%s", n.Name)
 		}
 	}
 	return nil
@@ -45,16 +45,16 @@ func (e *engine) declarations(d *tree.Node) error {
 func (e *engine) attachment(n *tree.Node) error {
 	src, ok := n.Attr("src")
 	if !ok || srcURI(src) == "" {
-		return tree.Errorf(n, "pdx:attachment: src fehlt")
+		return tree.Errorf(n, "PDX-FO-316", "pdx:attachment: src is missing")
 	}
 	src = srcURI(src)
 	mime, ok := n.Attr("mime-type")
 	if !ok || mime == "" {
-		return tree.Errorf(n, "pdx:attachment: mime-type fehlt")
+		return tree.Errorf(n, "PDX-FO-317", "pdx:attachment: mime-type is missing")
 	}
 	data, err := e.opts.Resolver.Read(src)
 	if err != nil {
-		return tree.Errorf(n, "pdx:attachment %q: %v", src, err)
+		return tree.Errorf(n, "PDX-FO-318", "pdx:attachment %q: %v", src, err)
 	}
 	name := attrOr(n, "name", path.Base(strings.ReplaceAll(src, "\\", "/")))
 	e.doc.Attachments = append(e.doc.Attachments, areatree.Attachment{

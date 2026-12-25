@@ -1,13 +1,12 @@
 package app
 
 import (
-	"errors"
-	"fmt"
 	"strconv"
 	"strings"
 
 	"github.com/tim-riep/pdx/designer/internal/model"
 	"github.com/tim-riep/pdx/designer/internal/schema"
+	"github.com/tim-riep/pdx/msg"
 	"github.com/tim-riep/pdx/template"
 )
 
@@ -118,7 +117,7 @@ func (b *builder) cell(base string) *template.Node {
 func tableCommand(b *builder, n *template.Node, op TableOp) (model.Command, string, string, error) {
 	tbl := tableOf(n)
 	if tbl == nil {
-		return model.Command{}, "", "", errors.New("das Element liegt in keiner Tabelle")
+		return model.Command{}, "", "", msg.New("PDX-DES-126", "the element is not in a table")
 	}
 	cols := tbl.Elements("column")
 	col := op.Index
@@ -134,7 +133,7 @@ func tableCommand(b *builder, n *template.Node, op TableOp) (model.Command, stri
 		if col < 0 || col > len(cols) {
 			col = len(cols)
 		}
-		id := b.id(tbl.ID() + "-sp")
+		id := b.id(tbl.ID() + "-col")
 		// Column elements are at the start of the table.
 		cmds = append(cmds, model.Command{Op: "insert", Parent: model.Ref(tbl), Index: col,
 			XML: fragment(template.NewElement("column", template.Attr{Name: "id", Value: id}, template.Attr{Name: "width", Value: "1*"}))})
@@ -142,18 +141,18 @@ func tableCommand(b *builder, n *template.Node, op TableOp) (model.Command, stri
 			c, start := cellAt(row, col)
 			switch {
 			case c == nil:
-				cmds = append(cmds, model.Command{Op: "insert", Parent: model.Ref(row), Index: -1, XML: fragment(b.cell(row.ID() + "-z"))})
+				cmds = append(cmds, model.Command{Op: "insert", Parent: model.Ref(row), Index: -1, XML: fragment(b.cell(row.ID() + "-c"))})
 			case start < col:
 				// In the middle of a spanning cell: it becomes wider.
 				cmds = append(cmds, model.Command{Op: "setAttr", Ref: model.Ref(c), Name: "colspan", Value: strconv.Itoa(colspan(c) + 1)})
 			default:
-				cmds = append(cmds, model.Command{Op: "insert", Parent: model.Ref(row), Index: c.Index(), XML: fragment(b.cell(row.ID() + "-z"))})
+				cmds = append(cmds, model.Command{Op: "insert", Parent: model.Ref(row), Index: c.Index(), XML: fragment(b.cell(row.ID() + "-c"))})
 			}
 		}
-		return model.Command{Op: "batch", Cmds: cmds}, id, "Spalte einfügen", nil
+		return model.Command{Op: "batch", Cmds: cmds}, id, "Insert column", nil
 	case "removeColumn":
 		if len(cols) <= 1 {
-			return model.Command{}, "", "", errors.New("eine Tabelle braucht mindestens eine Spalte")
+			return model.Command{}, "", "", msg.New("PDX-DES-127", "a table needs at least one column")
 		}
 		if col < 0 || col >= len(cols) {
 			col = len(cols) - 1
@@ -173,7 +172,7 @@ func tableCommand(b *builder, n *template.Node, op TableOp) (model.Command, stri
 			}
 		}
 		cmds = append(cmds, model.Command{Op: "remove", Ref: model.Ref(cols[col])})
-		return model.Command{Op: "batch", Cmds: cmds}, model.Ref(tbl), "Spalte entfernen", nil
+		return model.Command{Op: "batch", Cmds: cmds}, model.Ref(tbl), "Remove column", nil
 	case "addRow":
 		section := n
 		index := op.Index
@@ -185,25 +184,25 @@ func tableCommand(b *builder, n *template.Node, op TableOp) (model.Command, stri
 			section, index = row.Parent, row.Index()+1
 		}
 		if section.Name != "header" && section.Name != "footer" && section.Name != "rows" {
-			return model.Command{}, "", "", fmt.Errorf("Zeilen gehören in Kopf, Fuß oder Zeilen der Tabelle, nicht in %s", section.Name)
+			return model.Command{}, "", "", msg.Errorf("PDX-DES-128", "rows belong in the header, footer or rows of the table, not in %s", section.Name)
 		}
-		row := template.NewElement("row", template.Attr{Name: "id", Value: b.id(section.ID() + "-zeile")})
+		row := template.NewElement("row", template.Attr{Name: "id", Value: b.id(section.ID() + "-row")})
 		for range cols {
-			row.InsertChild(-1, b.cell(row.ID()+"-z"))
+			row.InsertChild(-1, b.cell(row.ID()+"-c"))
 		}
-		return model.Command{Op: "insert", Parent: model.Ref(section), Index: index, XML: fragment(row)}, row.ID(), "Zeile einfügen", nil
+		return model.Command{Op: "insert", Parent: model.Ref(section), Index: index, XML: fragment(row)}, row.ID(), "Insert row", nil
 	case "addSection":
 		if op.Kind != "header" && op.Kind != "footer" {
-			return model.Command{}, "", "", fmt.Errorf("Abschnitt %q unbekannt", op.Kind)
+			return model.Command{}, "", "", msg.Errorf("PDX-DES-129", "unknown section %q", op.Kind)
 		}
 		if tbl.First(op.Kind) != nil {
-			return model.Command{}, "", "", fmt.Errorf("die Tabelle hat schon einen %s", map[string]string{"header": "Kopf", "footer": "Fuß"}[op.Kind])
+			return model.Command{}, "", "", msg.Errorf("PDX-DES-130", "the table already has a %s", op.Kind)
 		}
-		sec := template.NewElement(op.Kind, template.Attr{Name: "id", Value: b.id(tbl.ID() + "-" + map[string]string{"header": "kopf", "footer": "fuss"}[op.Kind])},
+		sec := template.NewElement(op.Kind, template.Attr{Name: "id", Value: b.id(tbl.ID() + "-" + op.Kind)},
 			template.Attr{Name: "repeat", Value: "true"})
-		row := template.NewElement("row", template.Attr{Name: "id", Value: b.id(sec.ID() + "-zeile")})
+		row := template.NewElement("row", template.Attr{Name: "id", Value: b.id(sec.ID() + "-row")})
 		for range cols {
-			row.InsertChild(-1, b.cell(row.ID()+"-z"))
+			row.InsertChild(-1, b.cell(row.ID()+"-c"))
 		}
 		sec.InsertChild(-1, row)
 		// Header after the columns, footer at the end.
@@ -212,10 +211,10 @@ func tableCommand(b *builder, n *template.Node, op TableOp) (model.Command, stri
 			index = len(cols)
 		}
 		return model.Command{Op: "insert", Parent: model.Ref(tbl), Index: index, XML: fragment(sec)}, sec.ID(),
-			map[string]string{"header": "Tabellenkopf einfügen", "footer": "Tabellenfuß einfügen"}[op.Kind], nil
+			map[string]string{"header": "Insert table header", "footer": "Insert table footer"}[op.Kind], nil
 	case "span":
 		if n.Name != "cell" {
-			return model.Command{}, "", "", errors.New("verbinden lassen sich nur Zellen")
+			return model.Command{}, "", "", msg.New("PDX-DES-131", "only cells can be merged")
 		}
 		want := op.Count
 		if want < 1 {
@@ -232,17 +231,17 @@ func tableCommand(b *builder, n *template.Node, op TableOp) (model.Command, stri
 					continue
 				}
 				if colspan(c) > need {
-					return model.Command{}, "", "", errors.New("die folgende Zelle ist breiter als die Lücke")
+					return model.Command{}, "", "", msg.New("PDX-DES-132", "the following cell is wider than the gap")
 				}
 				need -= colspan(c)
 				cmds = append(cmds, model.Command{Op: "remove", Ref: model.Ref(c)})
 			}
 			if need > 0 {
-				return model.Command{}, "", "", errors.New("rechts fehlen Zellen zum Verbinden")
+				return model.Command{}, "", "", msg.New("PDX-DES-133", "there are no cells to the right to merge")
 			}
 		} else {
 			for k := 0; k < have-want; k++ {
-				cmds = append(cmds, model.Command{Op: "insert", Parent: model.Ref(row), Index: n.Index() + 1, XML: fragment(b.cell(row.ID() + "-z"))})
+				cmds = append(cmds, model.Command{Op: "insert", Parent: model.Ref(row), Index: n.Index() + 1, XML: fragment(b.cell(row.ID() + "-c"))})
 			}
 		}
 		v := strconv.Itoa(want)
@@ -250,27 +249,27 @@ func tableCommand(b *builder, n *template.Node, op TableOp) (model.Command, stri
 			v = ""
 		}
 		cmds = append([]model.Command{{Op: "setAttr", Ref: model.Ref(n), Name: "colspan", Value: v}}, cmds...)
-		return model.Command{Op: "batch", Cmds: cmds}, model.Ref(n), "Zellen verbinden", nil
+		return model.Command{Op: "batch", Cmds: cmds}, model.Ref(n), "Merge cells", nil
 	case "sum":
 		if n.Name != "cell" {
-			return model.Command{}, "", "", errors.New("Summen stehen in Zellen")
+			return model.Command{}, "", "", msg.New("PDX-DES-134", "totals belong in cells")
 		}
 		if op.Kind != "subtotal" && op.Kind != "carryOver" && op.Kind != "total" {
-			return model.Command{}, "", "", fmt.Errorf("Summe %q unbekannt", op.Kind)
+			return model.Command{}, "", "", msg.Errorf("PDX-DES-135", "unknown total %q", op.Kind)
 		}
 		of, format := sumSource(tbl, columnOf(n), b.numeric)
 		if of == "" {
-			return model.Command{}, "", "", errors.New("in dieser Spalte steht kein gebundenes Feld, das sich summieren lässt")
+			return model.Command{}, "", "", msg.New("PDX-DES-136", "this column has no bound field that can be totaled")
 		}
-		sum := template.NewElement(op.Kind, template.Attr{Name: "id", Value: b.id(tbl.ID() + "-" + map[string]string{"subtotal": "zwischensumme", "carryOver": "uebertrag", "total": "summe"}[op.Kind])},
+		sum := template.NewElement(op.Kind, template.Attr{Name: "id", Value: b.id(tbl.ID() + "-" + map[string]string{"subtotal": "subtotal", "carryOver": "carry-over", "total": "total"}[op.Kind])},
 			template.Attr{Name: "of", Value: of})
 		if format != "" {
 			sum.SetAttr("format", format)
 		}
 		return model.Command{Op: "insert", Parent: model.Ref(n), Index: -1, XML: fragment(sum)}, sum.ID(),
-			map[string]string{"subtotal": "Zwischensumme einfügen", "carryOver": "Übertrag einfügen", "total": "Summe einfügen"}[op.Kind], nil
+			map[string]string{"subtotal": "Insert subtotal", "carryOver": "Insert carry-over", "total": "Insert total"}[op.Kind], nil
 	}
-	return model.Command{}, "", "", fmt.Errorf("Tabellenbefehl %q unbekannt", op.Op)
+	return model.Command{}, "", "", msg.Errorf("PDX-DES-137", "unknown table command %q", op.Op)
 }
 
 // sumSource returns the binding and format of the field in column col of the

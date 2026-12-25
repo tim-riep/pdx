@@ -75,7 +75,7 @@ func ReadExpect(path string) (*Expect, error) {
 		}
 		parts := strings.SplitN(l, " ", 4)
 		if len(parts) < 3 {
-			return nil, fmt.Errorf("%s:%d: Zeile unvollständig", path, n)
+			return nil, fmt.Errorf("%s:%d: incomplete line", path, n)
 		}
 		var ln Line
 		if ln.Page, err = strconv.Atoi(parts[0]); err != nil {
@@ -96,7 +96,7 @@ func ReadExpect(path string) (*Expect, error) {
 		e.Lines = append(e.Lines, ln)
 	}
 	if e.Pages < 0 {
-		return nil, fmt.Errorf("%s: pages fehlt", path)
+		return nil, fmt.Errorf("%s: pages is missing", path)
 	}
 	return e, sc.Err()
 }

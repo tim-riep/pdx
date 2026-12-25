@@ -94,10 +94,10 @@ func TestServePDF(t *testing.T) {
 		t.Fatalf("PDF: %d %s", w.Code, w.Header().Get("Content-Type"))
 	}
 	// Errors during generation come as text with template ID.
-	if _, err := NewTemplateService(c).Apply("Stil", model.Command{Op: "setAttr", Ref: "titel", Name: "style", Value: "st-basis"}); err != nil {
+	if _, err := NewTemplateService(c).Apply("Style", model.Command{Op: "setAttr", Ref: "titel", Name: "style", Value: "st-basis"}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := NewTemplateService(c).Apply("Farbe", model.Command{Op: "setAttr", Ref: "titel", Name: "color", Value: "$fehlt"}); err != nil {
+	if _, err := NewTemplateService(c).Apply("Color", model.Command{Op: "setAttr", Ref: "titel", Name: "color", Value: "$fehlt"}); err != nil {
 		t.Fatal(err)
 	}
 	w = httptest.NewRecorder()

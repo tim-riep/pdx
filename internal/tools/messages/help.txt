@@ -1,0 +1,208 @@
+PDX-CLI-101 Give the date like 2026-01-31T12:00:00Z.
+PDX-CLI-102 SOURCE_DATE_EPOCH takes seconds since 1970-01-01 UTC.
+PDX-CLI-103 The relationship is one of Source, Data, Alternative, Supplement and Unspecified.
+PDX-CLI-104 The file to attach cannot be read, the cause follows.
+PDX-CLI-105 Name the kind of key before the colon.
+PDX-CLI-106 Use pkcs12:FILE for a key file and remote:URL for a signing service.
+PDX-CLI-151 The password never comes from an argument, because other users of the machine could read it.
+PDX-CLI-152 The terminal does not allow hidden input.
+PDX-CLI-203 These options belong to templates.
+PDX-CLI-205 pdx without a command lists all commands.
+PDX-CLI-208 A template is a ZIP package or a directory with template.xml.
+PDX-GEN-101 Set Options.CreationDate. The library never uses the current time by itself, so that the same input yields the same bytes.
+PDX-GEN-190 Context for the file, the cause follows.
+PDX-GEN-191 Context for the file and position, the cause follows.
+PDX-FO-101 The FO file is not XML. The position comes from the parser.
+PDX-FO-102 Protection against excessive input. Split the document.
+PDX-FO-105 Protection against excessive input. Reduce the nesting.
+PDX-FO-106 Foreign elements are only allowed where FO provides for them, for example in fo:instream-foreign-object.
+PDX-FO-107 Put the text in an fo:block.
+PDX-FO-109 Save the file as UTF-8.
+PDX-FO-110 fo:marker is only allowed as the first child of block-level objects.
+PDX-FO-111 pdx implements a subset of XSL-FO 1.1, the README lists the elements.
+PDX-FO-112 The content model of XSL-FO 1.1 does not allow this child here.
+PDX-FO-201 The property before the colon has an invalid value, the cause follows.
+PDX-FO-202 A font size of 0 or less is not allowed.
+PDX-FO-203 The property does not know this value.
+PDX-FO-204 The shorthand contains a part that fits none of its properties.
+PDX-FO-205 XSL-FO knows the value, pdx does not implement it.
+PDX-FO-206 Allowed are none, hidden, solid, double, dotted, dashed, groove, ridge, inset and outset.
+PDX-FO-207 One of the values of the shorthand is invalid.
+PDX-FO-208 Add a unit, for example 12pt.
+PDX-FO-210 Give a length, a percentage or proportional-column-width().
+PDX-FO-212 Numbers and proportions cannot be mixed in sums.
+PDX-FO-213 Add a unit to the number.
+PDX-FO-214 One factor of a product must be a number.
+PDX-FO-216 Only a length can be divided by a number or a length.
+PDX-FO-219 The expression contains a name that is neither a function nor a known value.
+PDX-FO-223 Only list items provide the reference for label-end() and body-start().
+PDX-FO-225 The arguments of min() and max() must be of the same kind.
+PDX-FO-226 pdx knows abs, body-start, ceiling, floor, label-end, max, min, proportional-column-width and round.
+PDX-FO-228 The property has no reference for percentages.
+PDX-FO-231 A length needs a unit such as pt, mm, cm, in, pc, px or em. Only 0 works without.
+PDX-FO-232 Allowed are pt, mm, cm, in, pc, px and em.
+PDX-FO-233 Allowed are #rgb, #rrggbb, rgb(), rgb-icc() and the color names.
+PDX-FO-301 Set id on the target of the link.
+PDX-FO-302 Set id on the object whose page number is cited.
+PDX-FO-303 Page numbers change the layout again in every pass. Give the page number a fixed width or reserve space.
+PDX-FO-304 Every id may occur only once in the document.
+PDX-FO-309 page-width and page-height must be positive and at most 14400 pt.
+PDX-FO-311 Reduce margin of the page master or of fo:region-body.
+PDX-FO-312 The image cannot be read, the cause follows.
+PDX-FO-313 Context for the position, the cause follows.
+PDX-FO-315 The namespace of pdx knows attachment, barcode and form-field.
+PDX-FO-319 Other vocabularies are not supported.
+PDX-FO-324 Every field needs a name. The dot is the separator of field hierarchies in PDF.
+PDX-FO-326 Every radio button needs the value it stands for.
+PDX-FO-331 Set content-width or content-height, or give the image a resolution.
+PDX-FO-332 The length before the colon is invalid, the cause follows.
+PDX-FO-335 Move the object out of the inline content, or into an fo:block.
+PDX-FO-345 master-reference must name an fo:simple-page-master or fo:page-sequence-master.
+PDX-FO-346 Add an alternative without conditions as the last one.
+PDX-FO-347 Raise maximum-repeats, or let the last sub-sequence repeat without a limit.
+PDX-FO-348 pdx loads nothing over the network. Store the file locally.
+PDX-FO-349 Allowed are auto, auto-odd, auto-even and a positive number.
+PDX-FO-353 flow-name must be the region-name of a region of the page master.
+PDX-FO-357 Check number-columns-spanned and the number of columns.
+PDX-FO-358 Check number-columns-spanned, number-rows-spanned and column-number.
+PDX-FO-398 The program was started without access to files.
+PDX-FO-401 Probably a typing error. The property is ignored.
+PDX-FO-402 The document is typeset as if the property were missing. --strict turns this warning into an error.
+PDX-FO-403 Foreign elements only have an effect in fo:declarations and fo:instream-foreign-object.
+PDX-FO-404 The attribute is an extension of another formatter.
+PDX-FO-491 The paragraph has no width, check indents and column widths.
+PDX-FONT-101 The manufacturer forbids embedding. PDF/A requires it, so choose another font.
+PDX-FONT-102 The font file is probably damaged, the cause follows.
+PDX-FONT-109 Use a TrueType font or an OpenType font with CFF outlines.
+PDX-FONT-112 Add the font with --font or under assets/ of the template, or use sans-serif, serif or monospace.
+PDX-FONT-116 Choose a TrueType font for form fields.
+PDX-FONT-190 The font lacks characters, and the built-in fonts do not have them either. PDF/A forbids the replacement glyph. Add a font that contains them.
+PDX-IMG-101 The type is recognized by content, not by the file extension.
+PDX-IMG-103 Reduce the image.
+PDX-IMG-106 Save the image as baseline or progressive JPEG.
+PDX-IMG-109 Save the image with 8 bits per component.
+PDX-IMG-114 Reduce the image.
+PDX-BAR-110 Length, country and check digits are verified.
+PDX-BAR-112 Between 0.01 and 999999999.99 with a point as the separator.
+PDX-BAR-113 The standard EPC069-12 allows only one of the two.
+PDX-BAR-115 Shorten name, reference or text.
+PDX-TPL-101 template.xml is not XML. The position comes from the parser.
+PDX-TPL-103 Declare the namespace with xmlns on the element template.
+PDX-TPL-105 pdx no longer creates e-invoices. An XML file can still be attached.
+PDX-TPL-111 The template violates its schema template-v1.xsd, the violated rule follows.
+PDX-TPL-203 Limit for a single file in the package.
+PDX-TPL-204 Limit for the whole package, protection against ZIP bombs.
+PDX-TPL-207 Paths are relative, without .. and with / as the separator.
+PDX-TPL-208 Move the file to one of the folders.
+PDX-TPL-210 Add the file or correct the reference.
+PDX-TPL-301 Choose another prefix in namespaces.
+PDX-TPL-303 Positioned content has no natural height.
+PDX-TPL-306 Add a string in resources for this language.
+PDX-TPL-308 Declare a locale with patterns in formats.
+PDX-TPL-309 Add the pattern to the locale of the language.
+PDX-TPL-312 Both lengths need units that can be converted into each other.
+PDX-TPL-319 The data cannot be processed, the cause follows.
+PDX-TPL-320 The data is not well-formed XML.
+PDX-TPL-381 Declare the token in tokens or correct the name.
+PDX-TPL-391 The generated stylesheet does not compile, usually because of an invalid XPath expression in the named element.
+PDX-TPL-402 Set dataRoot on the element template.
+PDX-TPL-405 Input fields need a path of element names and one attribute at most, without predicates and functions.
+PDX-TPL-408 Reduce maxLength or widen the data XSD.
+PDX-TPL-410 Set repeat="true" or bind a single node.
+PDX-TPL-411 Check whether the binding of the table is right.
+PDX-TPL-415 Bind a table or a repeating subform, or select one node with a predicate.
+PDX-TPL-417 Number formats need a numeric type.
+PDX-TPL-422 The data XSD does not know the name. Check the spelling and the prefix.
+PDX-TPL-424 The data XSD cannot be read, the cause follows.
+PDX-TPL-425 The data XSD is invalid, the cause follows.
+PDX-TPL-451 Add a data XSD, then pdx check finds wrong bindings.
+PDX-TPL-452 The sample data violates the data XSD.
+PDX-DATA-102 The data cannot be processed, the cause follows.
+PDX-DATA-103 --strict needs a data XSD in the package.
+PDX-DATA-104 The data violates the data XSD, the violated rules follow with line and column.
+PDX-DATA-105 Files of a template must be in its package.
+PDX-DATA-121 The template cannot process this data, for example because of a value that is not a number.
+PDX-DATA-201 pdx reads forms that it created with a template.
+PDX-DATA-202 The PDF was not created by pdx or was changed by another program.
+PDX-DATA-204 Give base data with --data or set dataRoot in the template.
+PDX-DATA-205 The PDF was created with another version of the template.
+PDX-DATA-351 Remove the DOCTYPE from the data.
+PDX-PDF-201 Only images may use CMYK. Give colors as RGB.
+PDX-PDF-203 The font lacks a character, see PDX-FONT-190.
+PDX-PDF-301 The file does not start with %PDF-.
+PDX-PDF-303 Remove the encryption first.
+PDX-PDF-317 Protection against decompression bombs.
+PDX-PDF-403 PDF/UA requires all content to be tagged or marked as an artifact.
+PDX-CONF-107 Use a PDF/A-3 or PDF/A-4f profile for other attachments.
+PDX-CONF-108 Convert the attachment to PDF/A, or use a PDF/A-3 or PDF/A-4f profile.
+PDX-CONF-112 PDF/UA-1 fits PDF/A-2 and PDF/A-3, PDF/UA-2 fits PDF/A-4.
+PDX-CONF-151 The profile forbids a feature: "profile … forbids …", with the clause of the standard.
+PDX-CONF-201 PDF/UA requires a title. Set title on the template or dc:title in fo:declarations.
+PDX-CONF-202 Screen readers need the language. Set lang on the template or xml:lang on fo:root.
+PDX-CONF-203 Describe the image with alt, or mark it as decoration.
+PDX-CONF-204 PDF/UA-1 requires headings to start with H1.
+PDX-CONF-205 PDF/UA-1 forbids skipping heading levels.
+PDX-CONF-206 Mark the header row or give the header cells a scope.
+PDX-CONF-207 Set label on the field, screen readers announce it.
+PDX-CONF-251 Attach a file, or use the profile pdfa-4.
+PDX-CONF-255 Allowed are Source, Data, Alternative, Supplement, Unspecified and, with PDF/A-4, also FormData, Schema and EncryptedPayload.
+PDX-SIGN-110 Give the address with --tsa.
+PDX-SIGN-119 The certificate chain is longer than expected. Raise the reserved size (PDFOptions.Reserve).
+PDX-SIGN-122 B-LT and B-LTA embed the whole chain. Add the intermediate certificates to the key file.
+PDX-SIGN-125 B-LT and B-LTA embed the revocation status, the service of the issuer must be reachable.
+PDX-SIGN-127 Wrong password or damaged file, the cause follows.
+PDX-SIGN-129 The token must not travel unencrypted.
+PDX-VERA-103 The PDF claims no conformance. Give the profile with --profile.
+PDX-VERA-107 PDX_VERAPDF=local forbids Docker. Install the named version.
+PDX-VERA-151 pdx verify calls veraPDF, which is not part of pdx.
+PDX-SRV-105 The record was not rendered. Split the batch or raise batchTimeout.
+PDX-SRV-108 The API key must not travel unencrypted.
+PDX-SRV-201 The findings name the parameters.
+PDX-SRV-203 The findings name the entries.
+PDX-SRV-204 All slots for rendering are busy. Try again after Retry-After.
+PDX-SRV-207 Send the key as Authorization: Bearer or X-API-Key.
+PDX-SRV-208 Extend rights of the key in the configuration.
+PDX-SRV-209 Raise the limit in the configuration or reduce the body.
+PDX-SRV-212 The findings carry their own codes.
+PDX-SRV-214 The findings carry their own codes.
+PDX-SRV-223 The findings carry their own codes.
+PDX-DES-101 The Designer runs in a browser (server mode). Enter the path instead.
+PDX-DES-102 Load an XSD in the Data panel first.
+PDX-DES-103 The data XSD has changed. Drag the node again.
+PDX-DES-104 Drop repeated nodes and groups on the canvas next to the text.
+PDX-DES-108 The field was moved or deleted in the meantime.
+PDX-DES-109 The image cannot be read, the cause follows.
+PDX-DES-111 The backup was already restored or discarded.
+PDX-DES-112 Connect with address and API key in the Publish dialog.
+PDX-DES-119 The schema cannot be read, the cause follows.
+PDX-DES-120 The XSD declares several global elements. Choose the one the documents start with.
+PDX-DES-121 Replacing with a comparison needs an existing data XSD.
+PDX-DES-123 The template format does not allow this child here.
+PDX-DES-132 Reduce the span of the following cell first.
+PDX-DES-136 Totals need a field with a numeric type from the data XSD in the rows of the column.
+PDX-DES-140 A name starts with a letter and contains letters, digits, hyphen, dot and underscore.
+PDX-DES-142 Remove the references with $name first.
+PDX-DES-146 The condition refers to a node that the data XSD does not know. Such a condition is never met.
+PDX-DES-160 veraPDF ended with an error, its message follows.
+PDX-DES-162 The findings follow. The Problems panel leads to the elements.
+PDX-DES-203 A change failed and could not be reverted. Save a copy and open the template again.
+PDX-DES-212 The new content is not valid XML of the template format.
+PDX-DES-213 The inserted part is not valid XML of the template format.
+PDX-DES-216 Use Save as.
+PDX-DES-217 The element was deleted or renamed in the meantime.
+PDX-DES-219 The message names the expected form.
+PDX-DES-261 dataRoot must name a global element of the data XSD.
+PDX-FO-113 pdx sets text from left to right only. Ignoring the property would set the text in the wrong order.
+PDX-FO-391 Footnotes belong into the flow. In static content, markers, other footnotes and absolutely positioned containers there is no page area for them.
+PDX-FO-392 fo:footnote consists of the citation in fo:inline and the text in fo:footnote-body.
+PDX-FO-394 Reduce column-count or column-gap, or widen the region.
+PDX-FO-395 pdx sets text from left to right only.
+PDX-FONT-117 pdx sets text from left to right only. Hebrew, Arabic and other scripts from right to left would come out in the wrong order.
+PDX-SVG-102 The limit protects against drawings that take too much time or memory.
+PDX-SVG-103 The file or fo:instream-foreign-object must contain an svg:svg.
+PDX-SVG-104 Give width and height or a viewBox on the svg element.
+PDX-SVG-105 The limit protects against drawings that take too much time or memory.
+PDX-SVG-106 A use element must not contain itself, not even through other elements.
+PDX-SVG-107 The limit protects against drawings that take too much time or memory.
+PDX-FO-406 The words are not broken. See the README for the languages with hyphenation.
+PDX-FO-407 The words are not broken. Set xml:lang or language on fo:root or the element.

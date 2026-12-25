@@ -1,17 +1,19 @@
 // Package hyph hyphenates words with Liang's algorithm (1983) using
-// TeX hyphenation patterns from hyph-utf8. Embedded are German in reformed
-// spelling (de-1996) and American English (en-us), licenses in
-// patterns/README.md.
+// TeX hyphenation patterns from hyph-utf8. It covers the official languages
+// of the European Union: most with embedded patterns (licenses in
+// patterns/README.md), Czech, Finnish, Hungarian, Latvian, Maltese, Romanian
+// and Swedish with rules.
 package hyph
 
 import (
 	"bufio"
 	"bytes"
 	"embed"
-	"fmt"
 	"strings"
 	"sync"
 	"unicode"
+
+	"github.com/tim-riep/pdx/msg"
 )
 
 //go:embed patterns/*.txt
@@ -25,6 +27,7 @@ type Patterns struct {
 	// LeftMin and RightMin are the minimum number of letters before and after a
 	// hyphenation point, as specified by the patterns.
 	LeftMin, RightMin int
+	rules             *rules // instead of patterns
 }
 
 // Parse reads patterns in the hyph-utf8 text format (one pattern per line,
@@ -51,7 +54,7 @@ func Parse(pat, hyp []byte, left, right int) (*Patterns, error) {
 		}
 		vals = append(vals, pending)
 		if len(letters) == 0 {
-			return nil, fmt.Errorf("Trennmuster %q ohne Buchstaben", line)
+			return nil, msg.Errorf("PDX-FONT-201", "hyphenation pattern %q without letters", line)
 		}
 		key := string(letters)
 		p.pats[key] = vals
@@ -82,8 +85,9 @@ func Parse(pat, hyp []byte, left, right int) (*Patterns, error) {
 
 // Hyphenate returns the hyphenation points of a word as the number of
 // characters before the point. Only letter sequences are considered,
-// punctuation at the start and end is left untouched. left and right are the
-// minimum number of characters before and after a hyphenation point
+// punctuation at the start and end is left untouched. The parts of a word with
+// apostrophes ("dell'università") are hyphenated on their own. left and right
+// are the minimum number of characters before and after a hyphenation point
 // (hyphenation-remain- and -push-character-count), 0 uses the pattern values.
 func (p *Patterns) Hyphenate(word string, left, right int) []int {
 	runes := []rune(word)
@@ -94,12 +98,24 @@ func (p *Patterns) Hyphenate(word string, left, right int) []int {
 	for end > start && !unicode.IsLetter(runes[end-1]) {
 		end--
 	}
-	core := runes[start:end]
-	for _, r := range core {
-		if !unicode.IsLetter(r) {
+	var out []int
+	from := start
+	for i := start; i <= end; i++ {
+		switch {
+		case i == end || runes[i] == '\'' || runes[i] == '’':
+			for _, c := range p.letters(runes[from:i], left, right) {
+				out = append(out, from+c)
+			}
+			from = i + 1
+		case !unicode.IsLetter(runes[i]):
 			return nil // compound expressions with digits or symbols
 		}
 	}
+	return out
+}
+
+// letters hyphenates a sequence of letters.
+func (p *Patterns) letters(core []rune, left, right int) []int {
 	left = max(left, p.LeftMin, 1)
 	right = max(right, p.RightMin, 1)
 	if len(core) < left+right {
@@ -112,6 +128,8 @@ func (p *Patterns) Hyphenate(word string, left, right int) []int {
 	var cuts []int
 	if ex, ok := p.exceptions[string(lower)]; ok {
 		cuts = ex
+	} else if p.rules != nil {
+		cuts = p.rules.cuts(lower)
 	} else {
 		w := append(append([]rune{'.'}, lower...), '.')
 		vals := make([]uint8, len(w)+1)
@@ -137,7 +155,7 @@ func (p *Patterns) Hyphenate(word string, left, right int) []int {
 	var out []int
 	for _, c := range cuts {
 		if c >= left && len(core)-c >= right {
-			out = append(out, start+c)
+			out = append(out, c)
 		}
 	}
 	return out
@@ -148,28 +166,57 @@ var (
 	cache = map[string]*Patterns{}
 )
 
-// languages maps language codes to the embedded patterns. English
-// variants use the American patterns, German in Switzerland and in
-// Austria uses the German ones.
+// languages maps language codes to the embedded patterns or, without a file,
+// to rules. A code with a country takes precedence. English is American
+// English except in the United Kingdom and in the EU countries Ireland and
+// Malta. German in Austria and Switzerland uses the German patterns.
 var languages = map[string]struct {
 	file        string
 	left, right int
 }{
-	"de": {"de-1996", 2, 2},
-	"en": {"en-us", 2, 3},
+	"bg":    {"bg", 2, 2},
+	"cs":    {"", 2, 2},
+	"da":    {"da", 2, 2},
+	"de":    {"de-1996", 2, 2},
+	"el":    {"el-monoton", 2, 2},
+	"en":    {"en-us", 2, 3},
+	"en-gb": {"en-gb", 2, 3},
+	"en-ie": {"en-gb", 2, 3},
+	"en-mt": {"en-gb", 2, 3},
+	"es":    {"es", 2, 2},
+	"et":    {"et", 2, 2},
+	"fi":    {"", 2, 2},
+	"fr":    {"fr", 2, 2},
+	"ga":    {"ga", 2, 3},
+	"hr":    {"hr", 2, 2},
+	"hu":    {"", 2, 2},
+	"it":    {"it", 2, 2},
+	"lt":    {"lt", 2, 2},
+	"lv":    {"", 2, 2},
+	"mt":    {"", 2, 2},
+	"nl":    {"nl", 2, 2},
+	"pl":    {"pl", 2, 2},
+	"pt":    {"pt", 2, 3},
+	"ro":    {"", 2, 2},
+	"sk":    {"sk", 2, 3},
+	"sl":    {"sl", 2, 2},
+	"sv":    {"", 2, 2},
 }
 
 // ForLanguage returns the patterns for a language given as BCP 47 or XSL
 // (language and country), such as "de", "de-DE" or "en-GB". ok is false if
 // no patterns are available.
 func ForLanguage(lang string) (*Patterns, bool, error) {
-	l := strings.ToLower(strings.TrimSpace(lang))
-	if i := strings.IndexAny(l, "-_"); i > 0 {
-		l = l[:i]
-	}
+	l := strings.ReplaceAll(strings.ToLower(strings.TrimSpace(lang)), "_", "-")
 	spec, ok := languages[l]
 	if !ok {
-		return nil, false, nil
+		l, _, _ = strings.Cut(l, "-")
+		if spec, ok = languages[l]; !ok {
+			return nil, false, nil
+		}
+	}
+	if spec.file == "" {
+		return &Patterns{rules: rulesets[l], LeftMin: spec.left, RightMin: spec.right}, true, nil
 	}
 	mu.Lock()
 	defer mu.Unlock()
@@ -183,7 +230,7 @@ func ForLanguage(lang string) (*Patterns, bool, error) {
 	hyp, _ := files.ReadFile("patterns/" + spec.file + ".hyp.txt")
 	p, err := Parse(pat, hyp, spec.left, spec.right)
 	if err != nil {
-		return nil, false, fmt.Errorf("Trennmuster %s: %w", spec.file, err)
+		return nil, false, msg.Errorf("PDX-FONT-202", "hyphenation patterns %s: %w", spec.file, err)
 	}
 	cache[spec.file] = p
 	return p, true, nil

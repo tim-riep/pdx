@@ -3,11 +3,11 @@ import { dragData, muster } from "./helpers";
 
 test("XSD laden, Felder und Tabelle ziehen, Vorschau wechseln", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Neu", exact: true }).first().click();
-  await expect(page.getByTestId("doc-title")).toHaveText("Neue Vorlage");
+  await page.getByRole("button", { name: "New", exact: true }).first().click();
+  await expect(page.getByTestId("doc-title")).toHaveText("New template");
 
-  await page.getByRole("tab", { name: "Daten" }).click();
-  await page.getByRole("button", { name: "XSD laden" }).click();
+  await page.getByRole("tab", { name: "Data" }).click();
+  await page.getByRole("button", { name: "Load XSD" }).click();
   const box = page.getByRole("dialog").getByRole("textbox");
   await box.fill(`${muster}/schema/invoice.xsd`);
   await box.press("Enter");
@@ -22,15 +22,15 @@ test("XSD laden, Felder und Tabelle ziehen, Vorschau wechseln", async ({ page })
   // A repeated node becomes a table.
   await data.locator('[data-path="d:invoice/d:items"] .twisty').click();
   await dragData(page, data.locator('[data-path="d:invoice/d:items/d:item"]'), pageEl, { x: 100, y: 200 });
-  await expect(page.getByTestId("inspector").locator("header strong")).toHaveText("Tabelle");
+  await expect(page.getByTestId("inspector").locator("header strong")).toHaveText("Table");
   await expect(page.getByTestId("inspector").locator('[data-prop="bind"] input')).toHaveValue("d:items/d:item");
 
   // The draft shows placeholders, the table has three rows.
-  await expect(page.getByTestId("render-info")).toContainText("1 Seite");
-  await page.getByRole("tab", { name: "Hierarchie" }).click();
+  await expect(page.getByTestId("render-info")).toContainText("1 page");
+  await page.getByRole("tab", { name: "Hierarchy" }).click();
   await expect(page.getByTestId("hierarchy").getByText("item", { exact: true })).toBeVisible();
 
-  await page.getByRole("tab", { name: "Vorschau" }).click();
+  await page.getByRole("tab", { name: "Preview" }).click();
   await expect(page.locator("[data-page]")).toHaveCount(1);
-  await page.getByRole("tab", { name: "Entwurf" }).click();
+  await page.getByRole("tab", { name: "Design" }).click();
 });

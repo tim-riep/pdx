@@ -15,7 +15,7 @@
   See the License for the specific language governing permissions and
   limitations under the License.
 -->
-<!-- Aus Apache FOP 2.11, test/layoutengine/standard-testcases/table_empty_footer.xml -->
+<!-- From Apache FOP 2.11, test/layoutengine/standard-testcases/table_empty_footer.xml -->
 <fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
    <fo:layout-master-set>
     <fo:simple-page-master master-name="simple" page-height="27.9cm" page-width="21.6cm">

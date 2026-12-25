@@ -39,7 +39,7 @@ export function askPath(title: string): Promise<string | null> {
 
 // Without native dialogs (server build in the browser) the path is asked for.
 function noDialogs(e: unknown): boolean {
-  return message(e).includes("nicht verfügbar");
+  return message(e).includes("not available");
 }
 
 export const newProject = () => run(() => ProjectAPI.New());

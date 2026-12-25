@@ -8,7 +8,7 @@
   import { askPath, project, ui } from "../lib/project.svelte";
   import { RenderAPI, message } from "../lib/api";
 
-  const unavailable = (e: unknown) => message(e).includes("nicht verfügbar");
+  const unavailable = (e: unknown) => message(e).includes("not available");
 
   // Save via the system dialog, in the browser via the path prompt.
   async function savePDF() {

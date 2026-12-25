@@ -1,0 +1,8 @@
+MarkInfo Marked true, language "en", 0 artifact texts
+Document lang="en"
+  P "With profile, embedded unchanged:"
+  Div
+    Figure alt="Stripes in cyan, magenta, yellow and black"
+  P "Without profile, converted to sRGB:"
+  Div
+    Figure alt="Stripes in cyan, magenta, yellow and black"

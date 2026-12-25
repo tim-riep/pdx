@@ -23,7 +23,7 @@ func TestIsNewer(t *testing.T) {
 		{"0.3.3", "0.3.2-4-gabc123-dirty", true},
 		{"0.3.2", "0.3.2+build", false},
 		{"", "0.3.2", false},
-		{"neu", "0.3.2", false},
+		{"new", "0.3.2", false},
 		{"0.3.3", "dev", false},
 		{"0.-1", "0.0", false},
 	} {

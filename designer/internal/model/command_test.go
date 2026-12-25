@@ -28,13 +28,13 @@ func TestCommands(t *testing.T) {
 		cmd   Command
 		check func() bool
 	}{
-		{"Breite", Command{Op: "setAttr", Ref: "adressfenster", Name: "w", Value: "90mm"},
+		{"Width", Command{Op: "setAttr", Ref: "adressfenster", Name: "w", Value: "90mm"},
 			func() bool { return d.Pkg.Template.ByID("adressfenster").Get("w", "") == "90mm" }},
 		{"Ohne Abstand", Command{Op: "setAttr", Ref: "summen", Name: "spaceBefore", Value: ""},
 			func() bool { _, ok := d.Pkg.Template.ByID("summen").Attr("spaceBefore"); return !ok }},
-		{"Text einfügen", Command{Op: "insert", Parent: "summen", Index: 0, XML: `<text id="hinweis">Zahlbar sofort</text>`},
+		{"Insert Text", Command{Op: "insert", Parent: "summen", Index: 0, XML: `<text id="hinweis">Zahlbar sofort</text>`},
 			func() bool { return d.Pkg.Template.ByID("hinweis").Index() == 0 }},
-		{"Verschieben", Command{Op: "move", Ref: "hinweis", Parent: "inhalt", Index: -1},
+		{"Move", Command{Op: "move", Ref: "hinweis", Parent: "inhalt", Index: -1},
 			func() bool { return d.Pkg.Template.ByID("hinweis").Parent.ID() == "inhalt" }},
 		{"Entfernen", Command{Op: "remove", Ref: "steuer"},
 			func() bool { return d.Pkg.Template.ByID("steuer") == nil }},
@@ -136,7 +136,7 @@ func TestSaveAfterUndo(t *testing.T) {
 }
 
 func TestParseFragmentErrors(t *testing.T) {
-	if _, err := parseFragment(""); err == nil || !strings.Contains(err.Error(), "kein Element") {
+	if _, err := parseFragment(""); err == nil || !strings.Contains(err.Error(), "no element") {
 		t.Errorf("leeres Fragment: %v", err)
 	}
 }
@@ -156,10 +156,10 @@ func BenchmarkApplyUndo(b *testing.B) {
 func TestValueMessages(t *testing.T) {
 	d := muster(t)
 	cases := map[string]Command{
-		"Länge":     {Op: "setAttr", Ref: "adressfenster", Name: "x", Value: "zwanzig"},
-		"Farbe":     {Op: "setAttr", Ref: "summen", Name: "color", Value: "#12"},
-		"einer der": {Op: "setAttr", Ref: "adressfenster", Name: "layout", Value: "schräg"},
-		"Pflicht":   {Op: "setAttr", Ref: "adressfenster", Name: "layout", Value: ""},
+		"a length":   {Op: "setAttr", Ref: "adressfenster", Name: "x", Value: "zwanzig"},
+		"a color":    {Op: "setAttr", Ref: "summen", Name: "color", Value: "#12"},
+		"one of the": {Op: "setAttr", Ref: "adressfenster", Name: "layout", Value: "schräg"},
+		"required":   {Op: "setAttr", Ref: "adressfenster", Name: "layout", Value: ""},
 	}
 	for want, c := range cases {
 		err := d.Apply("x", c)

@@ -11,10 +11,10 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
-	"fmt"
 	"sync"
 
 	"github.com/boxesandglue/textshape/ot"
+	"github.com/tim-riep/pdx/msg"
 )
 
 // Face is a loaded font.
@@ -45,6 +45,10 @@ type Face struct {
 	FixedPitch bool
 	// Ascender, Descender, LineGap, CapHeight and XHeight in font units.
 	Ascender, Descender, LineGap, CapHeight, XHeight int
+	// Underline and Strikeout position the lines of text decoration in font
+	// units: distance of the upper edge from the baseline (positive upward)
+	// and thickness.
+	Underline, Strikeout Stroke
 	// BBox is the font box in font units (xMin, yMin, xMax, yMax).
 	BBox [4]int
 	// ItalicAngle in Grad.
@@ -53,37 +57,40 @@ type Face struct {
 	FsType uint16
 }
 
+// Stroke is a line of text decoration in font units.
+type Stroke struct{ Top, Thickness int }
+
 // Load loads a font from TTF, OTF or TTC data. For collections index
 // selects the font. Load does not panic on broken data but
 // returns an error.
 func Load(data []byte, index int) (f *Face, err error) {
 	defer func() {
 		if r := recover(); r != nil {
-			f, err = nil, fmt.Errorf("Schrift nicht lesbar: %v", r)
+			f, err = nil, msg.Errorf("PDX-FONT-106", "font not readable: %v", r)
 		}
 	}()
 	fnt, err := ot.ParseFont(data, index)
 	if err != nil {
-		return nil, fmt.Errorf("Schrift nicht lesbar: %w", err)
+		return nil, msg.Errorf("PDX-FONT-107", "font not readable: %w", err)
 	}
 	for _, tag := range []ot.Tag{ot.TagHead, ot.TagHhea, ot.TagHmtx, ot.TagCmap} {
 		if !fnt.HasTable(tag) {
-			return nil, fmt.Errorf("Schrift unvollständig: Tabelle %s fehlt", tag)
+			return nil, msg.Errorf("PDX-FONT-108", "font incomplete: table %s is missing", tag)
 		}
 	}
 	if !fnt.HasTable(ot.TagGlyf) && !fnt.HasTable(ot.TagCFF) {
-		return nil, fmt.Errorf("Schrift hat weder glyf- noch CFF-Konturen (CFF2 und Bitmap-Schriften werden nicht unterstützt)")
+		return nil, msg.Errorf("PDX-FONT-109", "the font has neither glyf nor CFF outlines (CFF2 and bitmap fonts are not supported)")
 	}
 	face, err := ot.NewFace(fnt)
 	if err != nil {
-		return nil, fmt.Errorf("Schrift nicht lesbar: %w", err)
+		return nil, msg.Errorf("PDX-FONT-107", "font not readable: %w", err)
 	}
 	if face.Upem() == 0 || face.Cmap() == nil {
-		return nil, fmt.Errorf("Schrift unvollständig: unitsPerEm oder cmap fehlt")
+		return nil, msg.Errorf("PDX-FONT-110", "font incomplete: unitsPerEm or cmap is missing")
 	}
 	shaper, err := ot.NewShaperFromFace(face)
 	if err != nil {
-		return nil, fmt.Errorf("Shaper nicht initialisierbar: %w", err)
+		return nil, msg.Errorf("PDX-FONT-111", "the shaper cannot be initialized: %w", err)
 	}
 	sum := sha256.Sum256(data)
 	f = &Face{
@@ -114,7 +121,7 @@ func Load(data []byte, index int) (f *Face, err error) {
 		f.Weight = 400
 	}
 	if f.PostScript == "" {
-		f.PostScript = "Schrift-" + f.key
+		f.PostScript = "Font-" + f.key
 	}
 	if f.CapHeight == 0 {
 		f.CapHeight = f.Ascender
@@ -131,6 +138,20 @@ func Load(data []byte, index int) (f *Face, err error) {
 				f.Ascender, f.Descender, f.LineGap = asc, desc, gap
 			}
 		}
+		if len(os2) >= 30 {
+			f.Strikeout = Stroke{Thickness: int(int16(binary.BigEndian.Uint16(os2[26:28]))), Top: int(int16(binary.BigEndian.Uint16(os2[28:30])))}
+		}
+	}
+	if post, err := fnt.TableData(ot.TagPost); err == nil && len(post) >= 12 {
+		f.Underline = Stroke{Top: int(int16(binary.BigEndian.Uint16(post[8:10]))), Thickness: int(int16(binary.BigEndian.Uint16(post[10:12])))}
+	}
+	// Fonts without usable values get common ones.
+	upem := int(f.upem)
+	if f.Underline.Thickness <= 0 || f.Underline.Top >= 0 {
+		f.Underline = Stroke{Top: -upem / 10, Thickness: upem / 20}
+	}
+	if f.Strikeout.Thickness <= 0 || f.Strikeout.Top <= 0 {
+		f.Strikeout = Stroke{Top: upem * 3 / 10, Thickness: upem / 20}
 	}
 	return f, nil
 }

@@ -64,7 +64,7 @@ func detectLicense(name, text string) string {
 	case strings.Contains(head, "SIL OPEN FONT LICENSE") || strings.Contains(head, "Open Font License"):
 		return "OFL-1.1"
 	case strings.Contains(name, "hyph-utf8"):
-		return "MIT, frei mit Hinweis"
+		return "MIT, free with notice"
 	case strings.Contains(head, "Apache License") && strings.Contains(head, "Version 2.0"):
 		return "Apache-2.0"
 	case strings.Contains(head, "Mozilla Public License"):

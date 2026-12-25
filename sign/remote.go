@@ -8,12 +8,12 @@ import (
 	"crypto/rsa"
 	"crypto/x509"
 	"encoding/json"
-	"errors"
-	"fmt"
 	"io"
 	"net/http"
 	"strings"
 	"time"
+
+	"github.com/tim-riep/pdx/msg"
 )
 
 // RemoteSigner signs via a signing service, the key stays with the
@@ -45,7 +45,7 @@ var hashNames = map[crypto.Hash]string{crypto.SHA256: "SHA-256", crypto.SHA384: 
 func NewRemoteSigner(ctx context.Context, url, token string, client *http.Client) (*RemoteSigner, error) {
 	url = strings.TrimSuffix(url, "/")
 	if !strings.HasPrefix(url, "https://") && !strings.HasPrefix(url, "http://127.0.0.1") && !strings.HasPrefix(url, "http://localhost") {
-		return nil, fmt.Errorf("Signaturdienst %s: nur HTTPS ist erlaubt", url)
+		return nil, msg.Errorf("PDX-SIGN-129", "signing service %s: only HTTPS is allowed", url)
 	}
 	if client == nil {
 		client = &http.Client{Timeout: 30 * time.Second}
@@ -60,12 +60,12 @@ func NewRemoteSigner(ctx context.Context, url, token string, client *http.Client
 	for _, der := range resp.Certificates {
 		c, err := x509.ParseCertificate(der)
 		if err != nil {
-			return nil, fmt.Errorf("Signaturdienst: Zertifikat nicht lesbar: %v", err)
+			return nil, msg.Errorf("PDX-SIGN-130", "signing service: certificate not readable: %v", err)
 		}
 		r.chain = append(r.chain, c)
 	}
 	if len(r.chain) == 0 {
-		return nil, errors.New("Signaturdienst liefert kein Zertifikat")
+		return nil, msg.New("PDX-SIGN-131", "the signing service returns no certificate")
 	}
 	return r, nil
 }
@@ -78,7 +78,7 @@ func (r *RemoteSigner) Certificates() []*x509.Certificate { return r.chain }
 func (r *RemoteSigner) SignDigest(ctx context.Context, hash crypto.Hash, digest []byte) ([]byte, error) {
 	name, ok := hashNames[hash]
 	if !ok {
-		return nil, fmt.Errorf("Hashverfahren %v wird nicht unterstützt", hash)
+		return nil, msg.Errorf("PDX-SIGN-104", "hash algorithm %v is not supported", hash)
 	}
 	var resp struct {
 		Signature []byte `json:"signature"`
@@ -94,7 +94,7 @@ func (r *RemoteSigner) SignDigest(ctx context.Context, hash crypto.Hash, digest 
 		valid = rsa.VerifyPKCS1v15(pub, hash, digest, resp.Signature) == nil
 	}
 	if !valid {
-		return nil, errors.New("Signaturdienst: Signatur passt nicht zum Zertifikat")
+		return nil, msg.New("PDX-SIGN-132", "signing service: the signature does not match the certificate")
 	}
 	return resp.Signature, nil
 }
@@ -120,18 +120,18 @@ func (r *RemoteSigner) call(ctx context.Context, method, path string, in, out an
 	}
 	resp, err := r.Client.Do(req)
 	if err != nil {
-		return fmt.Errorf("Signaturdienst: %w", err)
+		return msg.Errorf("PDX-SIGN-133", "signing service: %w", err)
 	}
 	defer resp.Body.Close()
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxRemoteResponse))
 	if err != nil {
-		return fmt.Errorf("Signaturdienst: %w", err)
+		return msg.Errorf("PDX-SIGN-133", "signing service: %w", err)
 	}
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("Signaturdienst %s antwortet mit %s", path, resp.Status)
+		return msg.Errorf("PDX-SIGN-134", "signing service %s answers with %s", path, resp.Status)
 	}
 	if err := json.Unmarshal(raw, out); err != nil {
-		return fmt.Errorf("Signaturdienst %s: Antwort nicht lesbar", path)
+		return msg.Errorf("PDX-SIGN-135", "signing service %s: answer not readable", path)
 	}
 	return nil
 }

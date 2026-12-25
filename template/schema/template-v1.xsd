@@ -168,6 +168,25 @@
         <xs:enumeration value="end"/><xs:enumeration value="justify"/>
       </xs:restriction></xs:simpleType>
     </xs:attribute>
+    <xs:attribute name="textDecoration">
+      <xs:annotation><xs:documentation>Line at the text. It runs through all contained elements, none ends it.</xs:documentation></xs:annotation>
+      <xs:simpleType><xs:restriction base="xs:token">
+        <xs:enumeration value="none"/><xs:enumeration value="underline"/><xs:enumeration value="overline"/>
+        <xs:enumeration value="lineThrough"/>
+      </xs:restriction></xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="textTransform">
+      <xs:simpleType><xs:restriction base="xs:token">
+        <xs:enumeration value="none"/><xs:enumeration value="uppercase"/>
+        <xs:enumeration value="lowercase"/><xs:enumeration value="capitalize"/>
+      </xs:restriction></xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="letterSpacing" type="Length">
+      <xs:annotation><xs:documentation>Additional space between the letters, negative values bring them closer.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="wordSpacing" type="Length">
+      <xs:annotation><xs:documentation>Additional space between the words, negative values bring them closer.</xs:documentation></xs:annotation>
+    </xs:attribute>
     <xs:attribute name="lineHeight" type="xs:string"/>
     <xs:attribute name="spaceBefore" type="Length"/>
     <xs:attribute name="spaceAfter" type="Length"/>
@@ -193,7 +212,6 @@
         <xs:element ref="pageSet"/>
         <xs:element ref="body"/>
         <xs:element ref="attachments" minOccurs="0"/>
-        <xs:element ref="einvoice" minOccurs="0"/>
       </xs:sequence>
       <xs:attribute name="id" type="xs:ID" use="required"/>
       <xs:attribute name="version" type="xs:string" use="required" fixed="1"/>
@@ -470,6 +488,12 @@
       <xs:attributeGroup ref="common"/>
       <xs:attributeGroup ref="styleAttrs"/>
       <xs:attribute name="href" type="xs:anyURI"/>
+      <xs:attribute name="baselineShift">
+        <xs:annotation><xs:documentation>Superscript or subscript. The font size stays as it is, fontSize sets a smaller one.</xs:documentation></xs:annotation>
+        <xs:simpleType><xs:restriction base="xs:token">
+          <xs:enumeration value="baseline"/><xs:enumeration value="super"/><xs:enumeration value="sub"/>
+        </xs:restriction></xs:simpleType>
+      </xs:attribute>
     </xs:complexType>
   </xs:element>
 
@@ -766,21 +790,6 @@
     <xs:complexType><xs:attributeGroup ref="sum"/></xs:complexType>
   </xs:element>
 
-  <!-- E-invoice -->
-
-  <xs:element name="einvoice">
-    <xs:annotation><xs:documentation>Hybrid invoice according to Factur-X and ZUGFeRD: the data (CII) is embedded as factur-x.xml. The conformance level is derived from the guideline ID of the data.</xs:documentation></xs:annotation>
-    <xs:complexType>
-      <xs:attribute name="id" type="xs:ID" use="required"/>
-      <xs:attribute name="afRelationship">
-        <xs:annotation><xs:documentation>Relationship of the XML to the PDF. If not specified, Data for MINIMUM and BASIC WL, otherwise Alternative.</xs:documentation></xs:annotation>
-        <xs:simpleType><xs:restriction base="xs:token">
-          <xs:enumeration value="Data"/><xs:enumeration value="Alternative"/><xs:enumeration value="Source"/>
-        </xs:restriction></xs:simpleType>
-      </xs:attribute>
-    </xs:complexType>
-  </xs:element>
-
   <!-- Attachments -->
 
   <xs:element name="attachments">
@@ -791,7 +800,7 @@
             <xs:attribute name="id" type="xs:ID" use="required"/>
             <xs:attribute name="name" type="xs:string" use="required"/>
             <xs:attribute name="source" use="required">
-              <xs:annotation><xs:documentation>data: the input data itself (such as factur-x.xml), otherwise a path in the template package.</xs:documentation></xs:annotation>
+              <xs:annotation><xs:documentation>data: the input data itself, otherwise a path in the template package.</xs:documentation></xs:annotation>
               <xs:simpleType><xs:restriction base="xs:string"/></xs:simpleType>
             </xs:attribute>
             <xs:attribute name="mimeType" type="xs:string" use="required"/>

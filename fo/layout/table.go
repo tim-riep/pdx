@@ -221,6 +221,7 @@ func (g *galley) layoutCellAt(c *cellLayout, content *tree.Node, tbl *tableCtx, 
 	if err := sg.blocks(content, &inside); err != nil {
 		return err
 	}
+	sg.finish()
 	c.items = sg.items
 	c.contentH, c.bounds = measure(sg.items)
 	// Breaks at the start and end of the cell content apply before and after the
@@ -230,7 +231,7 @@ func (g *galley) layoutCellAt(c *cellLayout, content *tree.Node, tbl *tableCtx, 
 		c.leadBrk = sg.items[0].brk
 	}
 	// Likewise keeps at the start and end of the cell content (XSL 1.1 4.8).
-	c.leadKeep, c.trailKeep = sg.leadKeep, sg.keepNext
+	c.leadKeep, c.trailKeep = sg.leadKeep, sg.keepNext.page
 	return nil
 }
 
@@ -398,12 +399,12 @@ func sortLengths(v []areatree.Length) {
 // emitRow appends the slices of a row to the galley.
 func (g *galley) emitRow(r *rowLayout, before int) error {
 	if r.node.IsFO("table-row") {
-		g.keepPrev = max(g.keepPrev, keepValue(r.node, "keep-with-previous"))
+		g.keepPrev = g.keepPrev.max(keepOf(r.node, "keep-with-previous"))
 		if b := breakValue(r.node, "break-before"); b != "" && !r.skipBreakBefore {
 			g.brk = b
 		}
 		defer func() {
-			g.keepNext = max(g.keepNext, keepValue(r.node, "keep-with-next"))
+			g.keepNext = g.keepNext.max(keepOf(r.node, "keep-with-next"))
 			if b := breakValue(r.node, "break-after"); b != "" && !r.skipBreakAfter {
 				g.brk = b
 			}
@@ -427,11 +428,15 @@ func (g *galley) emitRow(r *rowLayout, before int) error {
 	if r.leadBrk != "" {
 		g.brk = r.leadBrk
 	}
-	g.keepPrev = max(g.keepPrev, r.leadKeep)
+	g.keepPrev = g.keepPrev.max(keepBoth(r.leadKeep))
 	for k := 0; k+1 < len(r.slices); k++ {
 		pen := before
 		if k > 0 {
 			pen = max(r.keep, r.sliceKeep[k])
+			if r.tbl != nil && r.sec != secBody {
+				// Header and footer only break if they are taller than a page.
+				pen = max(pen, penaltyInf-1)
+			}
 			if b, ok := r.forced[k]; ok {
 				g.brk = b
 			}
@@ -447,13 +452,38 @@ func (g *galley) emitRow(r *rowLayout, before int) error {
 		if k > 0 {
 			rs = rowResume(r, k)
 		}
-		g.box(item{h: h, path: g.path(), ord: o, row: r, slice: k, resume: rs}, pen)
+		g.box(item{h: h, path: g.path(), ord: o, row: r, slice: k, resume: rs, notes: r.pageNotes(k)}, pen)
 	}
 	if r.trailBrk != "" {
 		g.brk = r.trailBrk
 	}
-	g.keepNext = max(g.keepNext, r.trailKeep)
+	g.keepNext = g.keepNext.max(keepBoth(r.trailKeep))
 	return nil
+}
+
+// keepPair is a keep as a penalty: page for page breaks, col for breaks
+// between the columns of a page, where within-page has no effect.
+type keepPair struct{ page, col int }
+
+func (k keepPair) max(o keepPair) keepPair {
+	return keepPair{max(k.page, o.page), max(k.col, o.col)}
+}
+
+// keepBoth is a keep that applies equally to pages and columns.
+func keepBoth(k int) keepPair { return keepPair{k, k} }
+
+// keepOf reads a keep of a block for page and column breaks.
+func keepOf(n *tree.Node, prop string) keepPair {
+	k := keepBoth(keepValue(n, prop))
+	if _, all := n.Attr(prop); all || k.page == 0 {
+		return k
+	}
+	if _, page := n.Attr(prop + ".within-page"); page {
+		v, _ := n.Attr(prop + ".within-column")
+		k.col = keepStrength(v)
+		k.page = max(k.page, k.col)
+	}
+	return k
 }
 
 // keepValue translates a keep value into a penalty.
@@ -474,6 +504,10 @@ func keepValue(n *tree.Node, prop string) int {
 			v = "always"
 		}
 	}
+	return keepStrength(v)
+}
+
+func keepStrength(v string) int {
 	switch v {
 	case "", "auto":
 		return 0
@@ -634,7 +668,7 @@ func (g *galley) table(n *tree.Node, parent *props.Computed) error {
 		}
 	}
 	if ncols == 0 {
-		return tree.Errorf(n, "fo:table ohne Spalten und Zellen")
+		return tree.Errorf(n, "PDX-FO-355", "fo:table without columns and cells")
 	}
 	// Column widths are grid widths. In the separate model each cell gets
 	// half the border-separation on each side (XSL 1.1 6.7.10).
@@ -656,7 +690,7 @@ func (g *galley) table(n *tree.Node, parent *props.Computed) error {
 		}
 		fixed, prop, err := props.EvalColumnWidth(v, p.FontSize, tw)
 		if err != nil {
-			return tree.Errorf(c, "column-width: %v", err)
+			return tree.Errorf(c, "PDX-FO-356", "column-width: %v", err)
 		}
 		for k := 0; k < repeated(c) && ci < ncols; k++ {
 			widths[ci], fracs[ci], set[ci] = fixed, prop, true
@@ -773,7 +807,7 @@ func (g *galley) table(n *tree.Node, parent *props.Computed) error {
 				col++
 			}
 			if col >= ncols {
-				return tree.Errorf(cn, "Zelle passt nicht in die %d Spalten der Tabelle", ncols)
+				return tree.Errorf(cn, "PDX-FO-357", "the cell does not fit into the %d columns of the table", ncols)
 			}
 			span := min(spanAttr(cn, "number-columns-spanned"), ncols-col)
 			rspan := min(spanAttr(cn, "number-rows-spanned"), len(rows)-ri)
@@ -781,7 +815,7 @@ func (g *galley) table(n *tree.Node, parent *props.Computed) error {
 			if err != nil {
 				return err
 			}
-			c := &cellLayout{node: cn, p: cp, col: col, span: span, rowSpan: rspan, align: attrOr(cn, "display-align", "before")}
+			c := &cellLayout{node: cn, p: cp, col: col, span: span, rowSpan: rspan, align: cp.DisplayAlign}
 			if c.minH, err = minHeight(cn, cp.FontSize); err != nil {
 				return err
 			}
@@ -791,7 +825,7 @@ func (g *galley) table(n *tree.Node, parent *props.Computed) error {
 			for r := ri; r < ri+rspan; r++ {
 				for k := col; k < col+span; k++ {
 					if grid[r][k] != nil {
-						return tree.Errorf(cn, "Zelle überlappt eine andere Zelle")
+						return tree.Errorf(cn, "PDX-FO-358", "the cell overlaps another cell")
 					}
 					grid[r][k] = gc
 				}
@@ -1174,7 +1208,7 @@ func minHeight(n *tree.Node, fs areatree.Length) (areatree.Length, error) {
 		if v, ok := n.Attr(name); ok && v != "auto" {
 			l, err := props.EvalLength(v, fs, -1, nil)
 			if err != nil {
-				return 0, tree.Errorf(n, "%s: %v", name, err)
+				return 0, tree.Errorf(n, "PDX-FO-332", "%s: %v", name, err)
 			}
 			return l, nil
 		}
@@ -1187,7 +1221,7 @@ func separation(n *tree.Node, fs areatree.Length) (areatree.Length, areatree.Len
 	parse := func(v string) (areatree.Length, error) {
 		l, err := props.EvalLength(v, fs, -1, nil)
 		if err != nil {
-			return 0, tree.Errorf(n, "border-separation: %v", err)
+			return 0, tree.Errorf(n, "PDX-FO-359", "border-separation: %v", err)
 		}
 		return l, nil
 	}
@@ -1353,7 +1387,7 @@ func (g *galley) list(n *tree.Node, parent *props.Computed) error {
 			row.cells = append(row.cells, c)
 		}
 		if len(row.cells) != 2 {
-			return tree.Errorf(it, "fo:list-item braucht fo:list-item-label und fo:list-item-body")
+			return tree.Errorf(it, "PDX-FO-360", "fo:list-item needs fo:list-item-label and fo:list-item-body")
 		}
 		finishRow(row, 0, false)
 		if err := g.emitRow(row, g.breakBefore(edgeNone)); err != nil {
@@ -1387,7 +1421,7 @@ func listLength(n *tree.Node, name, def string, fs, base areatree.Length) (areat
 	}
 	l, err := props.EvalLength(v, fs, base, nil)
 	if err != nil {
-		return 0, tree.Errorf(n, "%s: %v", name, err)
+		return 0, tree.Errorf(n, "PDX-FO-332", "%s: %v", name, err)
 	}
 	return l, nil
 }
@@ -1408,6 +1442,7 @@ func (r *rowLayout) relayout(e *engine, page *areatree.Page) (*rowLayout, error)
 		if err := sg.blocks(c.node, &inside); err != nil {
 			return nil, err
 		}
+		sg.finish()
 		nc.items = sg.items
 		nc.contentH, nc.bounds = measure(sg.items)
 		nr.cells[i] = &nc

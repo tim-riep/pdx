@@ -1,4 +1,4 @@
-MarkInfo Marked true, Sprache "de-DE", 0 Artefakttexte
+MarkInfo Marked true, language "de-DE", 0 artifact texts
 Document lang="de-DE"
   P "Sonderzeichen & Typografie"
   P "Umlaute: ä ö ü Ä Ö Ü · Eszett: ß ẞ · Währung: 1.234,56 € · 9,90 $ · 5 £"

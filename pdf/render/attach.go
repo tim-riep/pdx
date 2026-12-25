@@ -3,11 +3,11 @@ package render
 import (
 	"crypto/md5"
 	"errors"
-	"fmt"
 	"sort"
 	"strings"
 
 	"github.com/tim-riep/pdx/areatree"
+	"github.com/tim-riep/pdx/msg"
 	"github.com/tim-riep/pdx/pdf"
 	"github.com/tim-riep/pdx/pdf/profile"
 )
@@ -25,7 +25,7 @@ func (r *renderer) attachments() error {
 	atts := r.doc.Attachments
 	if len(atts) == 0 {
 		if r.claim.PDFA == 4 && r.claim.Level == "F" {
-			return fmt.Errorf("Profil %s: ISO 19005-4 6.9 verlangt für PDF/A-4f mindestens einen Dateianhang", r.opts.Profile.Name())
+			return msg.Errorf("PDX-CONF-251", "profile %s: ISO 19005-4 6.9 requires at least one file attachment for PDF/A-4f", r.opts.Profile.Name())
 		}
 		return nil
 	}
@@ -46,25 +46,25 @@ func (r *renderer) attachments() error {
 	for _, a := range atts {
 		switch {
 		case a.Name == "":
-			errs = append(errs, fmt.Errorf("Dateianhang ohne Namen"))
+			errs = append(errs, msg.Errorf("PDX-CONF-252", "file attachment without a name"))
 			continue
 		case seen[a.Name]:
-			errs = append(errs, fmt.Errorf("Dateianhang %q ist doppelt", a.Name))
+			errs = append(errs, msg.Errorf("PDX-CONF-253", "file attachment %q is a duplicate", a.Name))
 			continue
 		}
 		seen[a.Name] = true
 		if !validMIME(a.MIMEType) {
-			errs = append(errs, fmt.Errorf("Dateianhang %q: MIME-Typ %q ist ungültig", a.Name, a.MIMEType))
+			errs = append(errs, msg.Errorf("PDX-CONF-254", "file attachment %q: MIME type %q is invalid", a.Name, a.MIMEType))
 		}
 		rel := a.Relationship
 		if rel == "" {
 			rel = areatree.Unspecified
 		}
 		if !relationships[rel] {
-			errs = append(errs, fmt.Errorf("Dateianhang %q: AFRelationship %q ist unbekannt", a.Name, rel))
+			errs = append(errs, msg.Errorf("PDX-CONF-255", "file attachment %q: AFRelationship %q is unknown", a.Name, rel))
 		}
 		if r.claim.UA == 2 && strings.TrimSpace(a.Description) == "" {
-			errs = append(errs, fmt.Errorf("Dateianhang %q: ISO 14289-2 8.14.1 verlangt eine Beschreibung", a.Name))
+			errs = append(errs, msg.Errorf("PDX-CONF-256", "file attachment %q: ISO 14289-2 8.14.1 requires a description", a.Name))
 		}
 		if checker != nil {
 			if err := checker.CheckAttachment(a.Name, a.Data); err != nil {

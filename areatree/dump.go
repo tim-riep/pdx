@@ -166,6 +166,9 @@ func dumpAreas(b *bytes.Buffer, areas []Area, depth int) {
 			if v.ID != "" {
 				fmt.Fprintf(b, " tid=%s", strconv.Quote(v.ID))
 			}
+			if v.Alt != "" {
+				fmt.Fprintf(b, " alt=%s", strconv.Quote(v.Alt))
+			}
 			b.WriteByte('\n')
 		case *Line:
 			fmt.Fprintf(b, "line %s,%s %s,%s %s\n", v.From.X, v.From.Y, v.To.X, v.To.Y,
@@ -174,6 +177,9 @@ func dumpAreas(b *bytes.Buffer, areas []Area, depth int) {
 			fmt.Fprintf(b, "path %s fill=%s rects=%d", rect(v.Rect), color(v.Fill), len(v.Rects))
 			if v.Source != "" {
 				fmt.Fprintf(b, " src=%s", strconv.Quote(v.Source))
+			}
+			if v.Alt != "" {
+				fmt.Fprintf(b, " alt=%s", strconv.Quote(v.Alt))
 			}
 			if v.ID != "" {
 				fmt.Fprintf(b, " id=%s", strconv.Quote(v.ID))
@@ -232,7 +238,7 @@ func dumpAreas(b *bytes.Buffer, areas []Area, depth int) {
 			}
 			b.WriteByte('\n')
 		default:
-			fmt.Fprintf(b, "unbekannt %T\n", a)
+			fmt.Fprintf(b, "unknown %T\n", a)
 		}
 	}
 }

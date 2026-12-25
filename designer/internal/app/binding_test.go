@@ -88,7 +88,7 @@ func TestDrop(t *testing.T) {
 	if err := d.Pkg.Template.Validate(); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := ts.Drop(Drop{Path: "inv:invoice/inv:items/inv:item", Parent: "netto"}); err == nil || !strings.Contains(err.Error(), "einfache") {
+	if _, err := ts.Drop(Drop{Path: "inv:invoice/inv:items/inv:item", Parent: "netto"}); err == nil || !strings.Contains(err.Error(), "simple values") {
 		t.Errorf("Tabelle in Text: %v", err)
 	}
 	_ = model.Command{}
@@ -114,7 +114,7 @@ func TestImportSchema(t *testing.T) {
 		t.Fatalf("Datenbaum nach Import: %v", err)
 	}
 	// Fields can be dragged afterwards.
-	res, err := NewTemplateService(c).Drop(Drop{Path: "d:invoice/d:number", Parent: "inhalt", Index: -1})
+	res, err := NewTemplateService(c).Drop(Drop{Path: "d:invoice/d:number", Parent: "content", Index: -1})
 	if err != nil || c.doc.Pkg.Template.ByID(res.Select).Get("bind", "") != "d:number" {
 		t.Fatalf("Drop nach Import: %v", err)
 	}

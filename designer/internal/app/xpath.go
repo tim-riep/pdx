@@ -1,12 +1,12 @@
 package app
 
 import (
-	"errors"
 	"strings"
 
 	"github.com/tim-riep/pdx/designer/internal/model"
 	"github.com/tim-riep/pdx/designer/internal/schema"
 	"github.com/tim-riep/pdx/designer/internal/xpath"
+	"github.com/tim-riep/pdx/msg"
 )
 
 // XPathQuery describes an expression on a template element. Cursor is
@@ -53,7 +53,7 @@ func (s *TemplateService) xpathInput(ref string) (xpathInput, error) {
 	defer s.c.mu.Unlock()
 	d := s.c.doc
 	if d == nil {
-		return xpathInput{}, errors.New("keine Vorlage geöffnet")
+		return xpathInput{}, msg.New("PDX-DES-105", "no template open")
 	}
 	t := d.Pkg.Template
 	n, err := model.Resolve(t, ref)
@@ -186,7 +186,7 @@ func (s *TemplateService) RelativeBind(ref, path string) (string, error) {
 		return "", err
 	}
 	if in.ctx == "" {
-		return "", errors.New("die Vorlage hat keine Datenwurzel")
+		return "", msg.New("PDX-DES-147", "the template has no data root")
 	}
 	return schema.Relative(in.ctx, path), nil
 }

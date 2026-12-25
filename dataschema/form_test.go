@@ -59,9 +59,9 @@ func TestFormularBroken(t *testing.T) {
 	}
 	fs := Check(tpl, m)
 	want := map[string]string{
-		"email":   "kein einfacher Pfad",
-		"tarif":   "weder option-Elemente noch eine Enumeration",
-		"land-ch": `Option "FR" steht nicht in der Enumeration`,
+		"email":   "not a simple path",
+		"tarif":   "neither option elements nor an enumeration",
+		"land-ch": `option "FR" is not in the enumeration`,
 	}
 	for id, msg := range want {
 		found := false
@@ -93,7 +93,7 @@ func TestFormularMaxLength(t *testing.T) {
 	}
 	found := false
 	for _, f := range Check(tpl, m) {
-		if f.ID == "name" && f.Level == Warning && strings.Contains(f.Msg, "maxLength 60 ist größer als die Höchstlänge 40") {
+		if f.ID == "name" && f.Level == Warning && strings.Contains(f.Msg, "maxLength 60 is larger than the maximum length 40") {
 			found = true
 		}
 	}

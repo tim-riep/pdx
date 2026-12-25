@@ -72,6 +72,8 @@ type item struct {
 	// minimum.
 	shrink  areatree.Length
 	penalty int
+	// colPen is the penalty for a break between the columns of a page.
+	colPen int
 	// path holds the enclosing blocks from outside to inside. For edges
 	// the block of the edge is included.
 	path []*blockCtx
@@ -87,6 +89,25 @@ type item struct {
 	row    *rowLayout
 	slice  int
 	resume []resumePoint
+	// notes are the footnotes cited in the box.
+	notes []*footnote
+	// wraps are the fo:wrapper elements that contain the box.
+	wraps []*wrapCtx
+	// span is set for content that spans all columns. runEnd is the index
+	// after the entries with the same span.
+	span   bool
+	runEnd int
+	// balance is set if an empty block that spans all columns follows, its
+	// only effect is to balance the columns before it.
+	balance bool
+}
+
+// wrapCtx is an fo:wrapper among blocks. It generates no area, but carries
+// an ID and markers.
+type wrapCtx struct {
+	node        *tree.Node
+	markers     markerSet
+	first, last int
 }
 
 // blockCtx describes a block independent of the page. x and w are the
@@ -96,7 +117,7 @@ type blockCtx struct {
 	p    *props.Computed
 	x, w areatree.Length
 	// keep is the strength of keep-together as a penalty.
-	keep int
+	keep keepPair
 	// markers are the fo:marker elements of the block, first and last the indices
 	// of its first and last box in the galley.
 	markers     markerSet
@@ -116,6 +137,8 @@ type lineBox struct {
 	deferred []deferredRun
 	// ids are the IDs of inline elements with content in this line.
 	ids []string
+	// notes are the footnotes cited in this line.
+	notes []*footnote
 }
 
 // deferredRun is a page number in the flow that is only known when the
@@ -163,8 +186,8 @@ type galley struct {
 	resume []resumePoint
 
 	// Keeps and breaks pending for the next penalty.
-	keepNext int
-	keepPrev int
+	keepNext keepPair
+	keepPrev keepPair
 	brk      string
 	lastPath []*blockCtx // path of the last box
 
@@ -172,16 +195,24 @@ type galley struct {
 	// tbl the table when re-laying out header and footer (fo:retrieve-table-marker).
 	page *areatree.Page
 	tbl  *tableCtx
+
+	// wraps are the open fo:wrapper elements, pending the closed ones without
+	// a box. They belong to the next box.
+	wraps, pending []*wrapCtx
+	// fullW and colW are the width of the region and of a column in a flow
+	// with several columns, span is set while content spans all of them.
+	fullW, colW areatree.Length
+	span        bool
 }
 
 // push opens a block: keep-together, keep-with-previous and
 // break-before take effect from here.
 func (g *galley) push(ctx *blockCtx) {
 	n := ctx.node
-	ctx.keep = keepValue(n, "keep-together")
+	ctx.keep = keepOf(n, "keep-together")
 	ctx.markers = collectMarkers(n)
 	ctx.first, ctx.last = -1, -1
-	g.keepPrev = max(g.keepPrev, keepValue(n, "keep-with-previous"))
+	g.keepPrev = g.keepPrev.max(keepOf(n, "keep-with-previous"))
 	if b := breakValue(n, "break-before"); b != "" {
 		g.brk = b
 	}
@@ -196,12 +227,15 @@ func (g *galley) pop() {
 		// A block without content produces no box. If it carries an ID, markers
 		// or IDs of empty inline elements, a box of height 0 records its
 		// position so that references to it are resolved.
-		if id, _ := ctx.node.Attr("id"); id != "" || len(ctx.markers) > 0 || len(ctx.ids) > 0 {
+		if id, _ := ctx.node.Attr("id"); id != "" || len(ctx.markers) > 0 || len(ctx.ids) > 0 || len(g.pending) > 0 {
 			g.box(item{path: g.path(), ord: g.next()}, g.breakBefore(edgeNone))
 		}
 	}
 	g.stack = g.stack[:len(g.stack)-1]
-	g.keepNext = max(g.keepNext, keepValue(ctx.node, "keep-with-next"))
+	if ctx.last >= 0 {
+		g.finish()
+	}
+	g.keepNext = g.keepNext.max(keepOf(ctx.node, "keep-with-next"))
 	if b := breakValue(ctx.node, "break-after"); b != "" {
 		g.brk = b
 	}
@@ -280,13 +314,11 @@ func resolveSpaces(specs []spaceSpec) (h, min, keep areatree.Length) {
 	return h, min, keep
 }
 
-// breakValue reads break-before or break-after. column counts like page,
-// because there are no multi-column regions in phase 1.
+// breakValue reads break-before or break-after. In a region with one column
+// column counts like page.
 func breakValue(n *tree.Node, prop string) string {
 	switch v, _ := n.Attr(prop); v {
-	case "page", "column":
-		return "page"
-	case "odd-page", "even-page":
+	case "page", "column", "odd-page", "even-page":
 		return v
 	}
 	// CSS2 shorthands (XSL 1.1 7.31.16 and 7.31.17).
@@ -304,10 +336,10 @@ func breakValue(n *tree.Node, prop string) string {
 
 // keepInside returns the strongest keep-together binding of the blocks that
 // jointly enclose the previous and the new box.
-func keepInside(a, b []*blockCtx) int {
-	k := 0
+func keepInside(a, b []*blockCtx) keepPair {
+	var k keepPair
 	for i := 0; i < len(a) && i < len(b) && a[i] == b[i]; i++ {
-		k = max(k, a[i].keep)
+		k = k.max(a[i].keep)
 	}
 	return k
 }
@@ -347,35 +379,46 @@ func (g *galley) box(it item, before int) {
 		g.brk = ""
 		defer func() { g.brk = held }()
 	}
-	pen := max(before, g.keepNext, g.keepPrev, keepInside(g.lastPath, it.path))
+	pen := keepBoth(before).max(g.keepNext).max(g.keepPrev).max(keepInside(g.lastPath, it.path))
 	if len(g.items) == 0 {
 		// Keeps before the first content apply to the enclosing element,
 		// such as the row of a table.
-		g.leadKeep = max(g.leadKeep, g.keepPrev)
+		g.leadKeep = max(g.leadKeep, g.keepPrev.page)
 	}
 	brk := g.brk
-	g.keepNext, g.keepPrev, g.brk = 0, 0, ""
+	g.keepNext, g.keepPrev, g.brk = keepPair{}, keepPair{}, ""
 	if it.ord.less(g.skip) {
 		g.spaces = g.spaces[:0]
 		return
 	}
 	if brk != "" {
-		pen = penaltyForced
+		pen = keepBoth(penaltyForced)
 	}
 	if len(g.items) > 0 {
-		g.items = append(g.items, item{kind: itPenalty, penalty: pen, brk: brk})
+		g.items = append(g.items, item{kind: itPenalty, penalty: pen.page, colPen: pen.col, brk: brk, span: g.span})
 	} else if brk != "" {
 		// A break before the first content only counts for odd-page and
 		// even-page, the page sequence then inserts a blank page before it.
-		g.items = append(g.items, item{kind: itPenalty, penalty: penaltyForced, brk: brk})
+		g.items = append(g.items, item{kind: itPenalty, penalty: penaltyForced, colPen: penaltyForced, brk: brk, span: g.span})
 	}
 	g.lastPath = it.path
 	if h, min, keep := resolveSpaces(g.spaces); h != 0 || keep != 0 {
-		g.items = append(g.items, item{kind: itGlue, h: h, shrink: h - min, keep: keep})
+		g.items = append(g.items, item{kind: itGlue, h: h, shrink: h - min, keep: keep, span: g.span})
 	}
 	g.spaces = g.spaces[:0]
 	it.kind = itBox
 	it.seq = len(g.items)
+	it.span = g.span
+	if len(g.wraps)+len(g.pending) > 0 {
+		it.wraps = append(append(it.wraps, g.wraps...), g.pending...)
+		g.pending = nil
+		for _, w := range it.wraps {
+			if w.first < 0 {
+				w.first = it.seq
+			}
+			w.last = it.seq
+		}
+	}
 	for _, ctx := range it.path {
 		if ctx.first < 0 {
 			ctx.first = it.seq
@@ -404,7 +447,7 @@ func (g *galley) breakBefore(edge edgeKind) int {
 }
 
 func (g *galley) addLine(l *lineBox, ord ordinal, pen int) {
-	g.box(item{h: l.h, path: g.path(), line: l, ord: ord}, max(pen, g.breakBefore(edgeNone)))
+	g.box(item{h: l.h, path: g.path(), line: l, ord: ord, notes: l.notes}, max(pen, g.breakBefore(edgeNone)))
 }
 
 func (g *galley) next() ordinal {
@@ -429,11 +472,97 @@ func (g *galley) blocks(n *tree.Node, p *props.Computed) error {
 			}
 			continue
 		}
+		if g.colW > 0 && !ch.IsFO("wrapper") && tree.Context(ch.Parent).IsFO("flow") {
+			g.span = attrOr(ch, "span", "none") == "all"
+			g.refW = g.colW
+			if g.span {
+				g.refW = g.fullW
+			}
+		}
+		if ch.IsFO("wrapper") {
+			if err := g.wrapper(ch, p, func(wp *props.Computed) error { return g.blocks(ch, wp) }); err != nil {
+				return err
+			}
+			continue
+		}
+		n := len(g.items)
 		if err := g.block(ch, p); err != nil {
 			return err
 		}
+		if g.span && len(g.items) == n && n > 0 {
+			g.items[n-1].balance = true
+		}
 	}
 	return nil
+}
+
+// wrapper lays out the content of an fo:wrapper among blocks.
+func (g *galley) wrapper(n *tree.Node, p *props.Computed, content func(*props.Computed) error) error {
+	wp, err := wrapperProps(p, n)
+	if err != nil {
+		return err
+	}
+	if p == g.refProps {
+		// The children still are children of the reference area.
+		g.refProps = wp
+		defer func() { g.refProps = p }()
+	}
+	w := &wrapCtx{node: n, markers: collectMarkers(n), first: -1, last: -1}
+	id, _ := n.Attr("id")
+	if id == "" && w.markers == nil {
+		return content(wp)
+	}
+	g.wraps = append(g.wraps, w)
+	err = content(wp)
+	g.wraps = g.wraps[:len(g.wraps)-1]
+	if w.first < 0 {
+		g.pending = append(g.pending, w)
+	}
+	return err
+}
+
+// finish assigns wrappers after the last box to it.
+func (g *galley) finish() {
+	if len(g.pending) == 0 {
+		return
+	}
+	for i := len(g.items) - 1; i >= 0; i-- {
+		if it := &g.items[i]; it.kind == itBox {
+			for _, w := range g.pending {
+				w.first, w.last = it.seq, it.seq
+			}
+			it.wraps = append(it.wraps, g.pending...)
+			g.pending = nil
+			return
+		}
+	}
+	g.box(item{path: g.path(), ord: g.next()}, 0)
+}
+
+// wrapperProps computes the properties of an element that only passes on
+// inherited properties. Margins, borders and spaces have no effect on it.
+func wrapperProps(parent *props.Computed, n *tree.Node) (*props.Computed, error) {
+	c := *n
+	c.Attrs = map[string]string{}
+	for a, v := range n.Attrs {
+		base, _, _ := strings.Cut(a, "-")
+		switch base {
+		case "margin", "padding", "border", "space", "background":
+			continue
+		}
+		c.Attrs[a] = v
+	}
+	return props.Compute(parent, &c, 0)
+}
+
+// hasBlocks reports an fo:wrapper that contains block-level elements.
+func hasBlocks(n *tree.Node) bool {
+	for _, c := range n.Children {
+		if c.Kind == tree.Element && isBlockLevel(c) {
+			return true
+		}
+	}
+	return false
 }
 
 // retrieve resolves fo:retrieve-marker and fo:retrieve-table-marker. The
@@ -442,13 +571,13 @@ func (g *galley) retrieve(n *tree.Node) (*tree.Node, bool, error) {
 	switch {
 	case n.IsFO("retrieve-marker"):
 		if g.page == nil {
-			return nil, true, tree.Errorf(n, "fo:retrieve-marker ist nur in fo:static-content erlaubt")
+			return nil, true, tree.Errorf(n, "PDX-FO-328", "fo:retrieve-marker is only allowed in fo:static-content")
 		}
 		m, err := g.e.retrieveMarker(n, g.page)
 		return m, true, err
 	case n.IsFO("retrieve-table-marker"):
 		if g.tbl == nil {
-			return nil, true, tree.Errorf(n, "fo:retrieve-table-marker ist nur in fo:table-header und fo:table-footer erlaubt")
+			return nil, true, tree.Errorf(n, "PDX-FO-329", "fo:retrieve-table-marker is only allowed in fo:table-header and fo:table-footer")
 		}
 		if g.page == nil {
 			// On the first layout the page is not known yet. For the
@@ -505,7 +634,15 @@ func (g *galley) block(n *tree.Node, parent *props.Computed) error {
 	// height is filled by a box (block-progression-dimension, XSL 1.1 7.15.3).
 	fixedH := n.IsFO("block-container") && p.Height != nil
 	if fixedH {
-		ctx.keep = penaltyInf
+		ctx.keep = keepBoth(penaltyInf)
+	}
+	// With display-align an empty box before the content takes the space.
+	lead := -1
+	if fixedH && p.DisplayAlign != "before" {
+		g.box(item{path: g.path(), ord: g.next()}, g.breakBefore(edgeNone))
+		if n := len(g.items); n > 0 && g.items[n-1].kind == itBox {
+			lead = n - 1
+		}
 	}
 	start := len(g.items)
 	if n.IsFO("block-container") {
@@ -558,8 +695,13 @@ func (g *galley) block(n *tree.Node, parent *props.Computed) error {
 		}
 		// Missing height is filled, excess content overflows
 		// (7.21.2), the following content starts after the fixed height.
-		if *p.Height != used {
-			g.box(item{h: *p.Height - used, path: g.path(), ord: g.next()}, g.breakBefore(edgeNone))
+		rest := *p.Height - used
+		if lead >= 0 && rest > 0 {
+			g.items[lead].h = alignOffset(p.DisplayAlign, rest)
+			rest -= g.items[lead].h
+		}
+		if rest != 0 {
+			g.box(item{h: rest, path: g.path(), ord: g.next()}, g.breakBefore(edgeNone))
 		}
 	}
 
@@ -571,6 +713,18 @@ func (g *galley) block(n *tree.Node, parent *props.Computed) error {
 	g.pop()
 	g.spaceAfter(p)
 	return nil
+}
+
+// alignOffset returns the space before the content per display-align if free
+// is the space around it.
+func alignOffset(align string, free areatree.Length) areatree.Length {
+	switch align {
+	case "center":
+		return max(free/2, 0)
+	case "after":
+		return max(free, 0)
+	}
+	return 0
 }
 
 // mixed generates the entries of the mixed content of an fo:block: paragraphs
@@ -588,8 +742,8 @@ func (g *galley) mixed(n *tree.Node, p *props.Computed) error {
 		para = newParagraph(g, p, n)
 		return err
 	}
-	var walk func(children []*tree.Node) error
-	walk = func(children []*tree.Node) error {
+	var walk func(children []*tree.Node, p *props.Computed) error
+	walk = func(children []*tree.Node, p *props.Computed) error {
 		for _, ch := range children {
 			if ch.IsFO("marker") {
 				continue
@@ -599,9 +753,16 @@ func (g *galley) mixed(n *tree.Node, p *props.Computed) error {
 					return err
 				}
 				if m != nil {
-					if err := walk(m.Children); err != nil {
+					if err := walk(m.Children, p); err != nil {
 						return err
 					}
+				}
+				continue
+			}
+			if ch.IsFO("wrapper") && hasBlocks(ch) {
+				// The text around the wrapper continues inside it.
+				if err := g.wrapper(ch, p, func(wp *props.Computed) error { return walk(ch.Children, wp) }); err != nil {
+					return err
 				}
 				continue
 			}
@@ -620,7 +781,7 @@ func (g *galley) mixed(n *tree.Node, p *props.Computed) error {
 		}
 		return nil
 	}
-	if err := walk(n.Children); err != nil {
+	if err := walk(n.Children, p); err != nil {
 		return err
 	}
 	return flush()
@@ -637,5 +798,6 @@ func hasBox(p *props.Computed) bool {
 }
 
 func isBlockLevel(n *tree.Node) bool {
-	return n.IsFO("block") || n.IsFO("block-container") || n.IsFO("table") || n.IsFO("list-block")
+	return n.IsFO("block") || n.IsFO("block-container") || n.IsFO("table") || n.IsFO("list-block") ||
+		n.IsFO("wrapper") && hasBlocks(n)
 }

@@ -1,4 +1,4 @@
-# Erwartung aus Apache FOP 2.11 (fop -r), erzeugt mit PDX_FOP=1 PDX_SUITE_UPDATE=1
+# Expectation from Apache FOP 2.11 (fop -r), generated with PDX_FOP=1 PDX_SUITE_UPDATE=1
 pages 1
 1 27.500 37.808 cell1
 1 117.500 37.808 cell2

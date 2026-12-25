@@ -20,14 +20,14 @@ test("Text mit Feld-Chips bearbeiten: Inspektor, @ und Doppelklick", async ({ pa
   await page.keyboard.press("Enter");
   await expect(editor.locator(".chip")).toHaveCount(2);
   await page.keyboard.press("Enter"); // applies
-  await expect(page.getByRole("button", { name: "Rückgängig", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Undo", exact: true })).toBeEnabled();
   // After applying, the editor rebuilds from the model: the new
   // field has an ID.
   await expect(editor.locator('.chip[data-ref="rechnungsnummer-issueDate"]')).toHaveText("inv:issueDate");
   await expect(editor).toContainText("vom");
 
   // Undo reverts both.
-  await page.getByRole("button", { name: "Rückgängig", exact: true }).click();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(editor.locator(".chip")).toHaveCount(1);
   await expect(editor).not.toContainText("vom");
 

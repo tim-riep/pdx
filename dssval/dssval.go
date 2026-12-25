@@ -53,7 +53,7 @@ type Server struct {
 // the REST interface responds.
 func Start(ctx context.Context, trust []*x509.Certificate) (*Server, error) {
 	if out, err := exec.CommandContext(ctx, "docker", "image", "inspect", Image).CombinedOutput(); err != nil {
-		return nil, fmt.Errorf("Image %s fehlt, bitte dssval/build.sh ausführen (%s)", Image, strings.TrimSpace(string(out)))
+		return nil, fmt.Errorf("image %s is missing, please run dssval/build.sh (%s)", Image, strings.TrimSpace(string(out)))
 	}
 	dir, err := os.MkdirTemp("", "pdx-dss-")
 	if err != nil {
@@ -74,13 +74,13 @@ func Start(ctx context.Context, trust []*x509.Certificate) (*Server, error) {
 		Image).Output()
 	if err != nil {
 		os.RemoveAll(dir)
-		return nil, fmt.Errorf("DSS-Container startet nicht: %v", err)
+		return nil, fmt.Errorf("the DSS container does not start: %v", err)
 	}
 	s := &Server{id: strings.TrimSpace(string(out)), dir: dir, client: &http.Client{Timeout: 2 * time.Minute}}
 	port, err := exec.CommandContext(ctx, "docker", "port", s.id, "8080/tcp").Output()
 	if err != nil {
 		s.Stop()
-		return nil, fmt.Errorf("Port des DSS-Containers unbekannt: %v", err)
+		return nil, fmt.Errorf("port of the DSS container unknown: %v", err)
 	}
 	addr := strings.TrimSpace(strings.Split(string(port), "\n")[0])
 	s.URL = "http://" + addr
@@ -101,7 +101,7 @@ func Start(ctx context.Context, trust []*x509.Certificate) (*Server, error) {
 		if time.Now().After(deadline) || ctx.Err() != nil {
 			logs, _ := exec.Command("docker", "logs", "--tail", "30", s.id).CombinedOutput()
 			s.Stop()
-			return nil, fmt.Errorf("DSS unter %s antwortet nicht (%v): %.300s", s.URL, lastErr, logs)
+			return nil, fmt.Errorf("DSS at %s does not answer (%v): %.300s", s.URL, lastErr, logs)
 		}
 		time.Sleep(time.Second)
 	}
@@ -146,7 +146,7 @@ func (s *Server) Validate(ctx context.Context, doc []byte) ([]Signature, error) 
 		return nil, err
 	}
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("DSS antwortet mit %s: %.500s", resp.Status, raw)
+		return nil, fmt.Errorf("DSS answers with %s: %.500s", resp.Status, raw)
 	}
 	return parseReport(raw)
 }
@@ -180,7 +180,7 @@ func parseReport(raw []byte) ([]Signature, error) {
 		} `json:"SimpleReport"`
 	}
 	if err := json.Unmarshal(raw, &r); err != nil {
-		return nil, fmt.Errorf("Bericht von DSS nicht lesbar: %v", err)
+		return nil, fmt.Errorf("report of DSS not readable: %v", err)
 	}
 	var out []Signature
 	add := func(typ string, t *token) {
@@ -209,7 +209,7 @@ func parseReport(raw []byte) ([]Signature, error) {
 		}
 	}
 	if len(out) == 0 {
-		return nil, errors.New("DSS findet keine Signatur")
+		return nil, errors.New("DSS finds no signature")
 	}
 	return out, nil
 }

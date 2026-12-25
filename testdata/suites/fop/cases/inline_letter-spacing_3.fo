@@ -15,7 +15,7 @@
   See the License for the specific language governing permissions and
   limitations under the License.
 -->
-<!-- Aus Apache FOP 2.11, test/layoutengine/standard-testcases/inline_letter-spacing_3.xml -->
+<!-- From Apache FOP 2.11, test/layoutengine/standard-testcases/inline_letter-spacing_3.xml -->
 <fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
       <fo:layout-master-set>
         <fo:simple-page-master master-name="small" page-height="5cm" page-width="15cm" margin-top="2cm" margin-bottom="2cm" margin-left="2cm" margin-right="2cm">

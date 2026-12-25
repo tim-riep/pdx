@@ -1,6 +1,6 @@
-# Apache FOP als Referenz für Vergleichstests. Nur für Tests, nie zur Laufzeit.
-# Bauen aus der Wurzel des Repos (Kontext), damit die Liberation-Schriften
-# aus font/fonts/liberation kopiert werden können:
+# Apache FOP as reference for comparison tests. Only for tests, never at runtime.
+# Build from the root of the repository (context), so that the Liberation fonts
+# can be copied from font/fonts/liberation:
 #   docker build -t pdx-test/fop:2.11 -f testdata/docker/fop/Dockerfile .
 FROM eclipse-temurin:21-jre@sha256:cff19e6215689161eb6162c11b86b0c60ddf802164f2eaf48d570f8fb79a36c5
 

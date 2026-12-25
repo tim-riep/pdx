@@ -62,13 +62,13 @@ func NewDict() *Dict { return &Dict{m: map[Name]Object{}} }
 // Values of type nil are skipped.
 func D(kv ...any) *Dict {
 	if len(kv)%2 != 0 {
-		panic("pdf.D: ungerade Anzahl von Argumenten")
+		panic("pdf.D: odd number of arguments")
 	}
 	d := NewDict()
 	for i := 0; i < len(kv); i += 2 {
 		k, ok := kv[i].(string)
 		if !ok {
-			panic("pdf.D: Schlüssel muss ein string sein")
+			panic("pdf.D: the key must be a string")
 		}
 		if kv[i+1] == nil {
 			continue

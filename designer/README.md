@@ -84,18 +84,19 @@ The window has three columns with tabs and a panel at the bottom.
 
 | Area | Tabs | Purpose |
 | --- | --- | --- |
-| left | Daten, Hierarchie, Beispiele | data tree of the XSD for dragging, tree of the template, sample data and edge cases |
-| center | Entwurf, Vorschau, PDF | canvas with placeholders or sample data, the finished PDF with pdf.js |
-| right | Inspektor, Stile | properties of the selected element, design tokens and styles |
-| bottom | Probleme, Konformität, Barrierefreiheit, XPath | live checks, veraPDF, structure tree and reading order, large XPath editor |
+| left | Data, Hierarchy, Samples | data tree of the XSD for dragging, tree of the template, sample data and edge cases |
+| center | Design, Preview, PDF | canvas with placeholders or sample data, the finished PDF with pdf.js |
+| right | Inspector, Styles | properties of the selected element, design tokens and styles |
+| bottom | Problems, Conformance, Accessibility, XPath | live checks, veraPDF, structure tree and reading order, large XPath editor |
 
 Principles:
 
 * **A click selects the template element.** All occurrences in the typeset document (for example a table row on every page) are highlighted. A click in the hierarchy, the problem list or the conformance panel leads to the element.
-* **Drag data instead of typing paths.** A data node from the Daten tab becomes the matching element when dropped: dates and decimals become fields with formats, repeated nodes become tables, groups become bound subforms, optional nodes get a presence condition.
+* **Drag data instead of typing paths.** A data node from the Data tab becomes the matching element when dropped: dates and decimals become fields with formats, repeated nodes become tables, groups become bound subforms, optional nodes get a presence condition.
 * **Building blocks** (text, positioned or flowing subform, line, rectangle, image, barcode, page number, table, form fields) come from the palette above the canvas, by click into the selection or by dragging to a position.
 * **Text with fields** is edited in place: double click in the canvas or the content editor in the inspector. Fields are chips in the text, `@` suggests data nodes.
 * **Every change is a command** with undo and redo. The model lives only in the backend, the user interface shows a projection.
+* **Every message has a code** such as `PDX-DES-105`, explained in [docs/messages.md](../docs/messages.md).
 * **Checks run continuously.** After every change the problem list reports errors from template, translations, bindings and sample data. The conformance panel validates with veraPDF against every standard of the output profile on request and maps findings to elements through page and operator.
 
 More tools:
@@ -107,12 +108,11 @@ More tools:
 * **Schema change:** a new XSD first shows the differences, moves bindings to renamed nodes and leaves a task list for the rest.
 * **Sample data:** import, select, generate edge cases (minimal, maximal, long texts).
 * **Output profile:** the template chooses its profile from the valid combinations, for example PDF/A-3a with PDF/UA-1 or PDF/A-4f with PDF/UA-2, each with a short explanation.
-* **Accessibility:** the inspector has its own group for role, alternate text (fixed or from the data), language, reading order, decoration and header references. The Barrierefreiheit panel shows the findings of the pre-check and the structure tree in reading order, overlays the order as numbers on the page, moves freely placed elements with arrows and lists the manual checkpoints of Matterhorn 1.1 as a checklist. If the profile does not require accessibility, it checks against PDF/A-3a with PDF/UA-1 for preview.
-* **E-invoice:** on the e-invoice element the inspector shows the level detected from the sample data, the embedded file and the relationship, and warns if the profile is not PDF/A-3.
+* **Accessibility:** the inspector has its own group for role, alternate text (fixed or from the data), language, reading order, decoration and header references. The Accessibility panel shows the findings of the pre-check and the structure tree in reading order, overlays the order as numbers on the page, moves freely placed elements with arrows and lists the manual checkpoints of Matterhorn 1.1 as a checklist. If the profile does not require accessibility, it checks against PDF/A-3a with PDF/UA-1 for preview.
 * **Forms:** text fields, check boxes, radio groups, lists and signature fields from the palette, options from the XSD enumeration, fillable in the preview, tab order as numbers on the page.
-* **Publish:** the Veröffentlichen dialog connects to a pdx-server (address and API key with the templates right), compares the template with the active version on the server file by file and `template.xml` line by line, uploads it as a new version and activates it. The key stays in memory for the session only, only the address is saved.
-* **Licenses:** the Lizenzen button in the toolbar (also in the About dialog and the command palette) shows the Designer's own license and every included component with its license and full text, with search and copy.
-* **Updates:** at start and every six hours the Designer asks GitHub for the latest release. If it is newer, a dialog shows its notes (rendered by GitHub and cleaned once more, without images or scripts) with Herunterladen, Später and Diese Version überspringen, and a button in the toolbar stays until the update. The request carries only the version in the User-Agent, no templates or data. The switch in the About dialog turns the check off, the choice is stored in `update.json` in the settings directory. `PDX_UPDATE_URL` replaces the address (the end-to-end tests use a local stand-in), set but empty it turns the check off for good.
+* **Publish:** the Publish dialog connects to a pdx-server (address and API key with the templates right), compares the template with the active version on the server file by file and `template.xml` line by line, uploads it as a new version and activates it. The key stays in memory for the session only, only the address is saved.
+* **Licenses:** the Licenses button in the toolbar (also in the About dialog and the command palette) shows the Designer's own license and every included component with its license and full text, with search and copy.
+* **Updates:** at start and every six hours the Designer asks GitHub for the latest release. If it is newer, a dialog shows its notes (rendered by GitHub and cleaned once more, without images or scripts) with Download, Later and Skip this version, and a button in the toolbar stays until the update. The request carries only the version in the User-Agent, no templates or data. The switch in the About dialog turns the check off, the choice is stored in `update.json` in the settings directory. `PDX_UPDATE_URL` replaces the address (the end-to-end tests use a local stand-in), set but empty it turns the check off for good.
 * **View:** rulers in mm or pt, grid, snapping to edges and centers, page overview, align and distribute with multiple selection (Shift+click).
 
 ## Keyboard shortcuts
@@ -156,7 +156,7 @@ designer/
 * **Pipeline:** 80 ms after the last change the backend typesets again. The compiler only runs when the content changed, a new run cancels the previous one. Only pages with a new hash are transferred.
 * **Checks:** the same checks as `pdx check` (engine package `check`), plus paths in presence conditions. veraPDF runs locally or in Docker in the background.
 
-Licenses: the Designer is licensed under the Apache License 2.0. Everything included is under MIT, BSD, Apache 2.0 or, for the embedded Liberation fonts, the SIL Open Font License 1.1, the hyphenation patterns under MIT and free redistribution with notice. `make notices` generates the full texts with the shared tool `../internal/tools/notices` into `notices/THIRD_PARTY_NOTICES.txt`.
+Licenses: the Designer is licensed under the Apache License 2.0. Everything included is under MIT, BSD, Apache 2.0 or, for the embedded Liberation fonts, the SIL Open Font License 1.1, the hyphenation patterns under MIT, BSD, MPL 1.1, LPPL and free redistribution with notice. `make notices` generates the full texts with the shared tool `../internal/tools/notices` into `notices/THIRD_PARTY_NOTICES.txt`.
 
 ## Performance
 

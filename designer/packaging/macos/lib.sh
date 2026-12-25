@@ -35,10 +35,10 @@ notarize() {
   _n_args=$(notary_args)
   if [ -z "$_n_args" ]; then
     if [ "${MACOS_REQUIRE_NOTARIZATION:-}" = 1 ]; then
-      echo "notarize: keine Zugangsdaten für die Notarisierung" >&2
+      echo "notarize: no credentials for the notarization" >&2
       exit 1
     fi
-    echo "notarize: keine Zugangsdaten, $1 bleibt unnotarisiert" >&2
+    echo "notarize: no credentials, $1 stays without notarization" >&2
     return 1
   fi
   # shellcheck disable=SC2086

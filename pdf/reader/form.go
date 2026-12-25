@@ -1,6 +1,6 @@
 package reader
 
-import "fmt"
+import "github.com/tim-riep/pdx/msg"
 
 // Field is a form field with the attributes inherited from its parents
 // (ISO 32000-1 12.7.3.1).
@@ -145,7 +145,7 @@ func (f *File) EmbeddedFiles() (map[string][]byte, error) {
 			data, err := f.Decode(s)
 			if err != nil {
 				if firstErr == nil {
-					firstErr = fmt.Errorf("eingebettete Datei %s: %w", TextString(key), err)
+					firstErr = msg.Errorf("PDX-PDF-319", "embedded file %s: %w", TextString(key), err)
 				}
 				continue
 			}

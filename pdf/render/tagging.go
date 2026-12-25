@@ -169,9 +169,9 @@ func (t *tagger) walk(pi int, a areatree.Area, c tagCtx, top bool) {
 	case *areatree.GlyphRun:
 		t.text(pi, v, c)
 	case *areatree.Image:
-		t.figure(pi, a, v.Rect, v.ID, c)
+		t.figure(pi, a, v.Rect, v.ID, v.Alt, c)
 	case *areatree.Path:
-		t.figure(pi, a, v.Rect, v.ID, c)
+		t.figure(pi, a, v.Rect, v.ID, v.Alt, c)
 	case *areatree.Line, *areatree.Box:
 		t.marks[a] = mark{artifact: true}
 	case *areatree.Link:
@@ -312,6 +312,8 @@ func (t *tagger) elemFor(pi int, v *areatree.Container, parent *structElem, tg a
 		se.typ = "Lbl"
 	case fo == "list-item-body" && parent.typ == "LI":
 		se.typ = "LBody"
+	case fo == "footnote-body":
+		se.typ = "Note"
 	case fo == "inline":
 		se.typ = "Span"
 	case tg.Alt != "":
@@ -450,17 +452,21 @@ func (t *tagger) text(pi int, v *areatree.GlyphRun, c tagCtx) {
 }
 
 // figure plans an image or a barcode as content of a figure.
-func (t *tagger) figure(pi int, a areatree.Area, r areatree.Rect, id string, c tagCtx) {
+func (t *tagger) figure(pi int, a areatree.Area, r areatree.Rect, id, alt string, c tagCtx) {
 	if c.artifact {
 		t.marks[a] = mark{artifact: true}
 		return
 	}
 	target := c.parent
-	if target.typ != "Figure" {
+	if target.typ == "Figure" {
+		if target.alt == "" {
+			target.alt = alt
+		}
+	} else {
 		if id == "" {
 			id = c.id
 		}
-		target = &structElem{typ: "Figure", parent: c.parent, id: id}
+		target = &structElem{typ: "Figure", parent: c.parent, id: id, alt: alt}
 		c.parent.kids = append(c.parent.kids, structKid{elem: target})
 	}
 	t.marks[a] = t.content(pi, target, r)
@@ -657,10 +663,46 @@ func (t *tagger) prepare(r *renderer) {
 // ns20 is the namespace of the structure types of PDF 2.0 (ISO 32000-2 14.8.6).
 const ns20 = "http://iso.org/pdf2/ssn"
 
-// destElem returns the structure element at the destination of a link, nil if
-// the destination is a page or an artifact.
+// destElem returns the structure element at the destination of a link. An
+// empty element (an anchor such as fo:wrapper with an ID) or an artifact has
+// none, then it is the closest one before it on the page, or the first one.
+// nil if the page has no structure elements.
 func (t *tagger) destElem(d areatree.Dest) *structElem {
-	st, ok := t.state[d.Source]
+	if se := t.elemOf(d.Source); se != nil {
+		return se
+	}
+	if d.Page < 0 || d.Page >= len(t.doc.Pages) {
+		return nil
+	}
+	var first, before *structElem
+	var walk func([]areatree.Area)
+	walk = func(as []areatree.Area) {
+		for _, a := range as {
+			c, ok := a.(*areatree.Container)
+			if !ok {
+				continue
+			}
+			if se := t.elemOf(c.Source); se != nil {
+				if first == nil {
+					first = se
+				}
+				if c.Rect.Y <= d.At.Y {
+					before = se
+				}
+			}
+			walk(c.Children)
+		}
+	}
+	walk(t.doc.Pages[d.Page].Areas)
+	if before != nil {
+		return before
+	}
+	return first
+}
+
+// elemOf returns the structure element of a source.
+func (t *tagger) elemOf(source string) *structElem {
+	st, ok := t.state[source]
 	if !ok || st.artifact || st.parent == nil || st.parent == t.root {
 		return nil
 	}
@@ -882,16 +924,16 @@ func (t *tagger) flatWidget(pi int, v *areatree.Widget, c tagCtx) {
 	case "text":
 		m.actual = f.Value
 	case "checkbox":
-		state := "nicht angekreuzt"
+		state := t.stateText("not checked", "nicht angekreuzt")
 		if f.Value == f.OnValue {
-			state = "angekreuzt"
+			state = t.stateText("checked", "angekreuzt")
 		}
 		m.actual = strings.TrimSpace(f.Label + ": " + state)
 	case "radio":
 		// The text of the option follows in the same paragraph.
-		m.actual = "nicht gewählt:"
+		m.actual = t.stateText("not selected:", "nicht gewählt:")
 		if f.Value == f.Export {
-			m.actual = "gewählt:"
+			m.actual = t.stateText("selected:", "gewählt:")
 		}
 	case "list", "combo":
 		m.actual = strings.TrimSpace(f.Label + ": " + optionLabelOf(f))
@@ -907,4 +949,13 @@ func optionLabelOf(f areatree.Field) string {
 		}
 	}
 	return f.Value
+}
+
+// stateText is the spoken state of a flattened field. It is part of the
+// document, so German documents keep German words.
+func (t *tagger) stateText(en, de string) string {
+	if lang, _, _ := strings.Cut(strings.ToLower(t.doc.Meta.Lang), "-"); lang == "de" {
+		return de
+	}
+	return en
 }

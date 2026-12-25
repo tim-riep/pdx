@@ -12,6 +12,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/tim-riep/pdx/msg"
 	"github.com/tim-riep/pdx/server"
 	"github.com/tim-riep/pdx/template"
 	"github.com/tim-riep/pdx/template/pkg"
@@ -147,7 +148,7 @@ func (s *PublishService) connected() (*server.Client, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.client == nil {
-		return nil, errors.New("nicht mit einem pdx-server verbunden")
+		return nil, msg.New("PDX-DES-112", "not connected to a pdx-server")
 	}
 	return s.client, nil
 }
@@ -157,7 +158,7 @@ func (s *PublishService) local() ([]byte, *pkg.Package, error) {
 	s.c.mu.Lock()
 	defer s.c.mu.Unlock()
 	if s.c.doc == nil {
-		return nil, nil, errors.New("keine Vorlage geöffnet")
+		return nil, nil, msg.New("PDX-DES-105", "no template open")
 	}
 	b, err := s.c.doc.Bytes()
 	if err != nil {
@@ -175,7 +176,7 @@ func (s *PublishService) Compare(id string) (PublishDiff, error) {
 		return PublishDiff{}, err
 	}
 	if !server.ValidID(id) {
-		return PublishDiff{}, errors.New("die ID darf nur Kleinbuchstaben, Ziffern, - und _ enthalten, bis 64 Zeichen")
+		return PublishDiff{}, msg.New("PDX-DES-113", "the ID may only contain lowercase letters, digits, - and _, up to 64 characters")
 	}
 	_, lp, err := s.local()
 	if err != nil {

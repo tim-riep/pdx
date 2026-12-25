@@ -13,6 +13,7 @@ import (
 	"sort"
 	"strconv"
 
+	"github.com/tim-riep/pdx/msg"
 	"github.com/tim-riep/pdx/pdf"
 	"github.com/tim-riep/pdx/pdf/reader"
 )
@@ -32,10 +33,10 @@ func Open(base []byte) (*Update, error) {
 		return nil, err
 	}
 	if f.Size() <= 0 {
-		return nil, fmt.Errorf("Trailer ohne gültige Size")
+		return nil, msg.Errorf("PDX-PDF-151", "trailer without a valid Size")
 	}
 	if _, ok := f.Trailer["Root"].(reader.Ref); !ok {
-		return nil, fmt.Errorf("Trailer ohne Root")
+		return nil, msg.Errorf("PDX-PDF-152", "trailer without Root")
 	}
 	return &Update{base: base, f: f, objs: map[int]pdf.Object{}, next: f.Size()}, nil
 }
@@ -85,7 +86,7 @@ func (u *Update) Dict(r pdf.Ref) (*pdf.Dict, error) {
 	}
 	d, ok := o.(*pdf.Dict)
 	if !ok {
-		return nil, fmt.Errorf("Objekt %d ist kein Dictionary", r.Num)
+		return nil, msg.Errorf("PDX-PDF-153", "object %d is not a dictionary", r.Num)
 	}
 	return d, nil
 }
@@ -109,7 +110,7 @@ func Convert(o reader.Object) (pdf.Object, error) {
 		return pdf.String(append([]byte(nil), v...)), nil
 	case reader.Ref:
 		if v.Gen != 0 {
-			return nil, fmt.Errorf("Verweis %d %d R mit Generation über 0 wird nicht unterstützt", v.Num, v.Gen)
+			return nil, msg.Errorf("PDX-PDF-154", "reference %d %d R with a generation above 0 is not supported", v.Num, v.Gen)
 		}
 		return pdf.Ref{Num: v.Num}, nil
 	case reader.Array:
@@ -131,7 +132,7 @@ func Convert(o reader.Object) (pdf.Object, error) {
 		}
 		return &pdf.Stream{Dict: d, Data: append([]byte(nil), v.Raw...)}, nil
 	}
-	return nil, fmt.Errorf("Objekt vom Typ %T lässt sich nicht übernehmen", o)
+	return nil, msg.Errorf("PDX-PDF-155", "an object of type %T cannot be taken over", o)
 }
 
 func convertDict(v reader.Dict) (*pdf.Dict, error) {
@@ -165,12 +166,12 @@ func (u *Update) Bytes() (*Result, error) {
 	nums := make([]int, 0, len(u.objs))
 	for n, o := range u.objs {
 		if o == nil {
-			return nil, fmt.Errorf("Objekt %d ist reserviert, aber nicht gefüllt", n)
+			return nil, msg.Errorf("PDX-PDF-156", "object %d is reserved but not filled", n)
 		}
 		nums = append(nums, n)
 	}
 	if len(nums) == 0 {
-		return nil, fmt.Errorf("das Update enthält keine Objekte")
+		return nil, msg.Errorf("PDX-PDF-157", "the update contains no objects")
 	}
 	sort.Ints(nums)
 	var b bytes.Buffer

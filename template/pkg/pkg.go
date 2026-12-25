@@ -10,7 +10,6 @@ package pkg
 import (
 	"archive/zip"
 	"bytes"
-	"compress/flate"
 	"errors"
 	"fmt"
 	"io"
@@ -22,7 +21,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/tim-riep/pdx/internal/flate"
 	"github.com/tim-riep/pdx/internal/xmlsafe"
+	"github.com/tim-riep/pdx/msg"
 	"github.com/tim-riep/pdx/template"
 )
 
@@ -66,10 +67,10 @@ func Open(p string) (*Package, error) {
 func Read(data []byte) (*Package, error) {
 	zr, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
 	if err != nil {
-		return nil, fmt.Errorf("Vorlagenpaket ist keine ZIP-Datei: %w", err)
+		return nil, msg.Errorf("PDX-TPL-201", "the template package is not a ZIP file: %w", err)
 	}
 	if len(zr.File) > MaxFiles {
-		return nil, fmt.Errorf("Vorlagenpaket hat mehr als %d Dateien", MaxFiles)
+		return nil, msg.Errorf("PDX-TPL-202", "the template package has more than %d files", MaxFiles)
 	}
 	files := map[string][]byte{}
 	var total int64
@@ -78,26 +79,26 @@ func Read(data []byte) (*Package, error) {
 			continue
 		}
 		if f.UncompressedSize64 > MaxFileSize {
-			return nil, fmt.Errorf("%s ist größer als %d MiB", f.Name, MaxFileSize>>20)
+			return nil, msg.Errorf("PDX-TPL-203", "%s is larger than %d MiB", f.Name, MaxFileSize>>20)
 		}
 		rc, err := f.Open()
 		if err != nil {
-			return nil, fmt.Errorf("%s: %w", f.Name, err)
+			return nil, msg.Errorf("", "%s: %w", f.Name, err)
 		}
 		b, err := io.ReadAll(io.LimitReader(rc, MaxFileSize+1))
 		rc.Close()
 		if err != nil {
-			return nil, fmt.Errorf("%s: %w", f.Name, err)
+			return nil, msg.Errorf("", "%s: %w", f.Name, err)
 		}
 		if len(b) > MaxFileSize {
-			return nil, fmt.Errorf("%s ist größer als %d MiB", f.Name, MaxFileSize>>20)
+			return nil, msg.Errorf("PDX-TPL-203", "%s is larger than %d MiB", f.Name, MaxFileSize>>20)
 		}
 		total += int64(len(b))
 		if total > MaxTotalSize {
-			return nil, fmt.Errorf("Vorlagenpaket ist entpackt größer als %d MiB", MaxTotalSize>>20)
+			return nil, msg.Errorf("PDX-TPL-204", "the unpacked template package is larger than %d MiB", MaxTotalSize>>20)
 		}
 		if _, dup := files[f.Name]; dup {
-			return nil, fmt.Errorf("%s ist doppelt im Paket", f.Name)
+			return nil, msg.Errorf("PDX-TPL-205", "%s is a duplicate in the package", f.Name)
 		}
 		files[f.Name] = b
 	}
@@ -132,11 +133,11 @@ func ReadDir(dir string) (*Package, error) {
 			return err
 		}
 		if info.Size() > MaxFileSize {
-			return fmt.Errorf("%s ist größer als %d MiB", name, MaxFileSize>>20)
+			return msg.Errorf("PDX-TPL-203", "%s is larger than %d MiB", name, MaxFileSize>>20)
 		}
 		total += info.Size()
 		if total > MaxTotalSize || len(files) >= MaxFiles {
-			return fmt.Errorf("Verzeichnis ist zu groß für ein Vorlagenpaket")
+			return msg.Errorf("PDX-TPL-206", "the directory is too large for a template package")
 		}
 		b, err := os.ReadFile(p)
 		if err != nil {
@@ -157,7 +158,7 @@ func checkXML(name string, b []byte) error {
 	switch path.Ext(name) {
 	case ".xml", ".xsd", ".xsl", ".xslt":
 		if err := xmlsafe.Check(b); err != nil {
-			return fmt.Errorf("%s: %w", name, err)
+			return msg.Errorf("", "%s: %w", name, err)
 		}
 	}
 	return nil
@@ -167,7 +168,7 @@ func checkXML(name string, b []byte) error {
 func checkPath(name string) error {
 	if name == "" || strings.HasPrefix(name, "/") || strings.Contains(name, "\\") || path.Clean(name) != name ||
 		name == ".." || strings.HasPrefix(name, "../") {
-		return fmt.Errorf("Pfad %q im Paket ist unzulässig", name)
+		return msg.Errorf("PDX-TPL-207", "path %q in the package is not allowed", name)
 	}
 	if name == "template.xml" {
 		return nil
@@ -178,7 +179,7 @@ func checkPath(name string) error {
 			return nil
 		}
 	}
-	return fmt.Errorf("Datei %q gehört nicht in ein Vorlagenpaket, erlaubt sind template.xml und die Ordner %s", name, strings.Join(dirs, ", "))
+	return msg.Errorf("PDX-TPL-208", "file %q does not belong in a template package, allowed are template.xml and the folders %s", name, strings.Join(dirs, ", "))
 }
 
 func build(files map[string][]byte) (*Package, error) {
@@ -192,7 +193,7 @@ func build(files map[string][]byte) (*Package, error) {
 	}
 	src, ok := files["template.xml"]
 	if !ok {
-		return nil, fmt.Errorf("template.xml fehlt im Paket")
+		return nil, msg.Errorf("PDX-TPL-209", "template.xml is missing in the package")
 	}
 	tpl, err := template.Parse(src)
 	if err != nil {
@@ -212,7 +213,7 @@ func (p *Package) checkRefs() error {
 	need := func(n *template.Node, attr, file string) {
 		if _, ok := p.Files[file]; !ok {
 			errs = append(errs, &template.Error{ID: n.NearestID(), Line: n.Line, Col: n.Col,
-				Msg: fmt.Sprintf("%s verweist auf %q, die Datei fehlt im Paket", attr, file)})
+				Code: "PDX-TPL-210", Msg: fmt.Sprintf("%s refers to %q, the file is missing in the package", attr, file)})
 		}
 	}
 	root := p.Template.Root
@@ -318,7 +319,7 @@ func New(t *template.Template, files map[string][]byte) (*Package, error) {
 	}
 	for name := range files {
 		if name == "template.xml" {
-			return nil, fmt.Errorf("template.xml gehört nicht in die übrigen Dateien")
+			return nil, msg.Errorf("PDX-TPL-211", "template.xml does not belong in the other files")
 		}
 		if err := checkPath(name); err != nil {
 			return nil, err

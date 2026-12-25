@@ -1,0 +1,403 @@
+# Expectation from Apache FOP 2.11 (fop -r), generated with PDX_FOP=1 PDX_SUITE_UPDATE=1
+pages 4
+1 42.519 51.109 The table has two columns, State and Facts. In the
+1 304.802 55.109 [rbwt:t][rpwt:f-i-c]( California )
+1 563.085 55.109 [rbwt:t][rpwt:f-i-c]( California )
+1 42.519 63.109 rows corresponding to states in the Pacific Time Zone
+1 304.802 67.109 [rbwt:t][rpwt:f-s]( California )
+1 563.085 67.109 [rbwt:t][rpwt:f-s]( California )
+1 42.519 75.109 (PST), the State and Facts table cells have a marker
+1 304.802 79.109 [rbwt:p][rpwt:f-i-c]( California )
+1 563.085 79.109 [rbwt:p][rpwt:f-i-c]( California )
+1 42.519 87.109 with the value of the State. That marker is retrieved in
+1 304.802 91.109 [rbwt:p][rpwt:f-s]( California )
+1 563.085 91.109 [rbwt:p][rpwt:f-s]( California )
+1 42.519 99.109 the table header and footer. All the possible boundary
+1 304.802 103.109 [rbwt:t-f][rpwt:f-i-c]( California )
+1 563.085 103.109 [rbwt:t-f][rpwt:f-i-c]( )
+1 42.519 111.109 and positions are considered in this example.
+1 304.802 115.109 [rbwt:t-f][rpwt:f-s]( California )
+1 563.085 115.109 [rbwt:t-f][rpwt:f-s]( )
+1 42.519 123.109 rbwt = retrieve-boundary-within-table; rpwt = retrieve-
+1 42.519 135.109 position-within-table; f-i-c = first-including-carryover;
+1 300.802 135.109 State
+1 390.907 135.109 Facts
+1 559.085 135.109 State
+1 649.190 135.109 Facts
+1 42.519 147.109 f-s = first-starting; l-s = last-starting; l-e = last-ending;
+1 390.907 151.109 Area: 53,182 square miles
+1 559.085 155.109 Georgia
+1 649.190 155.109 Capital: Atlanta
+1 42.519 159.109 t = table; p = page; p-s = page-sequence; t-f = table-
+1 390.907 163.109 Population: 2,673,400
+1 649.190 167.109 Area: 59,441 square miles
+1 42.519 171.109 fragment.
+1 390.907 175.109 Time Zone: CST
+1 649.190 179.109 Population: 8,186,453
+1 649.190 191.109 Time Zone: EST
+1 300.802 195.109 California
+1 390.907 195.109 Capital: Sacramento
+1 46.519 197.109 [rbwt:t][rpwt:f-i-c]( Arizona )
+1 390.907 207.109 Area: 163,707 square miles
+1 46.519 209.109 [rbwt:t][rpwt:f-s]( Arizona )
+1 559.085 211.109 Hawaii
+1 649.190 211.109 Capital: Honolulu
+1 390.907 219.109 Population: 33,871,648
+1 46.519 221.109 [rbwt:p][rpwt:f-i-c]( Arizona )
+1 649.190 223.109 Area: 10,932 square miles
+1 390.907 231.109 Time Zone: PST
+1 46.519 233.109 [rbwt:p][rpwt:f-s]( Arizona )
+1 649.190 235.109 Population: 1,211,537
+1 46.519 245.109 [rbwt:t-f][rpwt:f-i-c]( Arizona )
+1 649.190 247.109 Time Zone: GMT -11:00
+1 300.802 251.109 Colorado
+1 390.907 251.109 Capital: Denver
+1 46.519 257.109 [rbwt:t-f][rpwt:f-s]( Arizona )
+1 390.907 263.109 Area: 104,100 square miles
+1 559.085 267.109 Idaho
+1 649.190 267.109 Capital: Boise
+1 390.907 275.109 Population: 4,301,261
+1 42.519 277.109 State
+1 132.624 277.109 Facts
+1 649.190 279.109 Area: 83,574 square miles
+1 390.907 287.109 Time Zone: MST
+1 649.190 291.109 Population: 1,293,953
+1 42.519 297.109 Alabama
+1 132.624 297.109 Capital: Montgomery
+1 649.190 303.109 Time Zone: MST
+1 300.802 307.109 Connecticut
+1 390.907 307.109 Capital: Hartford
+1 132.624 309.109 Area: 52,423 square miles
+1 390.907 319.109 Area: 5,544 square miles
+1 132.624 321.109 Population: 4,447,100
+1 559.085 323.109 Illinois
+1 649.190 323.109 Capital: Springfield
+1 390.907 331.109 Population: 3,405,565
+1 132.624 333.109 Time Zone: CST
+1 649.190 335.109 Area: 57,918 square miles
+1 390.907 343.109 Time Zone: EST
+1 649.190 347.109 Population: 12,419,293
+1 42.519 353.109 Alaska
+1 132.624 353.109 Capital: Juneau
+1 649.190 359.109 Time Zone: CST
+1 300.802 363.109 Delaware
+1 390.907 363.109 Capital: Dover
+1 132.624 365.109 Area: 656,425 square miles
+1 390.907 375.109 Area: 1,954 square miles
+1 132.624 377.109 Population: 626,932
+1 559.085 379.109 Indiana
+1 649.190 379.109 Capital: Indianapolis
+1 390.907 387.109 Population: 783,600
+1 132.624 389.109 Time Zone: GMT -9:00
+1 649.190 391.109 Area: 36,420 square miles
+1 390.907 399.109 Time Zone: EST
+1 649.190 403.109 Population: 6,080,485
+1 42.519 409.109 Arizona
+1 132.624 409.109 Capital: Phoenix
+1 649.190 415.109 Time Zone: EST and CST
+1 300.802 419.109 Florida
+1 390.907 419.109 Capital: Tallahassee
+1 132.624 421.109 Area: 114,006 square miles
+1 390.907 431.109 Area: 65,758 square miles
+1 132.624 433.109 Population: 5,130,632
+1 559.085 435.109 Iowa
+1 649.190 435.109 Capital: Des Moines
+1 390.907 443.109 Population: 15,982,378
+1 132.624 445.109 Time Zone: PST and MST
+1 649.190 447.109 Area: 56,276 square miles
+1 390.907 455.109 Time Zone: EST
+1 649.190 459.109 Population: 2,926,324
+1 42.519 465.109 Arkansas
+1 132.624 465.109 Capital: Little Rock
+1 304.802 475.109 [rbwt:t][rpwt:l-s]( California )
+1 563.085 475.109 [rbwt:t][rpwt:l-s]( California )
+1 46.519 481.109 [rbwt:t][rpwt:l-s]( Arizona )
+1 304.802 487.109 [rbwt:t][rpwt:l-e]( California )
+1 563.085 487.109 [rbwt:t][rpwt:l-e]( California )
+1 46.519 493.109 [rbwt:t][rpwt:l-e]( Arizona )
+1 304.802 499.109 [rbwt:p][rpwt:l-s]( California )
+1 563.085 499.109 [rbwt:p][rpwt:l-s]( California )
+1 46.519 505.109 [rbwt:p][rpwt:l-s]( Arizona )
+1 304.802 511.109 [rbwt:p][rpwt:l-e]( California )
+1 563.085 511.109 [rbwt:p][rpwt:l-e]( California )
+1 46.519 517.109 [rbwt:p][rpwt:l-e]( Arizona )
+1 304.802 523.109 [rbwt:t-f][rpwt:l-s]( California )
+1 563.085 523.109 [rbwt:t-f][rpwt:l-s]( )
+1 46.519 529.109 [rbwt:t-f][rpwt:l-s]( Arizona )
+1 304.802 535.109 [rbwt:t-f][rpwt:l-e]( California )
+1 563.085 535.109 [rbwt:t-f][rpwt:l-e]( )
+1 46.519 541.109 [rbwt:t-f][rpwt:l-e]( Arizona )
+2 46.519 55.109 [rbwt:t][rpwt:f-i-c]( California )
+2 304.802 55.109 [rbwt:t][rpwt:f-i-c]( California )
+2 563.085 55.109 [rbwt:t][rpwt:f-i-c]( Nevada )
+2 46.519 67.109 [rbwt:t][rpwt:f-s]( California )
+2 304.802 67.109 [rbwt:t][rpwt:f-s]( California )
+2 563.085 67.109 [rbwt:t][rpwt:f-s]( Nevada )
+2 46.519 79.109 [rbwt:p][rpwt:f-i-c]( )
+2 304.802 79.109 [rbwt:p][rpwt:f-i-c]( )
+2 563.085 79.109 [rbwt:p][rpwt:f-i-c]( Nevada )
+2 46.519 91.109 [rbwt:p][rpwt:f-s]( )
+2 304.802 91.109 [rbwt:p][rpwt:f-s]( )
+2 563.085 91.109 [rbwt:p][rpwt:f-s]( Nevada )
+2 46.519 103.109 [rbwt:t-f][rpwt:f-i-c]( )
+2 304.802 103.109 [rbwt:t-f][rpwt:f-i-c]( )
+2 563.085 103.109 [rbwt:t-f][rpwt:f-i-c]( Nevada )
+2 46.519 115.109 [rbwt:t-f][rpwt:f-s]( )
+2 304.802 115.109 [rbwt:t-f][rpwt:f-s]( )
+2 563.085 115.109 [rbwt:t-f][rpwt:f-s]( Nevada )
+2 42.519 135.109 State
+2 132.624 135.109 Facts
+2 300.802 135.109 State
+2 390.907 135.109 Facts
+2 559.085 135.109 State
+2 649.190 135.109 Facts
+2 132.624 151.109 Time Zone: CST
+2 390.907 151.109 Population: 6,349,097
+2 649.190 151.109 Area: XXXXXX square miles
+2 390.907 163.109 Time Zone: EST
+2 649.190 163.109 Population: 77,358
+2 42.519 171.109 Kansas
+2 132.624 171.109 Capital: Topeka
+2 649.190 175.109 Time Zone: CST
+2 132.624 183.109 Area: 82,282 square miles
+2 300.802 183.109 Michigan
+2 390.907 183.109 Capital: Lansing
+2 132.624 195.109 Population: 2,688,418
+2 390.907 195.109 Area: 96,810 square miles
+2 559.085 195.109 Nevada
+2 649.190 195.109 Capital: Carson City
+2 132.624 207.109 Time Zone: CST
+2 390.907 207.109 Population: 9,938,444
+2 649.190 207.109 Area: 110,567 square miles
+2 390.907 219.109 Time Zone: EST
+2 649.190 219.109 Population: 1,998,257
+2 42.519 227.109 Kentucky
+2 132.624 227.109 Capital: Frankfort
+2 649.190 231.109 Time Zone: PST
+2 132.624 239.109 Area: 40,411 square miles
+2 300.802 239.109 Minnesota
+2 390.907 239.109 Capital: St. Paul
+2 132.624 251.109 Population: 4,041,769
+2 390.907 251.109 Area: 86,943 square miles
+2 559.085 251.109 New Hampshire
+2 649.190 251.109 Capital: Concord
+2 132.624 263.109 Time Zone: EST
+2 390.907 263.109 Population: 4,919,479
+2 649.190 263.109 Area: 9,351 square miles
+2 390.907 275.109 Time Zone: CST
+2 649.190 275.109 Population: 1,235,786
+2 42.519 283.109 Louisiana
+2 132.624 283.109 Capital: Baton Rouge
+2 649.190 287.109 Time Zone: EST
+2 132.624 295.109 Area: 51,843 square miles
+2 300.802 295.109 Mississippi
+2 390.907 295.109 Capital: Jackson
+2 132.624 307.109 Population: 4,468,976
+2 390.907 307.109 Area: 48,434 square miles
+2 559.085 307.109 New Jersey
+2 649.190 307.109 Capital: Trenton
+2 132.624 319.109 Time Zone: CST
+2 390.907 319.109 Population: 2,844,658
+2 649.190 319.109 Area: 8,722 square miles
+2 390.907 331.109 Time Zone: CST
+2 649.190 331.109 Population: 8,414,350
+2 42.519 339.109 Maine
+2 132.624 339.109 Capital: Augusta
+2 649.190 343.109 Time Zone: EST
+2 132.624 351.109 Area: 35,387 square miles
+2 300.802 351.109 Missouri
+2 390.907 351.109 Capital: Jefferson City
+2 132.624 363.109 Population: 1,274,923
+2 390.907 363.109 Area: 69,709 square miles
+2 559.085 363.109 New Mexico
+2 649.190 363.109 Capital: Santa Fe
+2 132.624 375.109 Time Zone: EST
+2 390.907 375.109 Population: 5,595,211
+2 649.190 375.109 Area: 121,593 square miles
+2 390.907 387.109 Time Zone: CST
+2 649.190 387.109 Population: 1,819,046
+2 42.519 395.109 Maryland
+2 132.624 395.109 Capital: Annapolis
+2 649.190 399.109 Time Zone: MST
+2 132.624 407.109 Area: 12,407 square miles
+2 300.802 407.109 Montana
+2 390.907 407.109 Capital: Helena
+2 132.624 419.109 Population: 5,296,486
+2 390.907 419.109 Area: 147,046 square miles
+2 559.085 419.109 New York
+2 649.190 419.109 Capital: Albany
+2 132.624 431.109 Time Zone: EST
+2 390.907 431.109 Population: 902,195
+2 649.190 431.109 Area: 54,475 square miles
+2 390.907 443.109 Time Zone: MST
+2 649.190 443.109 Population: 18,976,457
+2 42.519 451.109 Massachusetts
+2 132.624 451.109 Capital: Boston
+2 649.190 455.109 Time Zone: EST
+2 132.624 463.109 Area: 10,555 square miles
+2 300.802 463.109 Nebraska
+2 390.907 463.109 Capital: Lincoln
+2 563.085 475.109 [rbwt:t][rpwt:l-s]( Nevada )
+2 46.519 479.109 [rbwt:t][rpwt:l-s]( California )
+2 304.802 479.109 [rbwt:t][rpwt:l-s]( California )
+2 563.085 487.109 [rbwt:t][rpwt:l-e]( Nevada )
+2 46.519 491.109 [rbwt:t][rpwt:l-e]( California )
+2 304.802 491.109 [rbwt:t][rpwt:l-e]( California )
+2 563.085 499.109 [rbwt:p][rpwt:l-s]( Nevada )
+2 46.519 503.109 [rbwt:p][rpwt:l-s]( )
+2 304.802 503.109 [rbwt:p][rpwt:l-s]( )
+2 563.085 511.109 [rbwt:p][rpwt:l-e]( Nevada )
+2 46.519 515.109 [rbwt:p][rpwt:l-e]( )
+2 304.802 515.109 [rbwt:p][rpwt:l-e]( )
+2 563.085 523.109 [rbwt:t-f][rpwt:l-s]( Nevada )
+2 46.519 527.109 [rbwt:t-f][rpwt:l-s]( )
+2 304.802 527.109 [rbwt:t-f][rpwt:l-s]( )
+2 563.085 535.109 [rbwt:t-f][rpwt:l-e]( Nevada )
+2 46.519 539.109 [rbwt:t-f][rpwt:l-e]( )
+2 304.802 539.109 [rbwt:t-f][rpwt:l-e]( )
+3 46.519 55.109 [rbwt:t][rpwt:f-i-c]( Oregon )
+3 304.802 55.109 [rbwt:t][rpwt:f-i-c]( Oregon )
+3 563.085 55.109 [rbwt:t][rpwt:f-i-c]( Washington )
+3 46.519 67.109 [rbwt:t][rpwt:f-s]( Oregon )
+3 304.802 67.109 [rbwt:t][rpwt:f-s]( Oregon )
+3 563.085 67.109 [rbwt:t][rpwt:f-s]( Washington )
+3 46.519 79.109 [rbwt:p][rpwt:f-i-c]( Oregon )
+3 304.802 79.109 [rbwt:p][rpwt:f-i-c]( Oregon )
+3 563.085 79.109 [rbwt:p][rpwt:f-i-c]( Washington )
+3 46.519 91.109 [rbwt:p][rpwt:f-s]( Oregon )
+3 304.802 91.109 [rbwt:p][rpwt:f-s]( Oregon )
+3 563.085 91.109 [rbwt:p][rpwt:f-s]( Washington )
+3 46.519 103.109 [rbwt:t-f][rpwt:f-i-c]( Oregon )
+3 304.802 103.109 [rbwt:t-f][rpwt:f-i-c]( )
+3 563.085 103.109 [rbwt:t-f][rpwt:f-i-c]( Washington )
+3 46.519 115.109 [rbwt:t-f][rpwt:f-s]( Oregon )
+3 304.802 115.109 [rbwt:t-f][rpwt:f-s]( )
+3 563.085 115.109 [rbwt:t-f][rpwt:f-s]( Washington )
+3 42.519 135.109 State
+3 132.624 135.109 Facts
+3 300.802 135.109 State
+3 390.907 135.109 Facts
+3 559.085 135.109 State
+3 649.190 135.109 Facts
+3 390.907 151.109 Time Zone: EST
+3 649.190 151.109 Population: 2,233,169
+3 42.519 155.109 North Carolina
+3 132.624 155.109 Capital: Raleigh
+3 649.190 163.109 Time Zone: MST
+3 132.624 167.109 Area: 53,821 square miles
+3 300.802 171.109 Rhode Island
+3 390.907 171.109 Capital: Providence
+3 132.624 179.109 Population: 8,049,313
+3 390.907 183.109 Area: 1,045 square miles
+3 559.085 183.109 Vermont
+3 649.190 183.109 Capital: Montpelier
+3 132.624 191.109 Time Zone: EST
+3 390.907 195.109 Population: 1,048,319
+3 649.190 195.109 Area: 9,615 square miles
+3 390.907 207.109 Time Zone: EST
+3 649.190 207.109 Population: 608,827
+3 42.519 211.109 North Dakota
+3 132.624 211.109 Capital: Bismarck
+3 649.190 219.109 Time Zone: EST
+3 132.624 223.109 Area: 70,704 square miles
+3 300.802 227.109 South Carolina
+3 390.907 227.109 Capital: Columbia
+3 132.624 235.109 Population: 642,200
+3 390.907 239.109 Area: 32,007 square miles
+3 559.085 239.109 Virginia
+3 649.190 239.109 Capital: Richmond
+3 132.624 247.109 Time Zone: CST
+3 390.907 251.109 Population: 4,012,012
+3 649.190 251.109 Area: 42,769 square miles
+3 390.907 263.109 Time Zone: EST
+3 649.190 263.109 Population: 7,078,515
+3 42.519 267.109 Ohio
+3 132.624 267.109 Capital: Columbus
+3 649.190 275.109 Time Zone: EST
+3 132.624 279.109 Area: 44,828 square miles
+3 300.802 283.109 South Dakota
+3 390.907 283.109 Capital: Pierre
+3 132.624 291.109 Population: 11,353,140
+3 390.907 295.109 Area: 77,121 square miles
+3 559.085 295.109 Washington
+3 649.190 295.109 Capital: Olympia
+3 132.624 303.109 Time Zone: EST
+3 390.907 307.109 Population: 754,844
+3 649.190 307.109 Area: 71,303 square miles
+3 390.907 319.109 Time Zone: CST
+3 649.190 319.109 Population: 5,894,121
+3 42.519 323.109 Oklahoma
+3 132.624 323.109 Capital: Oklahoma City
+3 649.190 331.109 Time Zone: PST
+3 132.624 335.109 Area: 69,903 square miles
+3 300.802 339.109 Tennessee
+3 390.907 339.109 Capital: Nashville
+3 132.624 347.109 Population: 3,450,654
+3 390.907 351.109 Area: 42,146 square miles
+3 559.085 351.109 West Virginia
+3 649.190 351.109 Capital: Charleston
+3 132.624 359.109 Time Zone: CST
+3 390.907 363.109 Population: 5,689,283
+3 649.190 363.109 Area: 24,231 square miles
+3 390.907 375.109 Time Zone: CST
+3 649.190 375.109 Population: 1,808,344
+3 42.519 379.109 Oregon
+3 132.624 379.109 Capital: Salem
+3 649.190 387.109 Time Zone: EST
+3 132.624 391.109 Area: 98,386 square miles
+3 300.802 395.109 Texas
+3 390.907 395.109 Capital: Austin
+3 132.624 403.109 Population: 3,421,399
+3 390.907 407.109 Area: 268,601 square miles
+3 559.085 407.109 Wisconsin
+3 649.190 407.109 Capital: Madison
+3 132.624 415.109 Time Zone: PST
+3 390.907 419.109 Population: 20,851,820
+3 649.190 419.109 Area: 65,503 square miles
+3 390.907 431.109 Time Zone: CST
+3 649.190 431.109 Population: 5,363,675
+3 42.519 435.109 Pennsylvania
+3 132.624 435.109 Capital: Harrisburg
+3 649.190 443.109 Time Zone: CST
+3 132.624 447.109 Area: 46,058 square miles
+3 300.802 451.109 Utah
+3 390.907 451.109 Capital: Salt Lake City
+3 132.624 459.109 Population: 12,281,054
+3 390.907 463.109 Area: 84,904 square miles
+3 559.085 463.109 Wyoming
+3 649.190 463.109 Capital: Cheyenne
+3 46.519 475.109 [rbwt:t][rpwt:l-s]( Oregon )
+3 304.802 479.109 [rbwt:t][rpwt:l-s]( Oregon )
+3 563.085 479.109 [rbwt:t][rpwt:l-s]( Washington )
+3 46.519 487.109 [rbwt:t][rpwt:l-e]( Oregon )
+3 304.802 491.109 [rbwt:t][rpwt:l-e]( Oregon )
+3 563.085 491.109 [rbwt:t][rpwt:l-e]( Washington )
+3 46.519 499.109 [rbwt:p][rpwt:l-s]( Oregon )
+3 304.802 503.109 [rbwt:p][rpwt:l-s]( Oregon )
+3 563.085 503.109 [rbwt:p][rpwt:l-s]( Washington )
+3 46.519 511.109 [rbwt:p][rpwt:l-e]( Oregon )
+3 304.802 515.109 [rbwt:p][rpwt:l-e]( Oregon )
+3 563.085 515.109 [rbwt:p][rpwt:l-e]( Washington )
+3 46.519 523.109 [rbwt:t-f][rpwt:l-s]( Oregon )
+3 304.802 527.109 [rbwt:t-f][rpwt:l-s]( )
+3 563.085 527.109 [rbwt:t-f][rpwt:l-s]( Washington )
+3 46.519 535.109 [rbwt:t-f][rpwt:l-e]( Oregon )
+3 304.802 539.109 [rbwt:t-f][rpwt:l-e]( )
+3 563.085 539.109 [rbwt:t-f][rpwt:l-e]( Washington )
+4 46.519 55.109 [rbwt:t][rpwt:f-i-c]( Washington )
+4 46.519 67.109 [rbwt:t][rpwt:f-s]( Washington )
+4 46.519 79.109 [rbwt:p][rpwt:f-i-c]( )
+4 46.519 91.109 [rbwt:p][rpwt:f-s]( )
+4 46.519 103.109 [rbwt:t-f][rpwt:f-i-c]( )
+4 46.519 115.109 [rbwt:t-f][rpwt:f-s]( )
+4 42.519 135.109 State
+4 132.624 135.109 Facts
+4 132.624 151.109 Area: 97,818 square miles
+4 132.624 163.109 Population: 493,782
+4 132.624 175.109 Time Zone: MST
+4 46.519 195.109 [rbwt:t][rpwt:l-s]( Washington )
+4 46.519 207.109 [rbwt:t][rpwt:l-e]( Washington )
+4 46.519 219.109 [rbwt:p][rpwt:l-s]( )
+4 46.519 231.109 [rbwt:p][rpwt:l-e]( )
+4 46.519 243.109 [rbwt:t-f][rpwt:l-s]( )
+4 46.519 255.109 [rbwt:t-f][rpwt:l-e]( )

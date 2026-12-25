@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- CMYK images with and without ICC profile. -->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:pdx="https://github.com/tim-riep/pdx/ns/fo/1" xml:lang="en">
+  <fo:layout-master-set>
+    <fo:simple-page-master master-name="A" page-width="110mm" page-height="80mm" margin="10mm">
+      <fo:region-body/>
+    </fo:simple-page-master>
+  </fo:layout-master-set>
+  <fo:declarations>
+    <pdx:metadata title="CMYK images" subject="Corpus: CMYK"/>
+  </fo:declarations>
+  <fo:page-sequence master-reference="A" font-size="9pt">
+    <fo:flow flow-name="xsl-region-body">
+      <fo:block>With profile, embedded unchanged:</fo:block>
+      <fo:block space-after="4mm"><fo:external-graphic src="../images/cmyk-icc.jpg" pdx:alt="Stripes in cyan, magenta, yellow and black"/></fo:block>
+      <fo:block>Without profile, converted to sRGB:</fo:block>
+      <fo:block><fo:external-graphic src="../images/cmyk.jpg" pdx:alt="Stripes in cyan, magenta, yellow and black"/></fo:block>
+    </fo:flow>
+  </fo:page-sequence>
+</fo:root>

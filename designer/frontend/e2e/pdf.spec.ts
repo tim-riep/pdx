@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { openMuster } from "./helpers";
 
-test("Ansicht PDF zeigt das erzeugte PDF mit pdf.js", async ({ page }) => {
+test("View PDF zeigt das erzeugte PDF mit pdf.js", async ({ page }) => {
   const external: string[] = [];
   page.on("request", (r) => {
     const u = new URL(r.url());
@@ -10,7 +10,7 @@ test("Ansicht PDF zeigt das erzeugte PDF mit pdf.js", async ({ page }) => {
   await openMuster(page);
   await page.getByRole("tab", { name: "PDF" }).click();
   const view = page.getByTestId("pdf-view");
-  await expect(view.getByTestId("pdf-info")).toHaveText("3 Seiten, PDF/A-3b", { timeout: 15000 });
+  await expect(view.getByTestId("pdf-info")).toHaveText("3 pages, PDF/A-3b", { timeout: 15000 });
   await expect(view.locator("canvas[data-pdf-page]")).toHaveCount(3);
   // The page is drawn: not only white.
   const inked = await view.locator('canvas[data-pdf-page="1"]').evaluate((c) => {
@@ -28,12 +28,12 @@ test("Ansicht PDF zeigt das erzeugte PDF mit pdf.js", async ({ page }) => {
   const { tmpdir } = await import("node:os");
   const { join } = await import("node:path");
   const out = join(mkdtempSync(join(tmpdir(), "pdx-pdf-")), "rechnung.pdf");
-  await view.getByRole("button", { name: "PDF speichern …" }).click();
+  await view.getByRole("button", { name: "Save PDF …" }).click();
   const box = page.getByRole("dialog").getByRole("textbox");
   await box.fill(out);
   await box.press("Enter");
-  await expect(page.getByTestId("status")).toContainText("PDF gespeichert");
+  await expect(page.getByTestId("status")).toContainText("PDF saved");
   expect(existsSync(out)).toBe(true);
-  await page.getByRole("tab", { name: "Entwurf" }).click();
+  await page.getByRole("tab", { name: "Design" }).click();
   await expect(page.locator('[data-page="1"] canvas')).toBeVisible();
 });

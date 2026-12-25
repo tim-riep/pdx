@@ -43,7 +43,7 @@ func Conform(t testing.TB, name string, pdf []byte, profile string) {
 		if rep.Failed() {
 			var b bytes.Buffer
 			rep.WriteText(&b)
-			t.Errorf("%s ist nicht konform zu %s (Flavour %s):\n%s", name, profile, flavour, b.String())
+			t.Errorf("%s does not conform to %s (flavour %s):\n%s", name, profile, flavour, b.String())
 		}
 	}
 }

@@ -1,28 +1,28 @@
 // UI texts from one resource file per language. Placeholders in
-// curly braces are replaced, for example "Seite {n}".
+// curly braces are replaced, for example "Page {n}".
 
-import de from "../i18n/de.json";
+import en from "../i18n/en.json";
 
-export type Key = keyof typeof de;
+export type Key = keyof typeof en;
 
-const texts: Record<string, Record<string, string>> = { de };
-let lang = "de";
+const texts: Record<string, Record<string, string>> = { en };
+let lang = "en";
 
 export function setLang(l: string): void {
   if (texts[l]) lang = l;
 }
 
 export function t(key: Key | string, params: Record<string, string | number> = {}): string {
-  const s = texts[lang][key] ?? (texts.de as Record<string, string>)[key] ?? key;
+  const s = texts[lang][key] ?? (texts.en as Record<string, string>)[key] ?? key;
   return s.replace(/\{(\w+)\}/g, (_, k) => String(params[k] ?? `{${k}}`));
 }
 
 // has reports whether there is a text for key.
 export function has(key: string): boolean {
-  return key in texts[lang] || key in texts.de;
+  return key in texts[lang] || key in texts.en;
 }
 
-// label returns the display name of an element type, for example "Teilformular".
+// label returns the display name of an element type, for example "Subform".
 // Local types like table/header have their own texts, otherwise the name applies.
 export function label(type: string, name: string): string {
   if (has(`el.${type}`)) return t(`el.${type}`);
@@ -35,7 +35,7 @@ export function propLabel(name: string): string {
   return has(`prop.${name}`) ? t(`prop.${name}`) : name;
 }
 
-// enumLabel returns the display name of a choice value, for example "rechtsbündig"
+// enumLabel returns the display name of a choice value, for example "right-aligned"
 // for textAlign end. Without a text the value itself applies.
 export function enumLabel(prop: string, value: string): string {
   return has(`enum.${prop}.${value}`) ? t(`enum.${prop}.${value}`) : value;

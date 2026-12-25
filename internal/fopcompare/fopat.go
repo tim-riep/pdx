@@ -244,7 +244,9 @@ func ParseAreaTreeLines(data []byte) ([]Block, []ATLine, int, error) {
 			if f.block != nil && f.block.Lines > 0 {
 				blocks = append(blocks, *f.block)
 			}
-			if parent != nil && parent.stacks && (stacking[f.name] || f.name == "lineArea") {
+			// The columns (flow) of a span stand side by side, the span itself
+			// brings its height.
+			if parent != nil && parent.stacks && (stacking[f.name] || f.name == "lineArea") && !(f.name == "flow" && parent.name == "span") {
 				parent.cursor += f.advance
 			}
 		}

@@ -11,25 +11,27 @@ import (
 	"path"
 	"strings"
 	"sync"
+
+	"github.com/tim-riep/pdx/msg"
 )
 
-// batchResult is the entry of one record in ergebnis.json.
+// batchResult is the entry of one record in results.json.
 type batchResult struct {
-	Data     string    `json:"daten"`
+	Data     string    `json:"data"`
 	PDF      string    `json:"pdf,omitempty"`
-	Pages    int       `json:"seiten,omitempty"`
-	Findings []Finding `json:"befunde,omitempty"`
+	Pages    int       `json:"pages,omitempty"`
+	Findings []Finding `json:"findings,omitempty"`
 }
 
 // batch renders all XML files of a ZIP with the same template:
 // POST /v1/render/{id}/batch, parameters as for single rendering. The
 // response is a streamed ZIP with one PDF per record in input order and
-// ergebnis.json at the end. Since the status is fixed with the first byte,
-// errors of individual records are in ergebnis.json, all at once.
+// results.json at the end. Since the status is fixed with the first byte,
+// errors of individual records are in results.json, all at once.
 func (s *Server) batch(w http.ResponseWriter, r *http.Request) {
 	opts, bad := s.renderOptions(r)
 	if len(bad) > 0 {
-		writeProblem(w, Problem{Status: http.StatusBadRequest, Title: "Ungültige Parameter", Findings: bad})
+		writeProblem(w, Problem{Status: http.StatusBadRequest, Code: "PDX-SRV-201", Title: "Invalid parameters", Findings: bad})
 		return
 	}
 	raw, ok := readBody(w, r, s.cfg.MaxBatch)
@@ -38,7 +40,7 @@ func (s *Server) batch(w http.ResponseWriter, r *http.Request) {
 	}
 	zr, err := zip.NewReader(bytes.NewReader(raw), int64(len(raw)))
 	if err != nil {
-		writeProblem(w, Problem{Status: http.StatusBadRequest, Title: "Rumpf ist kein ZIP"})
+		writeProblem(w, Problem{Status: http.StatusBadRequest, Code: "PDX-SRV-202", Title: "The body is not a ZIP"})
 		return
 	}
 	var files []*zip.File
@@ -50,28 +52,28 @@ func (s *Server) batch(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		if names[base] {
-			problems = append(problems, Finding{Message: fmt.Sprintf("Dateiname %s kommt mehrfach vor", base)})
+			problems = append(problems, Finding{Code: "PDX-SRV-101", Message: fmt.Sprintf("file name %s occurs several times", base)})
 		}
 		names[base] = true
 		if f.UncompressedSize64 > uint64(s.cfg.MaxBody) {
-			problems = append(problems, Finding{Message: fmt.Sprintf("%s ist größer als %d Bytes", base, s.cfg.MaxBody)})
+			problems = append(problems, Finding{Code: "PDX-SRV-102", Message: fmt.Sprintf("%s is larger than %d bytes", base, s.cfg.MaxBody)})
 		}
 		files = append(files, f)
 	}
 	if len(files) == 0 {
-		problems = append(problems, Finding{Message: "das ZIP enthält keine XML-Datei"})
+		problems = append(problems, Finding{Code: "PDX-SRV-103", Message: "the ZIP contains no XML file"})
 	}
 	if len(files) > s.cfg.MaxBatchEntries {
-		problems = append(problems, Finding{Message: fmt.Sprintf("%d Datensätze, höchstens %d sind erlaubt", len(files), s.cfg.MaxBatchEntries)})
+		problems = append(problems, Finding{Code: "PDX-SRV-104", Message: fmt.Sprintf("%d records, at most %d are allowed", len(files), s.cfg.MaxBatchEntries)})
 	}
 	if len(problems) > 0 {
-		writeProblem(w, Problem{Status: http.StatusUnprocessableEntity, Title: "Stapel ungültig", Findings: problems})
+		writeProblem(w, Problem{Status: http.StatusUnprocessableEntity, Code: "PDX-SRV-203", Title: "Invalid batch", Findings: problems})
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), s.cfg.BatchTimeout.Duration)
 	defer cancel()
 	if !s.acquire(ctx) {
-		writeProblem(w, Problem{Status: http.StatusServiceUnavailable, Title: "Ausgelastet"})
+		writeProblem(w, Problem{Status: http.StatusServiceUnavailable, Code: "PDX-SRV-204", Title: "Busy"})
 		return
 	}
 	q := r.URL.Query()
@@ -109,11 +111,11 @@ func (s *Server) batch(w http.ResponseWriter, r *http.Request) {
 				o.res.Data = path.Base(f.Name)
 				data, err := readEntry(f, s.cfg.MaxBody)
 				if err != nil {
-					o.res.Findings = []Finding{{Message: err.Error()}}
+					o.res.Findings = []Finding{finding(err)}
 					return
 				}
 				if !s.acquire(ctx) {
-					o.res.Findings = []Finding{{Message: "abgebrochen: Zeitlimit oder Auslastung"}}
+					o.res.Findings = []Finding{{Code: "PDX-SRV-105", Message: "canceled: time limit or load"}}
 					return
 				}
 				res, err := c.tpl.Render(data, opts)
@@ -146,11 +148,11 @@ func (s *Server) batch(w http.ResponseWriter, r *http.Request) {
 			f.Flush()
 		}
 	}
-	fw, err := zw.CreateHeader(&zip.FileHeader{Name: "ergebnis.json", Method: zip.Deflate, Modified: opts.CreationDate})
+	fw, err := zw.CreateHeader(&zip.FileHeader{Name: "results.json", Method: zip.Deflate, Modified: opts.CreationDate})
 	if err == nil {
 		enc := json.NewEncoder(fw)
 		enc.SetIndent("", "  ")
-		enc.Encode(map[string]any{"vorlage": r.PathValue("id"), "version": ver, "dokumente": results})
+		enc.Encode(map[string]any{"template": r.PathValue("id"), "version": ver, "documents": results})
 	}
 	zw.Close()
 }
@@ -160,15 +162,15 @@ func (s *Server) batch(w http.ResponseWriter, r *http.Request) {
 func readEntry(f *zip.File, max int64) ([]byte, error) {
 	rc, err := f.Open()
 	if err != nil {
-		return nil, fmt.Errorf("%s nicht lesbar: %v", f.Name, err)
+		return nil, msg.Errorf("PDX-SRV-106", "%s not readable: %v", f.Name, err)
 	}
 	defer rc.Close()
 	b, err := io.ReadAll(io.LimitReader(rc, max+1))
 	if err != nil {
-		return nil, fmt.Errorf("%s nicht lesbar: %v", f.Name, err)
+		return nil, msg.Errorf("PDX-SRV-106", "%s not readable: %v", f.Name, err)
 	}
 	if int64(len(b)) > max {
-		return nil, fmt.Errorf("%s ist größer als %d Bytes", f.Name, max)
+		return nil, msg.Errorf("PDX-SRV-102", "%s is larger than %d bytes", f.Name, max)
 	}
 	return b, nil
 }

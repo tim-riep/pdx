@@ -41,7 +41,7 @@ func TestPublish(t *testing.T) {
 	if _, err := ps.Compare("musterrechnung"); err == nil {
 		t.Error("Vergleich ohne Verbindung")
 	}
-	if _, err := ps.Connect(srv.URL, "falsch"); err == nil {
+	if _, err := ps.Connect(srv.URL, "false"); err == nil {
 		t.Error("falscher Schlüssel angenommen")
 	}
 	st, err := ps.Connect(srv.URL, publishKey)

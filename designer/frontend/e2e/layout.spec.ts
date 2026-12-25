@@ -10,7 +10,7 @@ async function at(page: Page, x: number, y: number): Promise<[number, number]> {
 
 const inspector = (page: Page, prop: string) => page.getByTestId("inspector").locator(`[data-prop="${prop}"] input`);
 
-test("Positioniertes Element verschieben und Größe ändern", async ({ page }) => {
+test("Change Positioniertes Element verschieben und Größe", async ({ page }) => {
   await openMuster(page);
   const [x, y] = await at(page, 62, 248);
   await page.mouse.click(x, y);
@@ -56,12 +56,12 @@ test("Bausteine einfügen und fließend umsortieren", async ({ page }) => {
 
   // Dragging onto the page inserts at that position.
   await dragData(page, page.getByTestId("palette").locator('[data-kind="rect"]'), page.locator('[data-page="1"]'), { x: 260, y: 330 });
-  await expect(page.getByTestId("inspector").locator("header strong")).toHaveText("Rechteck");
+  await expect(page.getByTestId("inspector").locator("header strong")).toHaveText("Rectangle");
 
   // The text is moved before the table by dragging: the target is the left
   // edge just above the table, only the content itself lies there.
   const tree = page.getByTestId("hierarchy");
-  await tree.getByRole("button", { name: /Tabelle\s*positionen/ }).click();
+  await tree.getByRole("button", { name: /Table\s*positionen/ }).click();
   // Position relative to the page, because the selection scrolls the canvas.
   const tableTop = (await page.locator(".box.sel").boundingBox())!.y - (await page.locator('[data-page="1"]').boundingBox())!.y;
   await tree.getByRole("button", { name: new RegExp(`Text\\s*${id}`) }).click();
@@ -73,7 +73,7 @@ test("Bausteine einfügen und fließend umsortieren", async ({ page }) => {
   await page.mouse.move(pageBox.x + 6, pageBox.y + tableTop + 2);
   await expect(page.locator("[data-reorder]")).toBeVisible();
   await page.mouse.up();
-  await expect(page.getByTestId("doc-title")).toContainText("geändert");
+  await expect(page.getByTestId("doc-title")).toContainText("modified");
   await expect(page.getByRole("alert")).toHaveCount(0);
   // The text now comes before the table.
   await expect

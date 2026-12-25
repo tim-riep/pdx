@@ -13,18 +13,18 @@ import (
 
 // verifyReport is the result of veraPDF per flavour.
 type verifyReport struct {
-	Profile   string          `json:"profil"`
-	Compliant bool            `json:"konform"`
-	Findings  []verifyFinding `json:"befunde,omitempty"`
-	Exception string          `json:"ausnahme,omitempty"`
+	Profile   string          `json:"profile"`
+	Compliant bool            `json:"conformant"`
+	Findings  []verifyFinding `json:"findings,omitempty"`
+	Exception string          `json:"exception,omitempty"`
 }
 
 type verifyFinding struct {
-	Specification string `json:"spezifikation"`
-	Clause        string `json:"klausel"`
+	Specification string `json:"specification"`
+	Clause        string `json:"clause"`
 	Test          string `json:"test"`
-	Description   string `json:"beschreibung"`
-	FailedChecks  int    `json:"fehlschlaege"`
+	Description   string `json:"description"`
+	FailedChecks  int    `json:"failedChecks"`
 }
 
 // verify checks a PDF with veraPDF: POST /v1/verify?profile=pdfa-3b. The
@@ -32,7 +32,7 @@ type verifyFinding struct {
 // which is deleted afterwards.
 func (s *Server) verify(w http.ResponseWriter, r *http.Request) {
 	if s.Verifier == nil {
-		writeProblem(w, Problem{Status: http.StatusNotImplemented, Title: "veraPDF ist nicht konfiguriert"})
+		writeProblem(w, Problem{Status: http.StatusNotImplemented, Code: "PDX-SRV-218", Title: "veraPDF is not configured"})
 		return
 	}
 	prof := r.URL.Query().Get("profile")
@@ -41,7 +41,7 @@ func (s *Server) verify(w http.ResponseWriter, r *http.Request) {
 	}
 	flavours, err := verapdf.Flavours(prof)
 	if err != nil {
-		writeProblem(w, Problem{Status: http.StatusBadRequest, Title: "Profil ungültig", Detail: err.Error()})
+		writeProblem(w, Problem{Status: http.StatusBadRequest, Code: "PDX-SRV-219", Title: "Invalid profile", Detail: err.Error()})
 		return
 	}
 	data, ok := readBody(w, r, s.cfg.MaxPDF)
@@ -51,19 +51,19 @@ func (s *Server) verify(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), s.cfg.Timeout.Duration*4)
 	defer cancel()
 	if !s.acquire(ctx) {
-		writeProblem(w, Problem{Status: http.StatusServiceUnavailable, Title: "Ausgelastet"})
+		writeProblem(w, Problem{Status: http.StatusServiceUnavailable, Code: "PDX-SRV-204", Title: "Busy"})
 		return
 	}
 	defer s.release()
 	dir, err := os.MkdirTemp("", "pdx-verify-")
 	if err != nil {
-		writeProblem(w, Problem{Status: http.StatusInternalServerError, Title: "Temporäre Datei nicht möglich"})
+		writeProblem(w, Problem{Status: http.StatusInternalServerError, Code: "PDX-SRV-220", Title: "No temporary file possible"})
 		return
 	}
 	defer os.RemoveAll(dir)
 	file := dir + "/dokument.pdf"
 	if err := os.WriteFile(file, data, 0o600); err != nil {
-		writeProblem(w, Problem{Status: http.StatusInternalServerError, Title: "Temporäre Datei nicht möglich"})
+		writeProblem(w, Problem{Status: http.StatusInternalServerError, Code: "PDX-SRV-220", Title: "No temporary file possible"})
 		return
 	}
 	all := true
@@ -71,7 +71,7 @@ func (s *Server) verify(w http.ResponseWriter, r *http.Request) {
 	for _, fl := range flavours {
 		rep, err := s.Verifier.Validate(ctx, file, fl)
 		if err != nil {
-			writeProblem(w, Problem{Status: http.StatusBadGateway, Title: "veraPDF fehlgeschlagen"})
+			writeProblem(w, Problem{Status: http.StatusBadGateway, Code: "PDX-SRV-221", Title: "veraPDF failed"})
 			return
 		}
 		vr := verifyReport{Profile: rep.Profile, Compliant: !rep.Failed(), Exception: rep.Exception}
@@ -81,7 +81,7 @@ func (s *Server) verify(w http.ResponseWriter, r *http.Request) {
 		all = all && vr.Compliant
 		reports = append(reports, vr)
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"konform": all, "berichte": reports})
+	writeJSON(w, http.StatusOK, map[string]any{"conformant": all, "reports": reports})
 }
 
 // sign signs a PDF with the signer of the service according to PAdES:
@@ -89,7 +89,7 @@ func (s *Server) verify(w http.ResponseWriter, r *http.Request) {
 // service or at the signing service, it never leaves memory.
 func (s *Server) sign(w http.ResponseWriter, r *http.Request) {
 	if s.Signer == nil {
-		writeProblem(w, Problem{Status: http.StatusNotImplemented, Title: "Signieren ist nicht konfiguriert"})
+		writeProblem(w, Problem{Status: http.StatusNotImplemented, Code: "PDX-SRV-222", Title: "Signing is not configured"})
 		return
 	}
 	q := r.URL.Query()
@@ -100,7 +100,7 @@ func (s *Server) sign(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), s.cfg.Timeout.Duration*2)
 	defer cancel()
 	if !s.acquire(ctx) {
-		writeProblem(w, Problem{Status: http.StatusServiceUnavailable, Title: "Ausgelastet"})
+		writeProblem(w, Problem{Status: http.StatusServiceUnavailable, Code: "PDX-SRV-204", Title: "Busy"})
 		return
 	}
 	defer s.release()
@@ -108,10 +108,10 @@ func (s *Server) sign(w http.ResponseWriter, r *http.Request) {
 	out, err := sign.SignPDF(ctx, data, s.Signer, opt)
 	if err != nil {
 		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
-			writeProblem(w, Problem{Status: http.StatusGatewayTimeout, Title: "Zeitlimit überschritten"})
+			writeProblem(w, Problem{Status: http.StatusGatewayTimeout, Code: "PDX-SRV-213", Title: "Time limit exceeded"})
 			return
 		}
-		writeProblem(w, Problem{Type: typeBase + "signieren", Status: http.StatusUnprocessableEntity, Title: "Signieren fehlgeschlagen", Findings: splitErrors(err)})
+		writeProblem(w, Problem{Type: typeBase + "sign", Status: http.StatusUnprocessableEntity, Code: "PDX-SRV-223", Title: "Signing failed", Findings: splitErrors(err)})
 		return
 	}
 	w.Header().Set("Content-Type", "application/pdf")
@@ -129,5 +129,5 @@ func splitErrors(err error) []Finding {
 		}
 		return out
 	}
-	return []Finding{{Message: err.Error()}}
+	return []Finding{finding(err)}
 }

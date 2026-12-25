@@ -125,7 +125,7 @@ func TestRender(t *testing.T) {
 			t.Errorf("Log enthält %q", secret)
 		}
 	}
-	if !strings.Contains(logs.String(), `"route":"POST /v1/render/{id}"`) || !strings.Contains(logs.String(), `"schluessel":"anwendung"`) {
+	if !strings.Contains(logs.String(), `"route":"POST /v1/render/{id}"`) || !strings.Contains(logs.String(), `"key":"anwendung"`) {
 		t.Errorf("Log ohne Route oder Schlüsselname: %s", logs.String())
 	}
 }
@@ -251,7 +251,7 @@ func TestConfigCheck(t *testing.T) {
 	if err == nil {
 		t.Fatal("Fehler nicht erkannt")
 	}
-	for _, want := range []string{"kein SHA-256", "doppelt", "unbekannt", "keine Rechte", "denselben Hash"} {
+	for _, want := range []string{"not a SHA-256", "a duplicate", "unknown right", "no rights", "the same hash"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("Befund %q fehlt in %v", want, err)
 		}

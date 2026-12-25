@@ -94,7 +94,7 @@ func (s *Server) Handler() http.Handler {
 		mux.Handle(rt.pattern, rt.h)
 	}
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		writeProblem(w, Problem{Status: http.StatusNotFound, Title: "Pfad unbekannt"})
+		writeProblem(w, Problem{Status: http.StatusNotFound, Code: "PDX-SRV-205", Title: "Unknown path"})
 	})
 	s.mux = mux
 	return s.logRequests(mux)
@@ -103,11 +103,11 @@ func (s *Server) Handler() http.Handler {
 // ready reports readiness if the store is readable.
 func (s *Server) ready(w http.ResponseWriter, r *http.Request) {
 	if _, err := s.store.List(r.Context()); err != nil {
-		writeProblem(w, Problem{Status: http.StatusServiceUnavailable, Title: "Ablage nicht verfügbar"})
+		writeProblem(w, Problem{Status: http.StatusServiceUnavailable, Code: "PDX-SRV-206", Title: "Store not available"})
 		return
 	}
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	io.WriteString(w, "bereit\n")
+	io.WriteString(w, "ready\n")
 }
 
 type keyCtx struct{}
@@ -123,14 +123,14 @@ func (s *Server) auth(right string, h http.HandlerFunc) http.Handler {
 		k := s.cfg.lookup(key)
 		if key == "" || k == nil {
 			w.Header().Set("WWW-Authenticate", `Bearer realm="pdx"`)
-			writeProblem(w, Problem{Status: http.StatusUnauthorized, Title: "API-Schlüssel fehlt oder ist unbekannt"})
+			writeProblem(w, Problem{Status: http.StatusUnauthorized, Code: "PDX-SRV-207", Title: "API key missing or unknown"})
 			return
 		}
 		if rec, ok := w.(*recorder); ok {
 			rec.key = k.Name
 		}
 		if !slices.Contains(k.Rights, right) {
-			writeProblem(w, Problem{Status: http.StatusForbidden, Title: "Recht fehlt", Detail: "Der Schlüssel hat das Recht " + right + " nicht."})
+			writeProblem(w, Problem{Status: http.StatusForbidden, Code: "PDX-SRV-208", Title: "Missing right", Detail: "The key does not have the right " + right + "."})
 			return
 		}
 		h(w, r.WithContext(context.WithValue(r.Context(), keyCtx{}, k)))
@@ -175,13 +175,13 @@ func (s *Server) logRequests(h *http.ServeMux) http.Handler {
 		s.metrics.inFlight.Add(-1)
 		_, pattern := h.Handler(r)
 		s.metrics.observe(pattern, rec.status, time.Since(start))
-		s.log.LogAttrs(r.Context(), slog.LevelInfo, "anfrage",
-			slog.String("methode", r.Method),
+		s.log.LogAttrs(r.Context(), slog.LevelInfo, "request",
+			slog.String("method", r.Method),
 			slog.String("route", pattern),
 			slog.Int("status", rec.status),
-			slog.Duration("dauer", time.Since(start)),
+			slog.Duration("duration", time.Since(start)),
 			slog.Int64("bytes", rec.bytes),
-			slog.String("schluessel", rec.key),
+			slog.String("key", rec.key),
 		)
 	})
 }
@@ -239,7 +239,7 @@ func (s *Server) renderOptions(r *http.Request) (pdx.TemplateOptions, []Finding)
 	var bad []Finding
 	if p := q.Get("profile"); p != "" {
 		if _, err := profile.Lookup(p); err != nil {
-			bad = append(bad, Finding{Message: err.Error()})
+			bad = append(bad, finding(err))
 		}
 		opts.Profile = p
 	}
@@ -247,7 +247,7 @@ func (s *Server) renderOptions(r *http.Request) (pdx.TemplateOptions, []Finding)
 	if d := q.Get("creationDate"); d != "" {
 		t, err := time.Parse(time.RFC3339, d)
 		if err != nil {
-			bad = append(bad, Finding{Message: "creationDate ist kein Zeitpunkt nach RFC 3339"})
+			bad = append(bad, Finding{Code: "PDX-SRV-117", Message: "creationDate is not an RFC 3339 time"})
 		}
 		opts.CreationDate = t
 	}
@@ -260,11 +260,11 @@ func readBody(w http.ResponseWriter, r *http.Request, max int64) ([]byte, bool) 
 	if err != nil {
 		var mbe *http.MaxBytesError
 		if errors.As(err, &mbe) {
-			writeProblem(w, Problem{Status: http.StatusRequestEntityTooLarge, Title: "Anfrage zu groß",
-				Detail: fmt.Sprintf("Höchstens %d Bytes sind erlaubt.", max)})
+			writeProblem(w, Problem{Status: http.StatusRequestEntityTooLarge, Code: "PDX-SRV-209", Title: "Request too large",
+				Detail: fmt.Sprintf("At most %d bytes are allowed.", max)})
 			return nil, false
 		}
-		writeProblem(w, Problem{Status: http.StatusBadRequest, Title: "Rumpf nicht lesbar"})
+		writeProblem(w, Problem{Status: http.StatusBadRequest, Code: "PDX-SRV-210", Title: "Body not readable"})
 		return nil, false
 	}
 	return data, true
@@ -273,10 +273,10 @@ func readBody(w http.ResponseWriter, r *http.Request, max int64) ([]byte, bool) 
 // templateProblem reports an error while loading the template.
 func templateProblem(w http.ResponseWriter, err error) {
 	if errors.Is(err, ErrNotFound) {
-		writeProblem(w, Problem{Status: http.StatusNotFound, Title: "Vorlage oder Version unbekannt"})
+		writeProblem(w, Problem{Status: http.StatusNotFound, Code: "PDX-SRV-211", Title: "Unknown template or version"})
 		return
 	}
-	writeProblem(w, Problem{Type: typeBase + "vorlage", Status: http.StatusUnprocessableEntity, Title: "Vorlage fehlerhaft", Findings: findings(err)})
+	writeProblem(w, Problem{Type: typeBase + "template", Status: http.StatusUnprocessableEntity, Code: "PDX-SRV-212", Title: "Invalid template", Findings: findings(err)})
 }
 
 // render typesets a record: POST /v1/render/{id}?version=&profile=
@@ -284,7 +284,7 @@ func templateProblem(w http.ResponseWriter, err error) {
 func (s *Server) render(w http.ResponseWriter, r *http.Request) {
 	opts, bad := s.renderOptions(r)
 	if len(bad) > 0 {
-		writeProblem(w, Problem{Status: http.StatusBadRequest, Title: "Ungültige Parameter", Findings: bad})
+		writeProblem(w, Problem{Status: http.StatusBadRequest, Code: "PDX-SRV-201", Title: "Invalid parameters", Findings: bad})
 		return
 	}
 	data, ok := readBody(w, r, s.cfg.MaxBody)
@@ -294,7 +294,7 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), s.cfg.Timeout.Duration)
 	defer cancel()
 	if !s.acquire(ctx) {
-		writeProblem(w, Problem{Status: http.StatusServiceUnavailable, Title: "Ausgelastet", Detail: "Alle Plätze belegt, bitte später erneut."})
+		writeProblem(w, Problem{Status: http.StatusServiceUnavailable, Code: "PDX-SRV-204", Title: "Busy", Detail: "All slots are busy, please try again later."})
 		return
 	}
 	defer s.release()
@@ -309,10 +309,10 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request) {
 	res, err := c.tpl.Render(data, opts)
 	if err != nil {
 		if ctx.Err() != nil {
-			writeProblem(w, Problem{Status: http.StatusGatewayTimeout, Title: "Zeitlimit überschritten"})
+			writeProblem(w, Problem{Status: http.StatusGatewayTimeout, Code: "PDX-SRV-213", Title: "Time limit exceeded"})
 			return
 		}
-		writeProblem(w, Problem{Type: typeBase + "rendern", Status: http.StatusUnprocessableEntity, Title: "Rendern fehlgeschlagen", Findings: findings(err)})
+		writeProblem(w, Problem{Type: typeBase + "render", Status: http.StatusUnprocessableEntity, Code: "PDX-SRV-214", Title: "Rendering failed", Findings: findings(err)})
 		return
 	}
 	w.Header().Set("Content-Type", "application/pdf")

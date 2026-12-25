@@ -1,12 +1,12 @@
 package layout
 
 import (
-	"errors"
-	"fmt"
 	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/tim-riep/pdx/msg"
 )
 
 // Resolver loads resources such as images and attachments. The designer will
@@ -27,7 +27,7 @@ type DirResolver struct {
 func (r DirResolver) Read(uri string) ([]byte, error) {
 	if u, err := url.Parse(uri); err == nil && u.Scheme != "" && len(u.Scheme) > 1 {
 		if u.Scheme != "file" {
-			return nil, fmt.Errorf("Schema %q wird nicht unterstützt, nur lokale Dateien", u.Scheme)
+			return nil, msg.Errorf("PDX-FO-348", "scheme %q is not supported, only local files", u.Scheme)
 		}
 		uri = u.Path
 	}
@@ -41,5 +41,5 @@ func (r DirResolver) Read(uri string) ([]byte, error) {
 type denyResolver struct{}
 
 func (denyResolver) Read(uri string) ([]byte, error) {
-	return nil, errors.New("kein Resolver konfiguriert, " + strings.TrimSpace(uri) + " ist nicht lesbar")
+	return nil, msg.Errorf("PDX-FO-398", "no resolver configured, %s cannot be read", strings.TrimSpace(uri))
 }

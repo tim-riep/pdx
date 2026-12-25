@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"io"
 	"strconv"
+
+	"github.com/tim-riep/pdx/msg"
 )
 
 // Document collects indirect objects and writes them as a PDF file.
@@ -38,7 +40,7 @@ func (d *Document) Policy() Policy { return d.policy }
 // Add creates an indirect object.
 func (d *Document) Add(o Object) Ref {
 	if o == nil {
-		panic("pdf: Add mit nil")
+		panic("pdf: Add with nil")
 	}
 	d.objs = append(d.objs, o)
 	return Ref{Num: len(d.objs)}
@@ -114,11 +116,11 @@ func (d *Document) Bytes() ([]byte, error) {
 // MD5 hash of all bytes before the xref table, both entries are equal.
 func (d *Document) Write(w io.Writer) error {
 	if d.Root.Num == 0 {
-		return fmt.Errorf("pdf: kein Katalog gesetzt")
+		return msg.Errorf("PDX-PDF-101", "no catalog set")
 	}
 	for i, o := range d.objs {
 		if o == nil {
-			return fmt.Errorf("pdf: Objekt %d ist reserviert, aber nicht gefüllt", i+1)
+			return msg.Errorf("PDX-PDF-102", "object %d is reserved but not filled", i+1)
 		}
 	}
 	if err := d.check(); err != nil {
@@ -129,7 +131,7 @@ func (d *Document) Write(w io.Writer) error {
 	switch d.Version {
 	case "", "1.7", "2.0":
 	default:
-		return fmt.Errorf("pdf: Version %q wird nicht unterstützt", d.Version)
+		return msg.Errorf("PDX-PDF-103", "PDF version %q is not supported", d.Version)
 	}
 	b.WriteString(header(d.Version))
 	offsets := make([]int, len(d.objs))

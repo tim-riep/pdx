@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd" [
+  <!ENTITY ns_svg "http://www.w3.org/2000/svg">
+]>
+<svg xmlns="&ns_svg;" xmlns:xlink="http://www.w3.org/1999/xlink" width="400" height="300" viewBox="0 0 400 300">
+  <title>Shapes</title>
+  <style>
+    .a { fill: #e4572e; stroke: #333; stroke-width: 3 }
+    #b, .c { fill: none; stroke: rgb(23, 114, 69); stroke-width: 4 }
+  </style>
+  <defs>
+    <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0.1" stop-color="#ffd23f"/><stop offset="50%" stop-color="#ee4266"/><stop offset="1" style="stop-color:#540d6e"/></linearGradient>
+    <radialGradient id="rg" cx="0.5" cy="0.5" r="0.5" fx="0.3" fy="0.3"><stop offset="0" stop-color="white"/><stop offset="1" stop-color="#1b4d89"/></radialGradient>
+    <linearGradient id="user" xlink:href="#lg" gradientUnits="userSpaceOnUse" x1="300" x2="390" y1="0" y2="0" gradientTransform="rotate(10 345 200)"/>
+    <clipPath id="cp"><circle cx="60" cy="150" r="30"/></clipPath>
+    <symbol id="sy" viewBox="0 0 10 10"><path d="M0 0h10v10H0zM3 3v4h4V3z" fill-rule="evenodd"/></symbol>
+    <g id="star"><polygon points="0,-20 5,-6 20,-6 8,3 12,18 0,9 -12,18 -8,3 -20,-6 -5,-6"/></g>
+  </defs>
+  <rect class="a" x="10" y="10" width="80" height="50" rx="12"/>
+  <rect id="b" x="110" y="10" width="80" height="50" stroke-dasharray="10 4" stroke-linecap="round"/>
+  <circle cx="240" cy="35" r="25" fill="url(#rg)"/>
+  <ellipse cx="320" cy="35" rx="40" ry="20" fill="url(#lg)" stroke="black"/>
+  <path class="c" d="M10 90 C 40 60 60 120 90 90 S 140 60 170 90" stroke-linejoin="round"/>
+  <path d="m200 100 q 20 -40 40 0 t 40 0 T 320 100" fill="none" stroke="navy" stroke-width="5" stroke-linecap="square"/>
+  <path d="M340 110a25 15 30 1130-10zM380 70 l10 10" fill="#0a9396" stroke="black"/>
+  <g clip-path="url(#cp)"><rect x="20" y="110" width="80" height="80" fill="#ffd23f"/><rect x="50" y="110" width="80" height="80" fill="#3bceac"/></g>
+  <g opacity="0.5"><circle cx="150" cy="150" r="25" fill="red"/><circle cx="175" cy="150" r="25" fill="blue"/></g>
+  <circle cx="230" cy="150" r="25" fill="red" fill-opacity=".5" stroke="black" stroke-opacity="0.3" stroke-width="10"/>
+  <use xlink:href="#star" x="300" y="160" fill="goldenrod" stroke="black"/>
+  <use href="#star" transform="translate(360 160) rotate(20) scale(1.2 .7)" stroke="green" stroke-width="4" fill="none"/>
+  <use href="#sy" x="10" y="210" width="60" height="40" color="red" fill="currentColor"/>
+  <g transform="translate(100 210) skewX(-20) scale(2 1)" stroke="purple" stroke-width="6" fill="none"><rect x="10" y="5" width="40" height="40"/></g>
+  <polyline points="220,210 240,250 260,210 280,250" fill="none" stroke="hsl(200, 80%, 40%)" stroke-width="6" stroke-linejoin="bevel"/>
+  <line x1="300" y1="280" x2="390" y2="280" stroke="black" stroke-dasharray="8" stroke-dashoffset="-3" stroke-width="3"/>
+  <rect x="300" y="215" width="90" height="50" fill="url(#user)"/>
+  <svg x="10" y="260" width="80" height="30" viewBox="0 0 10 10" preserveAspectRatio="xMinYMid slice"><rect width="10" height="10" fill="#cde"/><circle cx="5" cy="5" r="4" fill="#28a"/></svg>
+  <text x="110" y="280" style="display:none">hidden</text>
+</svg>

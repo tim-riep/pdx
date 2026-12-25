@@ -97,7 +97,7 @@ func (s *Schema) write(b *bytes.Buffer, n *Node, root bool, depth int, g Gen) {
 }
 
 // longText is a long text with long words for edge cases.
-const longText = "Donaudampfschifffahrtsgesellschaftskapitänsmütze und Rechnungsposition mit ausführlicher Leistungsbeschreibung über mehrere Zeilen, damit Umbrüche, Silbentrennung und Überläufe sichtbar werden"
+const longText = "Donaudampfschifffahrtsgesellschaftskapitänsmütze and an invoice item with a detailed description of the service across several lines, so that breaks, hyphenation and overflows become visible"
 
 // value returns the value of a node, long texts only for texts without
 // a fixed format.

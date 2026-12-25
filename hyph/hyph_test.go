@@ -21,7 +21,7 @@ func show(word string, cuts []int) string {
 func TestGerman(t *testing.T) {
 	p, ok, err := ForLanguage("de-DE")
 	if err != nil || !ok {
-		t.Fatalf("Muster fehlen: %v", err)
+		t.Fatalf("patterns are missing: %v", err)
 	}
 	cases := map[string]string{
 		"Silbentrennung":  "Sil-ben-tren-nung",
@@ -34,19 +34,19 @@ func TestGerman(t *testing.T) {
 	}
 	for in, want := range cases {
 		if got := show(in, p.Hyphenate(in, 0, 0)); got != want {
-			t.Errorf("%s: %s, erwartet %s", in, got, want)
+			t.Errorf("%s: %s, expected %s", in, got, want)
 		}
 	}
 	// Minimum lengths from hyphenation-remain- and -push-character-count.
 	if got := show("Silbentrennung", p.Hyphenate("Silbentrennung", 4, 5)); got != "Silben-trennung" {
-		t.Errorf("mit 4/5: %s", got)
+		t.Errorf("with 4/5: %s", got)
 	}
 }
 
 func TestEnglish(t *testing.T) {
-	p, ok, err := ForLanguage("en-GB")
+	p, ok, err := ForLanguage("en-US")
 	if err != nil || !ok {
-		t.Fatalf("Muster fehlen: %v", err)
+		t.Fatalf("patterns are missing: %v", err)
 	}
 	cases := map[string]string{
 		"hyphenation": "hy-phen-ation",
@@ -56,13 +56,13 @@ func TestEnglish(t *testing.T) {
 	}
 	for in, want := range cases {
 		if got := show(in, p.Hyphenate(in, 0, 0)); got != want {
-			t.Errorf("%s: %s, erwartet %s", in, got, want)
+			t.Errorf("%s: %s, expected %s", in, got, want)
 		}
 	}
 }
 
 func TestUnknownLanguage(t *testing.T) {
-	if _, ok, err := ForLanguage("fr"); ok || err != nil {
-		t.Error("Französisch sollte nicht vorhanden sein")
+	if _, ok, err := ForLanguage("tlh"); ok || err != nil {
+		t.Error("a language without patterns must not have any")
 	}
 }

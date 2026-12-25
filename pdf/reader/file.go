@@ -4,10 +4,11 @@ import (
 	"bytes"
 	"compress/zlib"
 	"errors"
-	"fmt"
 	"io"
 	"regexp"
 	"strconv"
+
+	"github.com/tim-riep/pdx/msg"
 )
 
 // File is an opened PDF file.
@@ -37,12 +38,12 @@ var reStartXref = regexp.MustCompile(`startxref\s+(\d+)`)
 // Open reads the xref data of a PDF file.
 func Open(data []byte) (*File, error) {
 	if !bytes.HasPrefix(data, []byte("%PDF-")) {
-		return nil, fmt.Errorf("keine PDF-Datei")
+		return nil, msg.Errorf("PDX-PDF-301", "not a PDF file")
 	}
 	f := &File{data: data, offs: map[int]int{}, inStm: map[int][2]int{}, cache: map[int]Object{}, busy: map[int]bool{}}
 	ms := reStartXref.FindAllSubmatch(data, -1)
 	if ms == nil {
-		return nil, fmt.Errorf("startxref fehlt")
+		return nil, msg.Errorf("PDX-PDF-302", "startxref is missing")
 	}
 	off, _ := strconv.Atoi(string(ms[len(ms)-1][1]))
 	f.startxref = off
@@ -64,7 +65,7 @@ func Open(data []byte) (*File, error) {
 		off = int(next)
 	}
 	if _, ok := f.Trailer["Encrypt"]; ok {
-		return nil, fmt.Errorf("verschlüsselte PDF-Dateien werden nicht unterstützt")
+		return nil, msg.Errorf("PDX-PDF-303", "encrypted PDF files are not supported")
 	}
 	return f, nil
 }
@@ -73,7 +74,7 @@ func Open(data []byte) (*File, error) {
 // ones.
 func (f *File) xref(off int) (Dict, error) {
 	if off >= len(f.data) {
-		return nil, fmt.Errorf("Xref hinter dem Dateiende")
+		return nil, msg.Errorf("PDX-PDF-304", "xref beyond the end of the file")
 	}
 	l := &lexer{b: f.data, pos: off}
 	t, err := l.token()
@@ -87,11 +88,11 @@ func (f *File) xref(off int) (Dict, error) {
 	l.pos = off
 	o, err := f.indirect(l)
 	if err != nil {
-		return nil, fmt.Errorf("Xref-Stream: %w", err)
+		return nil, msg.Errorf("PDX-PDF-305", "xref stream: %w", err)
 	}
 	s, ok := o.(*Stream)
 	if !ok || s.Dict["Type"] != Name("XRef") {
-		return nil, fmt.Errorf("an Position %d steht weder xref noch ein Xref-Stream", off)
+		return nil, msg.Errorf("PDX-PDF-306", "there is neither xref nor an xref stream at position %d", off)
 	}
 	return s.Dict, f.xrefStream(s)
 }
@@ -109,7 +110,7 @@ func (f *File) xrefTable(l *lexer) (Dict, error) {
 			}
 			d, ok := o.(Dict)
 			if !ok {
-				return nil, fmt.Errorf("Trailer ist kein Dictionary")
+				return nil, msg.Errorf("PDX-PDF-307", "the trailer is not a dictionary")
 			}
 			// Hybrid files additionally refer to an xref stream.
 			if xs, ok := d["XRefStm"].(int64); ok {
@@ -123,19 +124,19 @@ func (f *File) xrefTable(l *lexer) (Dict, error) {
 		cnt, err := l.token()
 		n, ok2 := cnt.(int64)
 		if err != nil || !ok1 || !ok2 {
-			return nil, fmt.Errorf("Xref-Tabelle beschädigt")
+			return nil, msg.Errorf("PDX-PDF-308", "xref table damaged")
 		}
 		for i := 0; i < int(n); i++ {
 			o, err1 := l.token()
 			_, err2 := l.token()
 			k, err3 := l.token()
 			if err1 != nil || err2 != nil || err3 != nil {
-				return nil, fmt.Errorf("Xref-Tabelle zu kurz")
+				return nil, msg.Errorf("PDX-PDF-309", "xref table too short")
 			}
 			num := int(start) + i
 			off, ok := o.(int64)
 			if !ok || off < 0 {
-				return nil, fmt.Errorf("Xref-Tabelle beschädigt")
+				return nil, msg.Errorf("PDX-PDF-308", "xref table damaged")
 			}
 			if k == Operator("n") {
 				if _, dup := f.offs[num]; !dup {
@@ -155,7 +156,7 @@ func (f *File) xrefStream(s *Stream) error {
 	}
 	w, _ := s.Dict["W"].(Array)
 	if len(w) != 3 {
-		return fmt.Errorf("Xref-Stream ohne gültiges /W")
+		return msg.Errorf("PDX-PDF-310", "xref stream without a valid /W")
 	}
 	// Each width 0 to 8 bytes, a row at least one byte, otherwise
 	// the loop would run over Size without consuming data.
@@ -163,12 +164,12 @@ func (f *File) xrefStream(s *Stream) error {
 	for i := range ws {
 		v, _ := w[i].(int64)
 		if v < 0 || v > 8 {
-			return fmt.Errorf("Xref-Stream mit ungültigem /W")
+			return msg.Errorf("PDX-PDF-311", "xref stream with an invalid /W")
 		}
 		ws[i] = int(v)
 	}
 	if ws[0]+ws[1]+ws[2] == 0 {
-		return fmt.Errorf("Xref-Stream mit ungültigem /W")
+		return msg.Errorf("PDX-PDF-311", "xref stream with an invalid /W")
 	}
 	size, _ := s.Dict["Size"].(int64)
 	index := Array{int64(0), size}
@@ -190,7 +191,7 @@ func (f *File) xrefStream(s *Stream) error {
 		n, _ := index[i+1].(int64)
 		for j := 0; j < int(n); j++ {
 			if p+row > len(data) {
-				return fmt.Errorf("Xref-Stream zu kurz")
+				return msg.Errorf("PDX-PDF-312", "xref stream too short")
 			}
 			typ := 1
 			if ws[0] > 0 {
@@ -286,7 +287,7 @@ func (f *File) Get(r Ref) (Object, error) {
 		return o, nil
 	}
 	if f.busy[r.Num] {
-		return nil, fmt.Errorf("Objekt %d verweist zyklisch auf sich selbst", r.Num)
+		return nil, msg.Errorf("PDX-PDF-313", "object %d refers to itself in a cycle", r.Num)
 	}
 	f.busy[r.Num] = true
 	defer delete(f.busy, r.Num)
@@ -300,7 +301,7 @@ func (f *File) Get(r Ref) (Object, error) {
 		return nil, nil // missing objects count as null
 	}
 	if err != nil {
-		return nil, fmt.Errorf("Objekt %d: %w", r.Num, err)
+		return nil, msg.Errorf("PDX-PDF-314", "object %d: %w", r.Num, err)
 	}
 	f.cache[r.Num] = o
 	return o, nil
@@ -313,7 +314,7 @@ func (f *File) fromObjStm(num, idx int) (Object, error) {
 	}
 	s, ok := o.(*Stream)
 	if !ok {
-		return nil, fmt.Errorf("Objektstream %d fehlt", num)
+		return nil, msg.Errorf("PDX-PDF-315", "object stream %d is missing", num)
 	}
 	data, err := f.Decode(s)
 	if err != nil {
@@ -322,7 +323,7 @@ func (f *File) fromObjStm(num, idx int) (Object, error) {
 	n, _ := s.Dict["N"].(int64)
 	first, _ := s.Dict["First"].(int64)
 	if idx >= int(n) {
-		return nil, fmt.Errorf("Index %d im Objektstream %d fehlt", idx, num)
+		return nil, msg.Errorf("PDX-PDF-316", "index %d in object stream %d is missing", idx, num)
 	}
 	l := &lexer{b: data}
 	var off int64
@@ -427,7 +428,7 @@ func (f *File) Decode(s *Stream) ([]byte, error) {
 				return nil, err
 			}
 			if int64(len(out)) > MaxDecoded {
-				return nil, fmt.Errorf("Stream ist entpackt größer als %d Bytes", MaxDecoded)
+				return nil, msg.Errorf("PDX-PDF-317", "the decompressed stream is larger than %d bytes", MaxDecoded)
 			}
 			var p Dict
 			switch v := parms.(type) {
@@ -443,7 +444,7 @@ func (f *File) Decode(s *Stream) ([]byte, error) {
 			}
 			data = out
 		default:
-			return nil, fmt.Errorf("Filter %v wird nicht unterstützt", flt)
+			return nil, msg.Errorf("PDX-PDF-318", "filter %v is not supported", flt)
 		}
 	}
 	return data, nil

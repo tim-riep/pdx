@@ -90,7 +90,7 @@ func TestNew(t *testing.T) {
 
 func TestOpenMissing(t *testing.T) {
 	_, err := Open(filepath.Join(t.TempDir(), "fehlt.zip"))
-	if err == nil || !strings.Contains(err.Error(), "nicht gefunden") {
+	if err == nil || !strings.Contains(err.Error(), "not found") {
 		t.Errorf("Fehler %v", err)
 	}
 }

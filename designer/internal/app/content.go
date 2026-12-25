@@ -1,10 +1,10 @@
 package app
 
 import (
-	"fmt"
 	"strings"
 
 	"github.com/tim-riep/pdx/designer/internal/model"
+	"github.com/tim-riep/pdx/msg"
 	"github.com/tim-riep/pdx/template"
 )
 
@@ -38,7 +38,7 @@ func (s *TemplateService) SetContent(ce ContentEdit) (Result, error) {
 		}
 		et := cat.TypeOf(n)
 		if et == nil || !et.Text {
-			return "", fmt.Errorf("%s hat keinen Text", n.Name)
+			return "", msg.Errorf("PDX-DES-106", "%s has no text", n.Name)
 		}
 		// Text only, if the element allows no children (such as string).
 		textOnly := !et.Mixed || len(et.Children) == 0
@@ -52,16 +52,16 @@ func (s *TemplateService) SetContent(ce ContentEdit) (Result, error) {
 			switch {
 			case seg.Ref != "":
 				if textOnly {
-					return "", fmt.Errorf("%s nimmt nur Text auf", n.Name)
+					return "", msg.Errorf("PDX-DES-107", "%s only takes text", n.Name)
 				}
 				c, err := model.Resolve(t, seg.Ref)
 				if err != nil || c.Parent != n {
-					return "", fmt.Errorf("%s steht nicht in diesem Text", seg.Ref)
+					return "", msg.Errorf("PDX-DES-108", "%s is not in this text", seg.Ref)
 				}
 				xml.WriteString(fragment(c.Clone()))
 			case seg.Bind != "":
 				if textOnly {
-					return "", fmt.Errorf("%s nimmt nur Text auf", n.Name)
+					return "", msg.Errorf("PDX-DES-107", "%s only takes text", n.Name)
 				}
 				f := template.NewElement("field", template.Attr{Name: "id", Value: b.id(n.NearestID() + "-" + sanitize(lastStep(seg.Bind)))},
 					template.Attr{Name: "bind", Value: seg.Bind})
@@ -81,7 +81,7 @@ func (s *TemplateService) SetContent(ce ContentEdit) (Result, error) {
 			}
 		}
 		cmd := model.Command{Op: "content", Ref: model.Ref(n), XML: xml.String()}
-		if err := d.Apply("Text ändern", cmd); err != nil {
+		if err := d.Apply("Change text", cmd); err != nil {
 			return "", err
 		}
 		return model.Ref(n), nil

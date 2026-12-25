@@ -12,7 +12,7 @@ trap 'rm -rf "$SRC"' EXIT
 git clone -q --depth 1 --branch "$VERSION" https://github.com/esig/dss-demonstrations.git "$SRC"
 GOT=$(git -C "$SRC" rev-parse HEAD)
 if [ "$GOT" != "$COMMIT" ]; then
-  echo "Tag $VERSION zeigt auf $GOT statt $COMMIT" >&2
+  echo "Tag $VERSION points to $GOT instead of $COMMIT" >&2
   exit 1
 fi
 docker build -t "$IMAGE" -f Dockerfile "$SRC"

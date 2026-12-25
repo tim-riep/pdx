@@ -8,10 +8,11 @@ import (
 	"bytes"
 	"encoding/xml"
 	"errors"
-	"fmt"
 	"io"
 	"sort"
 	"strings"
+
+	"github.com/tim-riep/pdx/msg"
 )
 
 // Kind is the kind of a node.
@@ -56,7 +57,7 @@ func Parse(data []byte) (*Document, error) {
 			break
 		}
 		if err != nil {
-			return nil, fmt.Errorf("Daten sind kein wohlgeformtes XML: %v", err)
+			return nil, msg.Errorf("PDX-DATA-301", "the data is not well-formed XML: %v", err)
 		}
 		add := func(n *Node) {
 			if len(stack) == 0 {
@@ -75,7 +76,7 @@ func Parse(data []byte) (*Document, error) {
 		case xml.StartElement:
 			n := &Node{Kind: Element, Name: t.Name, Attrs: append([]xml.Attr(nil), t.Attr...)}
 			if len(stack) == 0 && doc.Root != nil {
-				return nil, fmt.Errorf("Daten haben mehr als ein Wurzelelement")
+				return nil, msg.Errorf("PDX-DATA-302", "the data has more than one root element")
 			}
 			add(n)
 			stack = append(stack, n)
@@ -94,7 +95,7 @@ func Parse(data []byte) (*Document, error) {
 		}
 	}
 	if doc.Root == nil {
-		return nil, fmt.Errorf("Daten ohne Wurzelelement")
+		return nil, msg.Errorf("PDX-DATA-303", "the data has no root element")
 	}
 	doc.resolve()
 	return doc, nil

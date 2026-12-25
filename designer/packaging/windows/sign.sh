@@ -8,9 +8,9 @@
 # the code), optional SSIGN (path to ssign). The output of ssign and of the
 # verification names the certificate holder and stays out of the log.
 set -euo pipefail
-[ $# -ge 2 ] || { echo "Aufruf: $0 <Beschreibung> <Datei.exe>…" >&2; exit 2; }
-: "${CERTUM_EMAIL:?CERTUM_EMAIL fehlt}"
-: "${CERTUM_OTP:?CERTUM_OTP fehlt}"
+[ $# -ge 2 ] || { echo "usage: $0 <description> <file.exe>…" >&2; exit 2; }
+: "${CERTUM_EMAIL:?CERTUM_EMAIL is missing}"
+: "${CERTUM_OTP:?CERTUM_OTP is missing}"
 desc=$1
 shift
 ssign=${SSIGN:-ssign}
@@ -45,6 +45,6 @@ for f in "$@"; do
     ;;
   esac
   status=${status//$'\r'/}
-  [ "$status" = ok ] || { echo "sign: Signatur von ${f##*/} nicht gültig ($status)" >&2; exit 1; }
+  [ "$status" = ok ] || { echo "sign: the signature of ${f##*/} is not valid ($status)" >&2; exit 1; }
   echo "sign: ${f##*/} signiert"
 done

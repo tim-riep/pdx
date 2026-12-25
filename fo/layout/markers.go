@@ -142,13 +142,13 @@ func lastAny(events []*mkEvent, cls string) *tree.Node {
 func (e *engine) retrieveMarker(n *tree.Node, page *areatree.Page) (*tree.Node, error) {
 	cls, _ := n.Attr("retrieve-class-name")
 	if cls == "" {
-		return nil, tree.Errorf(n, "retrieve-class-name fehlt")
+		return nil, tree.Errorf(n, "PDX-FO-338", "retrieve-class-name is missing")
 	}
 	pos := attrOr(n, "retrieve-position", "first-starting-within-page")
 	switch pos {
 	case "first-starting-within-page", "first-including-carryover", "last-starting-within-page", "last-ending-within-page":
 	default:
-		return nil, tree.Errorf(n, "retrieve-position %q ist ungültig", pos)
+		return nil, tree.Errorf(n, "PDX-FO-339", "retrieve-position %q is invalid", pos)
 	}
 	boundary := attrOr(n, "retrieve-boundary", "page-sequence")
 	cur := e.marksFor(page)
@@ -179,7 +179,16 @@ type tableFrag struct {
 	events []*mkEvent
 }
 
-// tableMarks returns the fragment of the table on a page.
+// newFrag starts a fragment of the table, in a region with several columns
+// also for each column.
+func (t *tableCtx) newFrag(p *areatree.Page) {
+	if n := len(t.frags); n > 0 && t.frags[n-1].page == p && len(t.frags[n-1].events) == 0 {
+		return
+	}
+	t.frags = append(t.frags, &tableFrag{page: p})
+}
+
+// fragFor returns the current fragment of the table on a page.
 func (t *tableCtx) fragFor(p *areatree.Page) *tableFrag {
 	if n := len(t.frags); n > 0 && t.frags[n-1].page == p {
 		return t.frags[n-1]
@@ -194,13 +203,13 @@ func (t *tableCtx) fragFor(p *areatree.Page) *tableFrag {
 func (t *tableCtx) retrieveTableMarker(n *tree.Node, page *areatree.Page) (*tree.Node, error) {
 	cls, _ := n.Attr("retrieve-class-name")
 	if cls == "" {
-		return nil, tree.Errorf(n, "retrieve-class-name fehlt")
+		return nil, tree.Errorf(n, "PDX-FO-338", "retrieve-class-name is missing")
 	}
 	pos := attrOr(n, "retrieve-position-within-table", "first-starting")
 	switch pos {
 	case "first-starting", "first-including-carryover", "last-starting", "last-ending":
 	default:
-		return nil, tree.Errorf(n, "retrieve-position-within-table %q ist ungültig", pos)
+		return nil, tree.Errorf(n, "PDX-FO-340", "retrieve-position-within-table %q is invalid", pos)
 	}
 	boundary := attrOr(n, "retrieve-boundary-within-table", "table")
 	cur := t.fragFor(page)

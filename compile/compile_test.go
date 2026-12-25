@@ -207,9 +207,9 @@ func TestCompileErrors(t *testing.T) {
 		{"ohne formats", "", `<field id="f" bind="a" format="betrag"/>`, "f", "formats"},
 		{"text", "", `<text id="x" ref="fehlt"/>`, "x", "fehlt"},
 		{"platzhalter", "", `<pageNumber id="n" pattern="{seite}"/>`, "n", "{seite}"},
-		{"stil", "", `<text id="x" style="b">a</text>`, "x", "kein Stil"},
-		{"carry", "", `<table id="tb" bind="r"><column id="c"/><rows id="rs"><row id="r"><cell id="z"><carryOver id="co" of="a"/></cell></row></rows></table>`, "co", "Tabellenkopf"},
-		{"datum als summe", formats, `<table id="tb" bind="r"><column id="c"/><rows id="rs"><row id="r"><cell id="z"/></row></rows><footer id="ft"><row id="fr"><cell id="fz"><total id="to" of="a" format="datum"/></cell></row></footer></table>`, "to", "Zahlenformat"},
+		{"stil", "", `<text id="x" style="b">a</text>`, "x", "is not a style"},
+		{"carry", "", `<table id="tb" bind="r"><column id="c"/><rows id="rs"><row id="r"><cell id="z"><carryOver id="co" of="a"/></cell></row></rows></table>`, "co", "table header"},
+		{"datum als summe", formats, `<table id="tb" bind="r"><column id="c"/><rows id="rs"><row id="r"><cell id="z"/></row></rows><footer id="ft"><row id="fr"><cell id="fz"><total id="to" of="a" format="datum"/></cell></row></footer></table>`, "to", "not a number format"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -346,5 +346,30 @@ func TestFormular(t *testing.T) {
 	// Without options and enumeration the radio button group is an error.
 	if _, err := Compile(p.Template, Options{}); err == nil || !strings.Contains(err.Error(), "[anrede]") {
 		t.Errorf("Optionsfeldgruppe ohne Optionen: %v", err)
+	}
+}
+
+func TestTextStyling(t *testing.T) {
+	tpl := mini(t, `<styles><style id="s" textDecoration="underline" letterSpacing="1pt" wordSpacing="2pt"/></styles>`,
+		`<text id="x" style="s">a <span id="y" textDecoration="lineThrough" textTransform="uppercase" baselineShift="super">b</span></text>`)
+	res, err := Compile(tpl, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	fo, err := res.Transform([]byte(`<d/>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`text-decoration="underline"`, `letter-spacing="1pt"`, `word-spacing="2pt"`, `text-decoration="line-through"`, `text-transform="uppercase"`, `baseline-shift="super"`} {
+		if !strings.Contains(string(fo), want) {
+			t.Errorf("%s is missing in\n%s", want, fo)
+		}
+	}
+	doc, err := render(fo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if l := strings.TrimSpace(strings.Join(pageLines(doc)[0], " ")); l != "a B" {
+		t.Errorf("text %q", l)
 	}
 }

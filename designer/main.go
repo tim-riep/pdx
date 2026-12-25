@@ -39,8 +39,8 @@ func init() {
 }
 
 func main() {
-	smoke := flag.Bool("smoke", false, "starten, das Paket aus -open setzen und beenden (Test der Builds)")
-	open := flag.String("open", "", "Vorlagenpaket beim Start öffnen (ZIP oder Verzeichnis)")
+	smoke := flag.Bool("smoke", false, "start, typeset the package from -open and exit (test of the builds)")
+	open := flag.String("open", "", "open a template package on startup (ZIP or directory)")
 	flag.Parse()
 	started := time.Now()
 
@@ -64,7 +64,7 @@ func main() {
 	wails = application.New(application.Options{
 		Name:        "pdx Designer",
 		Icon:        icon,
-		Description: "Dokumente gegen ein XSD gestalten",
+		Description: "Design documents against an XSD",
 		Services: []application.Service{
 			application.NewService(appService),
 			application.NewService(app.NewProjectService(core)),
@@ -106,7 +106,7 @@ func main() {
 	if *open != "" {
 		go func() {
 			if _, err := app.NewProjectService(core).Open(*open); err != nil {
-				log.Println("Öffnen:", err)
+				log.Println("Open:", err)
 				if *smoke {
 					os.Exit(1) // Quit exits with code 0
 				}
@@ -124,13 +124,13 @@ func main() {
 			select {
 			case m := <-firstPage:
 				if len(m.Problems) > 0 {
-					log.Printf("smoke: %d Befunde, erster: %s", len(m.Problems), m.Problems[0].Msg)
+					log.Printf("smoke: %d findings, first: %s", len(m.Problems), m.Problems[0].Msg)
 					os.Exit(1)
 				} else {
-					log.Printf("smoke: %d Seiten, erste Seite %d ms nach dem Start", len(m.Pages), time.Since(started).Milliseconds())
+					log.Printf("smoke: %d pages, first page %d ms after the start", len(m.Pages), time.Since(started).Milliseconds())
 				}
 			case <-time.After(60 * time.Second):
-				log.Println("smoke: keine Seite nach 60 s")
+				log.Println("smoke: no page after 60 s")
 				os.Exit(1)
 			}
 			time.Sleep(500 * time.Millisecond) // show the window once

@@ -6,10 +6,10 @@
 #   packaging/build-pkg.sh <output.pkg>
 set -eu
 cd "$(dirname "$0")/.."
-out=${1:?Ausgabedatei fehlt}
+out=${1:?output file is missing}
 version=$(sed -n 's/^const Version = "\(.*\)"/\1/p' internal/app/app.go)
 app="../out/pdx Designer.app"
-[ -d "$app" ] || { echo "pdx Designer.app fehlt, erst make bundle" >&2; exit 1; }
+[ -d "$app" ] || { echo "pdx Designer.app is missing, run make bundle first" >&2; exit 1; }
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 

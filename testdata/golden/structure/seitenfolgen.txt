@@ -1,4 +1,4 @@
-MarkInfo Marked true, Sprache "de-DE", 22 Artefakttexte
+MarkInfo Marked true, language "de-DE", 22 artifact texts
 Document lang="de-DE"
   P "Inhalt"
   P "Abschnitt 3 beginnt auf Seite 1 ."

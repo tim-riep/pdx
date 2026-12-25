@@ -6,6 +6,7 @@ import (
 	"github.com/tim-riep/pdx/areatree"
 	"github.com/tim-riep/pdx/fo/props"
 	"github.com/tim-riep/pdx/fo/tree"
+	"github.com/tim-riep/pdx/image"
 )
 
 // srcURI removes url(...) and quotation marks from a src attribute.
@@ -27,12 +28,17 @@ func (pa *paragraph) graphic(n *tree.Node, parent *props.Computed) error {
 	}
 	src, ok := n.Attr("src")
 	if !ok || srcURI(src) == "" {
-		return tree.Errorf(n, "src fehlt")
+		return tree.Errorf(n, "PDX-FO-330", "src is missing")
 	}
 	id, im, err := pa.g.e.imageID(n, srcURI(src))
 	if err != nil {
 		return err
 	}
+	return pa.placeImage(n, p, id, im, avail)
+}
+
+// placeImage appends an image of the document as an inline box.
+func (pa *paragraph) placeImage(n *tree.Node, p *props.Computed, id areatree.ImageID, im *image.Image, avail areatree.Length) error {
 	iw, ih := im.IntrinsicSize()
 	w, h, err := graphicSize(n, p, iw, ih, avail)
 	if err != nil {
@@ -49,7 +55,7 @@ func (pa *paragraph) graphic(n *tree.Node, parent *props.Computed) error {
 	}
 	// Border and padding belong to the inline area of the image (XSL 1.1
 	// 4.2.2). The bottom edge of the border box lies on the baseline.
-	pc := piece{kind: pGraphic, img: id, width: vw, height: vh}
+	pc := piece{kind: pGraphic, img: id, width: vw, height: vh, shift: p.Shift, alt: n.Attrs[pdxAttr("alt")]}
 	if vw != w || vh != h {
 		pc.box = &graphicBox{p: p, n: n, imgW: w, imgH: h}
 	}
@@ -76,7 +82,7 @@ type graphicBox struct {
 // size, scale-to-fit to width and height of the viewport.
 func graphicSize(n *tree.Node, p *props.Computed, iw, ih, avail areatree.Length) (areatree.Length, areatree.Length, error) {
 	if iw <= 0 || ih <= 0 {
-		return 0, 0, tree.Errorf(n, "Bild hat keine Größe")
+		return 0, 0, tree.Errorf(n, "PDX-FO-331", "the image has no size")
 	}
 	vw, vh := avail, areatree.Length(0)
 	if p.Width != nil {
@@ -96,7 +102,7 @@ func graphicSize(n *tree.Node, p *props.Computed, iw, ih, avail areatree.Length)
 		}
 		l, err := props.ParseLength(v, p.FontSize, intrinsic)
 		if err != nil {
-			return 0, "", tree.Errorf(n, "%s: %v", name, err)
+			return 0, "", tree.Errorf(n, "PDX-FO-332", "%s: %v", name, err)
 		}
 		return l, "length", nil
 	}

@@ -4,8 +4,6 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
-	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -14,6 +12,7 @@ import (
 	"time"
 
 	"github.com/tim-riep/pdx/designer/internal/model"
+	"github.com/tim-riep/pdx/msg"
 )
 
 // ProjectState describes the open project for the UI.
@@ -51,7 +50,7 @@ type ProjectService struct{ c *Core }
 // NewProjectService returns the view on the shared state.
 func NewProjectService(c *Core) *ProjectService { return &ProjectService{c} }
 
-var filters = []Filter{{Name: "Vorlagenpaket (*.zip)", Pattern: "*.zip"}}
+var filters = []Filter{{Name: "Template package (*.zip)", Pattern: "*.zip"}}
 
 // State returns the state of the project.
 func (s *ProjectService) State() ProjectState {
@@ -90,7 +89,7 @@ func (s *ProjectService) OpenDialog(dir bool) (ProjectState, error) {
 	if s.c.dialogs == nil {
 		return s.State(), ErrNoDialogs
 	}
-	path, err := s.c.dialogs.OpenFile("Vorlage öffnen", filters, dir)
+	path, err := s.c.dialogs.OpenFile("Open template", filters, dir)
 	if err != nil || path == "" {
 		return s.State(), err
 	}
@@ -102,7 +101,7 @@ func (s *ProjectService) Save() (ProjectState, error) {
 	s.c.mu.Lock()
 	defer s.c.mu.Unlock()
 	if s.c.doc == nil {
-		return ProjectState{}, errors.New("keine Vorlage geöffnet")
+		return ProjectState{}, msg.New("PDX-DES-105", "no template open")
 	}
 	if err := s.c.doc.Save(); err != nil {
 		return s.c.stateLocked(), err
@@ -116,7 +115,7 @@ func (s *ProjectService) SaveAs(path string) (ProjectState, error) {
 	s.c.mu.Lock()
 	defer s.c.mu.Unlock()
 	if s.c.doc == nil {
-		return ProjectState{}, errors.New("keine Vorlage geöffnet")
+		return ProjectState{}, msg.New("PDX-DES-105", "no template open")
 	}
 	if err := s.c.doc.SaveAs(path); err != nil {
 		return s.c.stateLocked(), err
@@ -133,9 +132,9 @@ func (s *ProjectService) SaveAsDialog() (ProjectState, error) {
 	}
 	name := s.State().Name
 	if name == "" {
-		name = "vorlage"
+		name = "template"
 	}
-	path, err := s.c.dialogs.SaveFile("Vorlage speichern", name+".zip", filters)
+	path, err := s.c.dialogs.SaveFile("Save template", name+".zip", filters)
 	if err != nil || path == "" {
 		return s.State(), err
 	}
@@ -270,13 +269,13 @@ func (s *ProjectService) Recoverable() []Recovery {
 // location and counts as changed.
 func (s *ProjectService) Recover(id string) (ProjectState, error) {
 	if !validID(id) {
-		return s.State(), fmt.Errorf("Sicherung %q unbekannt", id)
+		return s.State(), msg.Errorf("PDX-DES-111", "unknown backup %q", id)
 	}
 	dir := filepath.Join(s.c.dataDir, "autosave")
 	var r Recovery
 	b, err := os.ReadFile(filepath.Join(dir, id+".json"))
 	if err != nil || json.Unmarshal(b, &r) != nil {
-		return s.State(), fmt.Errorf("Sicherung %q unbekannt", id)
+		return s.State(), msg.Errorf("PDX-DES-111", "unknown backup %q", id)
 	}
 	d, err := model.Open(filepath.Join(dir, id+".zip"))
 	if err != nil {
@@ -298,7 +297,7 @@ func (s *ProjectService) Recover(id string) (ProjectState, error) {
 // Discard discards a backup.
 func (s *ProjectService) Discard(id string) error {
 	if !validID(id) {
-		return fmt.Errorf("Sicherung %q unbekannt", id)
+		return msg.Errorf("PDX-DES-111", "unknown backup %q", id)
 	}
 	s.c.removeAutosave(id)
 	return nil

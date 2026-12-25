@@ -25,7 +25,7 @@ export interface Page { n: number; w: number; h: number; draw: DrawItem[]; els: 
 
 export interface PageRef { n: number; w: number; h: number; hash: string }
 export interface FontRef { key: string; family: string }
-export interface Problem { level: string; id: string; msg: string }
+export interface Problem { level: string; code: string; id: string; msg: string }
 
 export interface Manifest {
   view: string;

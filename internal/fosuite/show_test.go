@@ -16,7 +16,7 @@ import (
 func TestShow(t *testing.T) {
 	id := os.Getenv("PDX_SUITE_SHOW")
 	if id == "" {
-		t.Skip("PDX_SUITE_SHOW=suite/name setzen")
+		t.Skip("set PDX_SUITE_SHOW=suite/name")
 	}
 	root, _ := fopcompare.RepoRoot()
 	cases, _ := Cases(root)
@@ -37,7 +37,7 @@ func TestShow(t *testing.T) {
 			t.Fatal(err)
 		}
 		var b strings.Builder
-		fmt.Fprintf(&b, "Seiten pdx %d, FOP %d\n%-6s %8s %8s | %8s %8s  %s\n", o.Pages, e.Pages, "Seite", "x pdx", "y pdx", "x FOP", "y FOP", "Text")
+		fmt.Fprintf(&b, "pages pdx %d, FOP %d\n%-6s %8s %8s | %8s %8s  %s\n", o.Pages, e.Pages, "page", "x pdx", "y pdx", "x FOP", "y FOP", "Text")
 		used := make([]bool, len(e.Lines))
 		for _, l := range o.Lines {
 			text := fopcompare.Norm(l.Text)
@@ -60,11 +60,11 @@ func TestShow(t *testing.T) {
 		}
 		for i, w := range e.Lines {
 			if !used[i] {
-				fmt.Fprintf(&b, "%-6d %8s %8s | %8.2f %8.2f  %s (nur FOP)\n", w.Page, "-", "-", w.X, w.Y, w.Text)
+				fmt.Fprintf(&b, "%-6d %8s %8s | %8.2f %8.2f  %s (only FOP)\n", w.Page, "-", "-", w.X, w.Y, w.Text)
 			}
 		}
 		t.Log("\n" + b.String())
 		return
 	}
-	t.Fatalf("Fall %s nicht gefunden", id)
+	t.Fatalf("case %s not found", id)
 }

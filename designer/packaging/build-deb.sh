@@ -11,10 +11,10 @@
 #   packaging/build-deb.sh <output.deb>
 set -eu
 cd "$(dirname "$0")/.."
-out=${1:?Ausgabedatei fehlt}
+out=${1:?output file is missing}
 version=$(sed -n 's/^const Version = "\(.*\)"/\1/p' internal/app/app.go)
 pkg=../out/package/pdx-designer
-[ -x "$pkg/pdx-designer" ] || { echo "$pkg/pdx-designer fehlt, erst make package" >&2; exit 1; }
+[ -x "$pkg/pdx-designer" ] || { echo "$pkg/pdx-designer is missing, run make package first" >&2; exit 1; }
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 

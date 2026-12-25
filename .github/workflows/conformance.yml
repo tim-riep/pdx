@@ -1,0 +1,48 @@
+# Checks the generated PDF files with veraPDF against PDF/A and PDF/UA. Called
+# by CI for every pull request and by the release before anything is built.
+# veraPDF runs as a container pinned by digest (verapdf/verapdf.go).
+name: Conformance
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verapdf:
+    name: veraPDF (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: engine
+            packages: "."
+          - name: programs
+            packages: "./cmd/pdx ./server ./verapdf"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.26.10"
+      - name: Fetch veraPDF
+        run: docker pull --quiet "$(sed -n 's/^\tDockerImage = "\(.*\)"/\1/p' verapdf/verapdf.go)"
+      - run: make conformance-test CONFORMANCE_PKGS="${{ matrix.packages }}"
+
+  # The FOP suite only needs the stored expectations, no FOP.
+  fo-suite:
+    name: FO suite (FOP cases)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.26.10"
+      - run: PDX_FO_CONFORMANCE=1 go test -run TestFOConformance -count=1 -v ./internal/fosuite
+      - name: Report
+        if: always()
+        run: if [ -f out/fo-conformance.md ]; then sed '/^## Deviations/,$d' out/fo-conformance.md >> "$GITHUB_STEP_SUMMARY"; fi

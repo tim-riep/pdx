@@ -33,7 +33,7 @@ export async function loadSchema(askPath: (title: string) => Promise<string | nu
     const res = await SchemaAPI.ImportDialog("");
     if (res.rev) select(res.select);
   } catch (e) {
-    if (!message(e).includes("nicht verfügbar")) {
+    if (!message(e).includes("not available")) {
       ui.error = message(e);
       return;
     }

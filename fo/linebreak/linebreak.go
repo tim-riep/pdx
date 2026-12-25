@@ -5,9 +5,8 @@
 package linebreak
 
 import (
-	"errors"
-
 	"github.com/tim-riep/pdx/areatree"
+	"github.com/tim-riep/pdx/msg"
 )
 
 // Kind is the kind of an item.
@@ -69,7 +68,7 @@ type Greedy struct{}
 // Break chooses the break points.
 func (Greedy) Break(items []Item, width LineWidth) ([]Break, error) {
 	if width == nil {
-		return nil, errors.New("linebreak: keine Zeilenbreite")
+		return nil, msg.New("PDX-FO-491", "line breaking without a line width")
 	}
 	var breaks []Break
 	line := 0

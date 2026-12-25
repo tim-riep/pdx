@@ -1,4 +1,4 @@
-MarkInfo Marked true, Sprache "de-DE", 13 Artefakttexte
+MarkInfo Marked true, language "de-DE", 13 artifact texts
 Document lang="de-DE"
   P "Rechnung RE-2026-0001"
   P "Für unsere Leistungen im Dezember 2025 berechnen wir Ihnen:"
@@ -66,4 +66,4 @@ Document lang="de-DE"
           P "Gesamtbetrag"
         TD
           P "1.190,00 €"
-  P "Zahlbar innerhalb von 14 Tagen ohne Abzug. Die Rechnungsdaten liegen dieser Datei zusätzlich maschinenlesbar als factur-x.xml bei."
+  P "Zahlbar innerhalb von 14 Tagen ohne Abzug. Die Rechnungsdaten liegen dieser Datei zusätzlich maschinenlesbar als rechnungsdaten.xml bei."

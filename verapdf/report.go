@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"io"
 	"strings"
+
+	"github.com/tim-riep/pdx/msg"
 )
 
 // Report is the result of a check.
@@ -91,7 +93,7 @@ type mrrReport struct {
 func ParseMRR(r io.Reader) ([]*Report, error) {
 	var m mrrReport
 	if err := xml.NewDecoder(r).Decode(&m); err != nil {
-		return nil, fmt.Errorf("mrr-Bericht: %w", err)
+		return nil, msg.Errorf("PDX-VERA-101", "mrr report: %w", err)
 	}
 	version := ""
 	for _, rel := range m.Releases {
@@ -128,7 +130,7 @@ func ParseMRR(r io.Reader) ([]*Report, error) {
 				rep.Findings = append(rep.Findings, f)
 			}
 		} else if rep.Exception == "" {
-			rep.Exception = "veraPDF hat keinen Prüfbericht geliefert"
+			rep.Exception = "veraPDF returned no validation report"
 		}
 		out = append(out, rep)
 	}
@@ -142,26 +144,26 @@ const MaxContexts = 5
 func (r *Report) WriteText(w io.Writer) {
 	fmt.Fprintf(w, "veraPDF %s, %s\n", r.Version, r.Profile)
 	if r.Exception != "" {
-		fmt.Fprintf(w, "Prüfung nicht möglich: %s\n", r.Exception)
+		fmt.Fprintf(w, "validation not possible: %s\n", r.Exception)
 		return
 	}
 	if !r.Failed() {
-		fmt.Fprintf(w, "Ergebnis: konform (%d Regeln, %d Prüfungen bestanden)\n", r.PassedRules, r.PassedChecks)
+		fmt.Fprintf(w, "result: conformant (%d rules, %d checks passed)\n", r.PassedRules, r.PassedChecks)
 		return
 	}
-	fmt.Fprintf(w, "Ergebnis: nicht konform (%d Regeln und %d Prüfungen fehlgeschlagen)\n", r.FailedRules, r.FailedChecks)
+	fmt.Fprintf(w, "result: not conformant (%d rules and %d checks failed)\n", r.FailedRules, r.FailedChecks)
 	for _, f := range r.Findings {
-		fmt.Fprintf(w, "\n%s Klausel %s Test %s (%d fehlgeschlagene Prüfungen)\n", f.Specification, f.Clause, f.TestNumber, f.FailedChecks)
+		fmt.Fprintf(w, "\n%s clause %s test %s (%d failed checks)\n", f.Specification, f.Clause, f.TestNumber, f.FailedChecks)
 		fmt.Fprintf(w, "  %s\n", f.Description)
 		if f.Test != "" {
-			fmt.Fprintf(w, "  Bedingung: %s (Objekt %s)\n", f.Test, f.Object)
+			fmt.Fprintf(w, "  condition: %s (object %s)\n", f.Test, f.Object)
 		}
 		for i, c := range f.Checks {
 			if i == MaxContexts {
-				fmt.Fprintf(w, "  und %d weitere\n", len(f.Checks)-MaxContexts)
+				fmt.Fprintf(w, "  and %d more\n", len(f.Checks)-MaxContexts)
 				break
 			}
-			fmt.Fprintf(w, "  bei %s\n", c.Context)
+			fmt.Fprintf(w, "  at %s\n", c.Context)
 			if c.Message != "" {
 				fmt.Fprintf(w, "    %s\n", c.Message)
 			}

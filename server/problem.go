@@ -5,12 +5,14 @@ import (
 	"errors"
 	"net/http"
 
+	"github.com/tim-riep/pdx/msg"
 	"github.com/tim-riep/pdx/pdf/render"
 	"github.com/tim-riep/pdx/template"
 )
 
 // Finding is a single finding, with template ID if known.
 type Finding struct {
+	Code    string `json:"code,omitempty"`
 	ID      string `json:"id,omitempty"`
 	Line    int    `json:"line,omitempty"`
 	Col     int    `json:"col,omitempty"`
@@ -20,6 +22,7 @@ type Finding struct {
 // Problem is an error response according to RFC 9457 with all findings.
 type Problem struct {
 	Type     string    `json:"type"`
+	Code     string    `json:"code,omitempty"`
 	Title    string    `json:"title"`
 	Status   int       `json:"status"`
 	Detail   string    `json:"detail,omitempty"`
@@ -49,21 +52,24 @@ func findings(err error) []Finding {
 	if errors.As(err, &te) {
 		out := make([]Finding, len(te))
 		for i, e := range te {
-			out[i] = Finding{ID: e.ID, Line: e.Line, Col: e.Col, Message: e.Msg}
+			out[i] = Finding{Code: e.Code, ID: e.ID, Line: e.Line, Col: e.Col, Message: e.Msg}
 		}
 		return out
 	}
 	var one *template.Error
 	if errors.As(err, &one) {
-		return []Finding{{ID: one.ID, Line: one.Line, Col: one.Col, Message: one.Msg}}
+		return []Finding{{Code: one.Code, ID: one.ID, Line: one.Line, Col: one.Col, Message: one.Msg}}
 	}
 	var ce render.CheckErrors
 	if errors.As(err, &ce) {
 		out := make([]Finding, len(ce))
 		for i, e := range ce {
-			out[i] = Finding{ID: e.ID, Message: e.Msg}
+			out[i] = Finding{Code: e.Code, ID: e.ID, Message: e.Msg}
 		}
 		return out
 	}
-	return []Finding{{Message: err.Error()}}
+	return []Finding{finding(err)}
 }
+
+// finding turns a single error into a finding.
+func finding(err error) Finding { return Finding{Code: msg.Code(err), Message: msg.Text(err)} }

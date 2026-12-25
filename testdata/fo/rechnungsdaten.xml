@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rechnung xmlns="https://github.com/tim-riep/pdx/ns/examples/daten">
+  <nummer>RE-2026-0001</nummer>
+  <datum>2026-01-01</datum>
+  <verkaeufer>Beispiel GmbH</verkaeufer>
+  <kaeufer>Muster AG</kaeufer>
+  <waehrung>EUR</waehrung>
+  <netto>1000.00</netto>
+  <steuer>190.00</steuer>
+  <brutto>1190.00</brutto>
+</rechnung>

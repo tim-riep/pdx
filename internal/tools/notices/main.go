@@ -35,8 +35,8 @@ var assets = []struct {
 	pkg, title string
 	files      []string
 }{
-	{"github.com/tim-riep/pdx/font/fonts", "Liberation Fonts 2.1.5 (eingebettet, SIL Open Font License 1.1)", []string{"font/fonts/liberation/LICENSE"}},
-	{"github.com/tim-riep/pdx/hyph", "Trennmuster aus hyph-utf8 (eingebettet, de-1996 MIT, en-us freie Weitergabe mit Hinweis)", []string{"hyph/patterns/README.md"}},
+	{"github.com/tim-riep/pdx/font/fonts", "Liberation Fonts 2.1.5 (embedded, SIL Open Font License 1.1)", []string{"font/fonts/liberation/LICENSE"}},
+	{"github.com/tim-riep/pdx/hyph", "Hyphenation patterns from hyph-utf8 (embedded, licenses per language: MIT, BSD, free redistribution)", []string{"hyph/patterns/README.md"}},
 }
 
 var licenseFile = regexp.MustCompile(`(?i)^(licen[cs]e|copying|notice)(\.(txt|md))?$`)
@@ -46,13 +46,13 @@ var licenseFile = regexp.MustCompile(`(?i)^(licen[cs]e|copying|notice)(\.(txt|md
 var sameProject = map[string]string{"@wailsio/runtime": "github.com/wailsapp/wails/v3"}
 
 func main() {
-	pkgs := flag.String("pkgs", ".", "Pakete der Programme, mit Komma")
-	cgo := flag.Bool("cgo", false, "mit cgo bauen (Desktop-App)")
-	npm := flag.String("npm", "", "bundled-packages.json des Frontends")
-	node := flag.String("node", "", "node_modules des Frontends")
-	title := flag.String("title", "pdx", "Name der Programme in der Überschrift")
-	out := flag.String("o", "THIRD_PARTY_NOTICES.txt", "Ausgabedatei")
-	check := flag.Bool("check", false, "nur vergleichen, Exit-Code 1 bei Abweichung")
+	pkgs := flag.String("pkgs", ".", "packages of the programs, comma separated")
+	cgo := flag.Bool("cgo", false, "build with cgo (desktop app)")
+	npm := flag.String("npm", "", "bundled-packages.json of the frontend")
+	node := flag.String("node", "", "node_modules of the frontend")
+	title := flag.String("title", "pdx", "name of the programs in the heading")
+	out := flag.String("o", "THIRD_PARTY_NOTICES.txt", "output file")
+	check := flag.Bool("check", false, "only compare, exit code 1 on a difference")
 	flag.Parse()
 	b, err := generate(strings.Split(*pkgs, ","), *cgo, *npm, *node, *title)
 	if err != nil {
@@ -62,7 +62,7 @@ func main() {
 	if *check {
 		old, _ := os.ReadFile(*out)
 		if !bytes.Equal(old, b) {
-			fmt.Fprintf(os.Stderr, "notices: %s ist veraltet, bitte neu erzeugen\n", *out)
+			fmt.Fprintf(os.Stderr, "notices: %s is out of date, please regenerate\n", *out)
 			os.Exit(1)
 		}
 		return
@@ -83,11 +83,11 @@ func generate(pkgs []string, cgo bool, npm, node, title string) ([]byte, error) 
 		return nil, err
 	}
 	var b bytes.Buffer
-	b.WriteString(title + ": Drittanbieterhinweise\n")
-	b.WriteString("Erzeugt mit make notices, nicht von Hand ändern.\n\n")
-	b.WriteString("Die Programme stehen unter der Apache License 2.0 (LICENSE). Diese Datei\n")
-	b.WriteString("enthält den Hinweis von pdx und die Lizenztexte aller Fremdbestandteile,\n")
-	b.WriteString("die in den Programmen enthalten sind.\n")
+	b.WriteString(title + ": third-party notices\n")
+	b.WriteString("Generated with make notices, do not edit by hand.\n\n")
+	b.WriteString("The programs are licensed under the Apache License 2.0 (LICENSE). This file\n")
+	b.WriteString("contains the notice of pdx and the license texts of all third-party\n")
+	b.WriteString("components included in the programs.\n")
 
 	notice, err := os.ReadFile(filepath.Join(root, "NOTICE"))
 	if err != nil {
@@ -126,9 +126,9 @@ func generate(pkgs []string, cgo bool, npm, node, title string) ([]byte, error) 
 		}
 	}
 	if goLicense == nil {
-		return nil, fmt.Errorf("Lizenz von Go unter %s nicht gefunden", goroot)
+		return nil, fmt.Errorf("license of Go not found under %s", goroot)
 	}
-	section(&b, "Go (Standardbibliothek und Laufzeit)")
+	section(&b, "Go (standard library and runtime)")
 	b.Write(goLicense)
 
 	dirs := map[string]string{}
@@ -147,7 +147,7 @@ func generate(pkgs []string, cgo bool, npm, node, title string) ([]byte, error) 
 	}
 	raw, err := os.ReadFile(npm)
 	if err != nil {
-		return nil, fmt.Errorf("%v (erst das Frontend bauen)", err)
+		return nil, fmt.Errorf("%v (build the frontend first)", err)
 	}
 	var packages []struct{ Name, Version, License string }
 	if err := json.Unmarshal(raw, &packages); err != nil {
@@ -157,7 +157,7 @@ func generate(pkgs []string, cgo bool, npm, node, title string) ([]byte, error) 
 		text, err := licenses(filepath.Join(node, filepath.FromSlash(p.Name)))
 		if err != nil && sameProject[p.Name] != "" && dirs[sameProject[p.Name]] != "" {
 			text, err = licenses(dirs[sameProject[p.Name]])
-			text = "Das Paket enthält keine Lizenzdatei, es gehört zum Projekt " + sameProject[p.Name] + " mit dieser Lizenz:\n\n" + text
+			text = "The package contains no license file, it belongs to the project " + sameProject[p.Name] + " with this license:\n\n" + text
 		}
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", p.Name, err)
@@ -245,7 +245,7 @@ func licenses(dir string) (string, error) {
 		b.WriteString("\n")
 	}
 	if b.Len() == 0 {
-		return "", fmt.Errorf("keine Lizenzdatei in %s", dir)
+		return "", fmt.Errorf("no license file in %s", dir)
 	}
 	return b.String(), nil
 }

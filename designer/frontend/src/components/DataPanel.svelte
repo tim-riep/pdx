@@ -7,7 +7,7 @@
   let query = $state("");
   let open: Record<string, boolean> = $state({});
 
-  const icons: Record<string, string> = { string: "abc", decimal: "1,0", integer: "123", date: "▦", dateTime: "◷", boolean: "✓", complex: "{ }" };
+  const icons: Record<string, string> = { string: "abc", decimal: "1.0", integer: "123", date: "▦", dateTime: "◷", boolean: "✓", complex: "{ }" };
 
   function matches(n: DataNode, q: string): boolean {
     return n.name.toLowerCase().includes(q) || kids(n).some((c) => matches(c, q));

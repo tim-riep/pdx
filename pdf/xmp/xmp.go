@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/tim-riep/pdx/areatree"
+	"github.com/tim-riep/pdx/msg"
 )
 
 // Packet describes the content of an XMP packet.
@@ -68,17 +69,17 @@ func esc(s string) string {
 func (p *Packet) Bytes() ([]byte, error) {
 	for _, s := range p.Schemas {
 		if !reName.MatchString(s.Prefix) {
-			return nil, fmt.Errorf("XMP-Präfix %q ist ungültig", s.Prefix)
+			return nil, msg.Errorf("PDX-PDF-281", "XMP prefix %q is invalid", s.Prefix)
 		}
 		if uri, ok := builtin[s.Prefix]; ok && uri != s.NamespaceURI {
-			return nil, fmt.Errorf("XMP-Präfix %q ist für %s reserviert", s.Prefix, uri)
+			return nil, msg.Errorf("PDX-PDF-282", "XMP prefix %q is reserved for %s", s.Prefix, uri)
 		}
 		if s.NamespaceURI == "" {
-			return nil, fmt.Errorf("XMP-Schema %q ohne Namespace", s.Prefix)
+			return nil, msg.Errorf("PDX-PDF-283", "XMP schema %q without a namespace", s.Prefix)
 		}
 		for _, pr := range s.Properties {
 			if !reName.MatchString(pr.Name) {
-				return nil, fmt.Errorf("XMP-Eigenschaft %q ist ungültig", pr.Name)
+				return nil, msg.Errorf("PDX-PDF-284", "XMP property %q is invalid", pr.Name)
 			}
 		}
 	}

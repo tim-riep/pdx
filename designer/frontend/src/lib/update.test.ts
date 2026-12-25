@@ -93,18 +93,18 @@ describe("Suche nach neuen Versionen", () => {
 
   it("öffnet die Release-Seite ohne Browser des Systems in einem neuen Tab", async () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
-    api.Open.mockRejectedValue(new Error("Dateidialoge sind hier nicht verfügbar"));
+    api.Open.mockRejectedValue(new Error("PDX-DES-101: file dialogs are not available here"));
     const m = await load();
     await m.startUpdateCheck();
     await flush();
     await m.openRelease();
     expect(api.Open).toHaveBeenCalledWith(newer.url);
     expect(open).toHaveBeenCalledWith(newer.url, "_blank", "noopener");
-    api.Open.mockRejectedValue(new Error("nur Release-Seiten von pdx lassen sich öffnen"));
+    api.Open.mockRejectedValue(new Error("only release pages of pdx can be opened"));
     open.mockClear();
     await m.openRelease("https://example.org/");
     expect(open).not.toHaveBeenCalled();
-    expect(m.update.error).toContain("Release-Seiten");
+    expect(m.update.error).toContain("release pages");
   });
 });
 
@@ -130,7 +130,7 @@ describe("sanitizeNotes", () => {
     expect(sanitizeNotes("<custom-x><font color=red><b>fett</b></font></custom-x>")).toBe("<b>fett</b>");
   });
 
-  it("ist leer ohne Hinweise", async () => {
+  it("ist leer ohne warnings", async () => {
     const { sanitizeNotes } = await load();
     expect(sanitizeNotes(undefined)).toBe("");
     expect(sanitizeNotes("")).toBe("");

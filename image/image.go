@@ -1,22 +1,23 @@
-// Package image loads raster images for PDF output. JPEG data is passed
+// Package image loads images for PDF output. JPEG data is passed
 // through unchanged (DCTDecode), PNG is decoded and provided as a
 // Flate stream with a separate alpha channel.
 package image
 
 import (
-	goimage "image"
-	"image/gif"
+	"github.com/tim-riep/pdx/msg"
 
 	"bytes"
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
-	"errors"
-	"fmt"
+	goimage "image"
 	"image/color"
+	"image/gif"
 	"image/png"
+	"math"
 
 	"github.com/tim-riep/pdx/areatree"
+	"github.com/tim-riep/pdx/svg"
 )
 
 // Format is the source format of an image.
@@ -27,6 +28,8 @@ const (
 	JPEG Format = iota + 1
 	// PNG is decoded and compressed with Flate.
 	PNG
+	// SVG is embedded as vector graphics.
+	SVG
 )
 
 // ColorSpace is the color space of the pixel data.
@@ -57,6 +60,11 @@ type Image struct {
 	Alpha []byte
 	// InvertCMYK is set for Adobe CMYK JPEGs (inverted values).
 	InvertCMYK bool
+	// ICC is the embedded profile of a CMYK JPEG. CMYK images without a usable
+	// profile are converted to sRGB on loading.
+	ICC []byte
+	// Vector is the drawing of an SVG file. Data then holds the file.
+	Vector *svg.Drawing
 	// DPIX and DPIY are the resolution from the file, 0 if unknown.
 	DPIX, DPIY float64
 }
@@ -70,6 +78,10 @@ func (im *Image) PixelSize() (int, int) { return im.Width, im.Height }
 // IntrinsicSize returns the natural size. Without a resolution, 72 dpi
 // applies as in Apache FOP, so one pixel per point.
 func (im *Image) IntrinsicSize() (w, h areatree.Length) {
+	if v := im.Vector; v != nil {
+		// 1 px is 1/96 inch (XSL 1.1 5.9.13.1, CSS 2.1).
+		return areatree.Points(v.Width * 0.75), areatree.Points(v.Height * 0.75)
+	}
 	dx, dy := im.DPIX, im.DPIY
 	if dx <= 0 || dy <= 0 {
 		dx, dy = 72, 72
@@ -104,7 +116,15 @@ func Load(data []byte) (*Image, error) {
 		im.key = key
 		return im, nil
 	}
-	return nil, errors.New("Bildformat nicht unterstützt, erwartet JPEG, PNG oder GIF")
+	if svg.Is(data) {
+		d, err := svg.Parse(data)
+		if err != nil {
+			return nil, err
+		}
+		return &Image{key: key, Format: SVG, Data: data, Vector: d,
+			Width: int(math.Ceil(d.Width)), Height: int(math.Ceil(d.Height))}, nil
+	}
+	return nil, msg.New("PDX-IMG-101", "image format not supported, expected JPEG, PNG, GIF or SVG")
 }
 
 // loadGIF decodes the first image of a GIF file. Like a PNG it is written
@@ -112,14 +132,14 @@ func Load(data []byte) (*Image, error) {
 func loadGIF(data []byte) (*Image, error) {
 	cfg, err := gif.DecodeConfig(bytes.NewReader(data))
 	if err != nil {
-		return nil, fmt.Errorf("GIF: %w", err)
+		return nil, msg.Errorf("PDX-IMG-102", "GIF: %w", err)
 	}
 	if cfg.Width*cfg.Height > 100_000_000 {
-		return nil, fmt.Errorf("GIF: %dx%d Pixel sind zu groß", cfg.Width, cfg.Height)
+		return nil, msg.Errorf("PDX-IMG-103", "GIF: %dx%d pixels are too large", cfg.Width, cfg.Height)
 	}
 	src, err := gif.Decode(bytes.NewReader(data))
 	if err != nil {
-		return nil, fmt.Errorf("GIF: %w", err)
+		return nil, msg.Errorf("PDX-IMG-102", "GIF: %w", err)
 	}
 	return raster(src, 0, 0), nil
 }
@@ -127,10 +147,12 @@ func loadGIF(data []byte) (*Image, error) {
 // loadJPEG reads size, components and resolution from the markers.
 func loadJPEG(data []byte) (*Image, error) {
 	im := &Image{Format: JPEG, Data: data}
+	var chunks []iccChunk
+	parts := 0
 	p := 2
 	for p+4 <= len(data) {
 		if data[p] != 0xff {
-			return nil, fmt.Errorf("JPEG: Marker erwartet an Position %d", p)
+			return nil, msg.Errorf("PDX-IMG-104", "JPEG: marker expected at position %d", p)
 		}
 		marker := data[p+1]
 		if marker == 0xff { // fill byte
@@ -143,7 +165,7 @@ func loadJPEG(data []byte) (*Image, error) {
 		}
 		seg := int(binary.BigEndian.Uint16(data[p+2:]))
 		if seg < 2 || p+2+seg > len(data) {
-			return nil, errors.New("JPEG: Segment abgeschnitten")
+			return nil, msg.New("PDX-IMG-105", "JPEG: segment truncated")
 		}
 		body := data[p+4 : p+2+seg]
 		switch {
@@ -156,14 +178,17 @@ func loadJPEG(data []byte) (*Image, error) {
 			case 2:
 				im.DPIX, im.DPIY = x*2.54, y*2.54
 			}
+		case marker == 0xe2 && len(body) > len(iccMarker)+2 && string(body[:len(iccMarker)]) == iccMarker:
+			parts = int(body[len(iccMarker)+1])
+			chunks = append(chunks, iccChunk{int(body[len(iccMarker)]), body[len(iccMarker)+2:]})
 		case marker == 0xee && len(body) >= 5 && string(body[:5]) == "Adobe":
 			im.InvertCMYK = true
 		case marker >= 0xc0 && marker <= 0xcf && marker != 0xc4 && marker != 0xc8 && marker != 0xcc:
 			if marker == 0xc3 || marker == 0xc7 || marker == 0xcb || marker == 0xcf {
-				return nil, errors.New("JPEG: verlustfreies JPEG wird von PDF nicht unterstützt")
+				return nil, msg.New("PDX-IMG-106", "JPEG: lossless JPEG is not supported by PDF")
 			}
 			if len(body) < 6 {
-				return nil, errors.New("JPEG: SOF-Segment zu kurz")
+				return nil, msg.New("PDX-IMG-107", "JPEG: SOF segment too short")
 			}
 			im.BitsPerComponent = int(body[0])
 			im.Height = int(binary.BigEndian.Uint16(body[1:]))
@@ -176,38 +201,43 @@ func loadJPEG(data []byte) (*Image, error) {
 			case 4:
 				im.Space = CMYK
 			default:
-				return nil, fmt.Errorf("JPEG: %d Farbkomponenten werden nicht unterstützt", body[5])
+				return nil, msg.Errorf("PDX-IMG-108", "JPEG: %d color components are not supported", body[5])
 			}
 			if im.BitsPerComponent != 8 {
-				return nil, fmt.Errorf("JPEG: %d Bit je Komponente werden nicht unterstützt", im.BitsPerComponent)
+				return nil, msg.Errorf("PDX-IMG-109", "JPEG: %d bits per component are not supported", im.BitsPerComponent)
 			}
 			if im.Width == 0 || im.Height == 0 {
-				return nil, errors.New("JPEG: Breite oder Höhe ist 0")
+				return nil, msg.New("PDX-IMG-110", "JPEG: width or height is 0")
 			}
 			if im.Space != CMYK {
 				im.InvertCMYK = false
+				return im, nil
 			}
-			return im, nil
+			if p := joinICC(chunks, parts); usableCMYK(p) {
+				im.ICC = p
+				return im, nil
+			}
+			return convertCMYK(im)
 		case marker == 0xda || marker == 0xd9:
-			return nil, errors.New("JPEG: kein SOF-Segment vor den Bilddaten")
+			return nil, msg.New("PDX-IMG-111", "JPEG: no SOF segment before the image data")
 		}
 		p += 2 + seg
 	}
-	return nil, errors.New("JPEG: kein SOF-Segment gefunden")
+	return nil, msg.New("PDX-IMG-112", "JPEG: no SOF segment found")
 }
 
 // loadPNG decodes a PNG into 8 bit gray or RGB plus optional alpha.
 func loadPNG(data []byte) (*Image, error) {
 	cfg, err := png.DecodeConfig(bytes.NewReader(data))
 	if err != nil {
-		return nil, fmt.Errorf("PNG: %w", err)
+		return nil, msg.Errorf("PDX-IMG-113", "PNG: %w", err)
 	}
 	if cfg.Width*cfg.Height > 100_000_000 {
-		return nil, fmt.Errorf("PNG: %dx%d Pixel sind zu groß", cfg.Width, cfg.Height)
+		return nil, msg.Errorf("PDX-IMG-114", "PNG: %dx%d pixels are too large", cfg.Width, cfg.Height)
 	}
 	src, err := png.Decode(bytes.NewReader(data))
 	if err != nil {
-		return nil, fmt.Errorf("PNG: %w", err)
+		return nil, msg.Errorf("PDX-IMG-113", "PNG: %w", err)
 	}
 	dx, dy := pngDPI(data)
 	return raster(src, dx, dy), nil

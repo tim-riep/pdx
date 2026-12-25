@@ -63,7 +63,7 @@ func TestSchemaDiffAndReplace(t *testing.T) {
 	if rm := byKind["removed"]; len(rm) != 1 || rm[0].Path != "inv:invoice/inv:totals/inv:tax" || len(rm[0].Refs) == 0 {
 		t.Fatalf("entfernt %+v", rm)
 	}
-	if ch := byKind["changed"]; len(ch) != 1 || !strings.Contains(ch[0].Detail, "Typ string statt decimal") {
+	if ch := byKind["changed"]; len(ch) != 1 || !strings.Contains(ch[0].Detail, "type string instead of decimal") {
 		t.Fatalf("geändert %+v", ch)
 	}
 	if ad := byKind["added"]; len(ad) != 1 || ad[0].Path != "inv:invoice/inv:orderRef" || !ad[0].Required {
@@ -92,11 +92,11 @@ func TestSchemaDiffAndReplace(t *testing.T) {
 	// What remains is the removed node tax as a finding.
 	var taxProblem bool
 	for _, pr := range runChecksFor(c) {
-		if pr.Level == "Fehler" && strings.Contains(pr.Msg, "tax") {
+		if pr.Level == "error" && strings.Contains(pr.Msg, "tax") {
 			taxProblem = true
 		}
 		// The old sample data no longer fits, that is a separate task.
-		if pr.Source == "vorlage" && strings.Contains(pr.Msg, "seller") {
+		if pr.Source == "template" && strings.Contains(pr.Msg, "seller") {
 			t.Errorf("seller noch gemeldet: %+v", pr)
 		}
 	}

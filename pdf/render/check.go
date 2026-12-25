@@ -4,21 +4,23 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/tim-riep/pdx/msg"
 	"github.com/tim-riep/pdx/pdf/profile"
 )
 
 // CheckError is a finding of the pre-check for Tagged PDF with the
 // template ID of the element, empty for the whole document.
 type CheckError struct {
-	ID  string
-	Msg string
+	ID   string
+	Code string
+	Msg  string
 }
 
 func (e *CheckError) Error() string {
 	if e.ID == "" {
-		return e.Msg
+		return msg.Join(e.Code, e.Msg)
 	}
-	return "[" + e.ID + "] " + e.Msg
+	return "[" + e.ID + "] " + msg.Join(e.Code, e.Msg)
 }
 
 // CheckErrors are all findings of the pre-check in document order.
@@ -41,11 +43,11 @@ func (t *tagger) check(c profile.Claim) error {
 	var errs CheckErrors
 	seen := map[string]bool{}
 	page := -1
-	add := func(id, format string, args ...any) {
-		e := &CheckError{ID: id, Msg: fmt.Sprintf(format, args...)}
+	add := func(id, code, format string, args ...any) {
+		e := &CheckError{ID: id, Code: code, Msg: fmt.Sprintf(format, args...)}
 		// Without a template ID, the page helps with finding it.
 		if id == "" && page >= 0 {
-			e.Msg += fmt.Sprintf(" (Seite %d)", page+1)
+			e.Msg += fmt.Sprintf(" (page %d)", page+1)
 		}
 		// An element across several pages reports only once.
 		if id != "" {
@@ -74,10 +76,10 @@ func (t *tagger) check(c profile.Claim) error {
 	}
 	m := t.doc.Meta
 	if cl := clause("7.1", "8.11.1", ""); cl != "" && strings.TrimSpace(m.Title) == "" {
-		add("", "Dokumenttitel fehlt (template/@title oder fo:declarations), %s verlangt dc:title", cl)
+		add("", "PDX-CONF-201", "the document title is missing (template/@title or fo:declarations), %s requires dc:title", cl)
 	}
 	if cl := clause("7.2", "8.4.4", "6.7"); cl != "" && strings.TrimSpace(m.Lang) == "" {
-		add("", "Dokumentsprache fehlt (template/@lang oder xml:lang am fo:root), %s", cl)
+		add("", "PDX-CONF-202", "the document language is missing (template/@lang or xml:lang on fo:root), %s", cl)
 	}
 	level := 0
 	var walk func(se *structElem)
@@ -89,7 +91,7 @@ func (t *tagger) check(c profile.Claim) error {
 		switch se.typ {
 		case "Figure", "Formula":
 			if cl := clause("7.3", "8.2.5.28.2", "6.7"); cl != "" && strings.TrimSpace(se.alt) == "" {
-				add(se.id, "%s ohne Alternativtext (alt oder altBind), %s", typeLabel[se.typ], cl)
+				add(se.id, "PDX-CONF-203", "%s without alternative text (alt or altBind), %s", typeLabel[se.typ], cl)
 			}
 		case "H1", "H2", "H3", "H4", "H5", "H6":
 			// Only PDF/UA-1 requires headings without gaps.
@@ -100,22 +102,22 @@ func (t *tagger) check(c profile.Claim) error {
 			n := int(se.typ[1] - '0')
 			switch {
 			case level == 0 && n != 1:
-				add(se.id, "erste Überschrift ist %s statt H1, %s", se.typ, cl)
+				add(se.id, "PDX-CONF-204", "the first heading is %s instead of H1, %s", se.typ, cl)
 			case n > level+1 && level > 0:
-				add(se.id, "Überschrift %s folgt auf H%d, Ebene H%d fehlt, %s", se.typ, level, level+1, cl)
+				add(se.id, "PDX-CONF-205", "heading %s follows H%d, level H%d is missing, %s", se.typ, level, level+1, cl)
 			}
 			level = n
 		case "Table":
 			if cl := clause("7.5", "8.2.5.26", ""); cl != "" && !hasType(se, "TH") {
-				add(se.id, "Tabelle ohne Kopfzellen (Kopfbereich oder scope an Zellen), %s", cl)
+				add(se.id, "PDX-CONF-206", "table without header cells (header section or scope on cells), %s", cl)
 			}
 		case "Form":
 			if cl := clause("7.18.1", "8.10.2.3", ""); cl != "" && se.form && strings.TrimSpace(se.label) == "" {
-				add(se.id, "Formularfeld ohne Bezeichnung (label), %s verlangt einen zugänglichen Namen", cl)
+				add(se.id, "PDX-CONF-207", "form field without a label, %s requires an accessible name", cl)
 			}
 		case "Link":
 			if cl := clause("7.18.5", "", ""); cl != "" && !hasText(se) {
-				add(se.id, "Verweis ohne Text, %s verlangt eine Beschreibung", cl)
+				add(se.id, "PDX-CONF-208", "link without text, %s requires a description", cl)
 			}
 		}
 		for _, k := range se.kids {
@@ -128,12 +130,12 @@ func (t *tagger) check(c profile.Claim) error {
 	page = -1
 	if cl := clause("7.18.4", "8.10.1", ""); cl != "" {
 		for _, id := range t.artifactWidgets {
-			add(id, "Formularfeld in Kopf, Fuß oder Artefakt, %s verlangt ein Form-Element im Strukturbaum", cl)
+			add(id, "PDX-CONF-209", "form field in header, footer or artifact, %s requires a Form element in the structure tree", cl)
 		}
 	}
 	if cl := clause("7.18.1", "8.2.5.20", ""); cl != "" {
 		for _, l := range t.artifactLinks {
-			add(l, "Verweis in Kopf, Fuß oder Artefakt, %s verlangt, dass jede Annotation im Strukturbaum steht", cl)
+			add(l, "PDX-CONF-210", "link in header, footer or artifact, %s requires every annotation in the structure tree", cl)
 		}
 	}
 	if len(errs) == 0 {
@@ -142,7 +144,7 @@ func (t *tagger) check(c profile.Claim) error {
 	return errs
 }
 
-var typeLabel = map[string]string{"Figure": "Abbildung", "Formula": "Formel"}
+var typeLabel = map[string]string{"Figure": "figure", "Formula": "formula"}
 
 func hasType(se *structElem, typ string) bool {
 	for _, k := range se.kids {

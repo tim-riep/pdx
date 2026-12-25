@@ -1,12 +1,12 @@
 package app
 
 import (
-	"errors"
 	"fmt"
 	"slices"
 	"strings"
 
 	"github.com/tim-riep/pdx/designer/internal/model"
+	"github.com/tim-riep/pdx/msg"
 	"github.com/tim-riep/pdx/template"
 )
 
@@ -35,7 +35,7 @@ func (s *TemplateService) Insertable(ref string) ([]model.Child, error) {
 	s.c.mu.Lock()
 	defer s.c.mu.Unlock()
 	if s.c.doc == nil {
-		return nil, errors.New("keine Vorlage geöffnet")
+		return nil, msg.New("PDX-DES-105", "no template open")
 	}
 	n, err := model.Resolve(s.c.doc.Pkg.Template, ref)
 	if err != nil {
@@ -72,11 +72,11 @@ func (s *TemplateService) InsertChild(ci ChildInsert) (Result, error) {
 		}
 		pt := cat.TypeOf(parent)
 		if pt == nil {
-			return "", fmt.Errorf("%s nimmt keine Kinder auf", parent.Name)
+			return "", msg.Errorf("PDX-DES-122", "%s takes no children", parent.Name)
 		}
 		pos := slices.IndexFunc(pt.Children, func(c model.Child) bool { return c.Key == ci.Key })
 		if pos < 0 || notGeneric[ci.Key] {
-			return "", fmt.Errorf("%s gehört nicht in %s", ci.Key, parent.Name)
+			return "", msg.Errorf("PDX-DES-123", "%s does not belong in %s", ci.Key, parent.Name)
 		}
 		b := &builder{t: t, used: map[string]bool{}}
 		el := skeleton(cat, b, t, ci.Key, parent, 0)
@@ -85,7 +85,7 @@ func (s *TemplateService) InsertChild(ci ChildInsert) (Result, error) {
 			index = sequenceIndex(pt, parent, pos)
 		}
 		cmd := model.Command{Op: "insert", Parent: model.Ref(parent), Index: index, XML: fragment(el)}
-		if err := d.Apply(fmt.Sprintf("%s einfügen", el.Name), cmd); err != nil {
+		if err := d.Apply(fmt.Sprintf("Insert %s", el.Name), cmd); err != nil {
 			return "", err
 		}
 		// Elements without ID (such as formats) are selected via their path.
@@ -112,9 +112,9 @@ func sequenceIndex(pt *model.ElementType, parent *template.Node, pos int) int {
 // requiredDefaults are defaults for required attributes that do not follow
 // from the XSD, per element type and attribute.
 var requiredDefaults = map[string]string{
-	"attachments/attachment.name": "daten.xml", "attachments/attachment.source": "data",
+	"attachments/attachment.name": "data.xml", "attachments/attachment.source": "data",
 	"attachments/attachment.mimeType": "application/xml",
-	"locale/pattern.name":             "muster", "locale/pattern.picture": "#.##0,00",
+	"locale/pattern.name":             "pattern", "locale/pattern.picture": "#.##0,00",
 	"lang/string.key": "text", "namespaces/ns.prefix": "ns", "namespaces/ns.uri": "https://example.org/ns",
 	"tokens/color.value": "#336699", "tokens/length.value": "4mm",
 	"pageMaster/header.height": "20mm", "pageMaster/footer.height": "15mm",
@@ -181,14 +181,14 @@ func (s *TemplateService) Duplicate(ref string) (Result, error) {
 			return "", err
 		}
 		if n.Parent == nil {
-			return "", errors.New("die Vorlage selbst lässt sich nicht duplizieren")
+			return "", msg.New("PDX-DES-124", "the template itself cannot be duplicated")
 		}
 		b := &builder{t: t, used: map[string]bool{}}
 		c := n.Clone()
 		var renew func(x *template.Node)
 		renew = func(x *template.Node) {
 			if id := x.ID(); id != "" {
-				x.SetAttr("id", b.id(strings.TrimRight(id, "-0123456789")+"-kopie"))
+				x.SetAttr("id", b.id(strings.TrimRight(id, "-0123456789")+"-copy"))
 			}
 			for _, ch := range x.Elements("") {
 				renew(ch)
@@ -196,7 +196,7 @@ func (s *TemplateService) Duplicate(ref string) (Result, error) {
 		}
 		renew(c)
 		cmd := model.Command{Op: "insert", Parent: model.Ref(n.Parent), Index: n.Index() + 1, XML: fragment(c)}
-		return c.ID(), d.Apply(fmt.Sprintf("%s duplizieren", n.Name), cmd)
+		return c.ID(), d.Apply(fmt.Sprintf("Duplicate %s", n.Name), cmd)
 	})
 }
 
@@ -217,7 +217,7 @@ func (s *TemplateService) Move(ref string, delta int) (Result, error) {
 		i := slices.Index(sib, n)
 		j := i + delta
 		if j < 0 || j >= len(sib) {
-			return "", errors.New("weiter geht es nicht")
+			return "", msg.New("PDX-DES-125", "it cannot be moved any further")
 		}
 		// Position among all children (including text) of the target sibling.
 		target := sib[j].Index()
@@ -228,7 +228,7 @@ func (s *TemplateService) Move(ref string, delta int) (Result, error) {
 			target-- // the element itself drops out first
 		}
 		cmd := model.Command{Op: "move", Ref: model.Ref(n), Parent: model.Ref(n.Parent), Index: target}
-		if err := d.Apply(map[bool]string{true: "Nach oben", false: "Nach unten"}[delta < 0], cmd); err != nil {
+		if err := d.Apply(map[bool]string{true: "Move up", false: "Move down"}[delta < 0], cmd); err != nil {
 			return "", err
 		}
 		return model.Ref(n), nil // only after moving, paths without ID change

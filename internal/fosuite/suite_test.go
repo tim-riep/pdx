@@ -26,7 +26,7 @@ func TestListRoundTrip(t *testing.T) {
 	}
 	os.WriteFile(p, []byte("fop/x\n"), 0o644)
 	if _, err := ReadList(p); err == nil {
-		t.Fatal("Fall ohne Begründung ohne Fehler")
+		t.Fatal("case without a reason accepted")
 	}
 }
 
@@ -50,16 +50,16 @@ func TestExpectRoundTrip(t *testing.T) {
 
 func TestCategory(t *testing.T) {
 	for name, want := range map[string]string{
-		"table_border-separation":    "Tabellen",
-		"list-block_label-end":       "Listen",
+		"table_border-separation":    "Tables",
+		"list-block_label-end":       "Lists",
 		"block_keep-together":        "Keeps",
 		"markers_5a":                 "Marker",
-		"page-number-citation_basic": "Verweise",
-		"leader_text-align":          "Leader und Links",
-		"page-position_last_1":       "Seitenfolgen",
-		"block_hyphenation-ladder":   "Silbentrennung",
-		"block_text-align_2":         "Zeilenumbruch",
-		"external-graphic_basic":     "Sonstiges",
+		"page-number-citation_basic": "References",
+		"leader_text-align":          "Leaders and links",
+		"page-position_last_1":       "Page sequences",
+		"block_hyphenation-ladder":   "Hyphenation",
+		"block_text-align_2":         "Line breaking",
+		"external-graphic_basic":     "Other",
 	} {
 		if got := Category(SuiteFOP, name); got != want {
 			t.Errorf("%s: %s, erwartet %s", name, got, want)
@@ -85,7 +85,7 @@ func TestCompare(t *testing.T) {
 		{Page: 1, Text: "d", Baseline: 40},
 	}}
 	got := Compare(c, bad, e, 1)
-	want := []string{"Seiten", "verschoben", "nur in pdx", "nur in FOP"}
+	want := []string{"pages", "shifted", "only in pdx", "only in FOP"}
 	if len(got) != len(want) {
 		t.Fatalf("Abweichungen %v", got)
 	}

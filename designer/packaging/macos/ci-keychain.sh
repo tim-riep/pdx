@@ -8,8 +8,8 @@
 set -eu
 # Changes the keychain search list, therefore only in CI.
 [ "${CI:-}" = true ] || { echo "ci-keychain: nur in CI, lokal signiert make mit MACOS_SIGN_IDENTITY" >&2; exit 1; }
-: "${MACOS_CERT_P12:?Secret MACOS_CERT_P12 fehlt}"
-: "${MACOS_CERT_PASSWORD:?Secret MACOS_CERT_PASSWORD fehlt}"
+: "${MACOS_CERT_P12:?Secret MACOS_CERT_P12 is missing}"
+: "${MACOS_CERT_PASSWORD:?Secret MACOS_CERT_PASSWORD is missing}"
 dir="${RUNNER_TEMP:-$(mktemp -d)}"
 keychain="$dir/pdx-signing.keychain-db"
 pass=$(openssl rand -hex 24)
@@ -44,13 +44,13 @@ if [ -n "${GITHUB_ACTIONS:-}" ]; then
 fi
 if [ -z "$app" ] || [ -z "$inst" ]; then
   # Only names and validity, no keys.
-  echo "ci-keychain: Zertifikate im .p12:" >&2
+  echo "ci-keychain: certificates in the .p12:" >&2
   security find-certificate -a "$keychain" | sed -n 's/.*"labl"<blob>="\(.*\)"/  \1/p' >&2
-  echo "ci-keychain: Identitäten (auch ungültige):" >&2
+  echo "ci-keychain: identities (also invalid ones):" >&2
   security find-identity "$keychain" | sed -E 's/[0-9A-F]{40}/<sha1>/' >&2
 fi
-[ -n "$app" ] || { echo "ci-keychain: kein Zertifikat Developer ID Application im .p12" >&2; exit 1; }
-[ -n "$inst" ] || { echo "ci-keychain: kein Zertifikat Developer ID Installer im .p12" >&2; exit 1; }
+[ -n "$app" ] || { echo "ci-keychain: no certificate Developer ID Application in the .p12" >&2; exit 1; }
+[ -n "$inst" ] || { echo "ci-keychain: no certificate Developer ID Installer in the .p12" >&2; exit 1; }
 {
   echo "MACOS_SIGN_IDENTITY=$app"
   echo "MACOS_INSTALLER_IDENTITY=$inst"
@@ -61,4 +61,4 @@ if [ -n "${NOTARY_KEY_P8:-}" ]; then
   chmod 600 "$dir/notary.p8"
   echo "NOTARY_KEY_PATH=$dir/notary.p8" >> "${GITHUB_ENV:-/dev/stdout}"
 fi
-echo "ci-keychain: Identitäten geladen"
+echo "ci-keychain: identities loaded"

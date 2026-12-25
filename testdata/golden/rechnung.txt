@@ -1,7 +1,7 @@
-document title="Rechnung RE-2026-0001" author="Beispiel GmbH" subject="Rechnung an Muster AG" keywords="Rechnung, Factur-X" creator="pdx-Korpus" lang="de-DE"
+document title="Rechnung RE-2026-0001" author="Beispiel GmbH" subject="Rechnung an Muster AG" keywords="Rechnung" creator="pdx-Korpus" lang="de-DE"
   font 0 LiberationSans-Bold
   font 1 LiberationSans
-  attachment "factur-x.xml" mime=text/xml rel=Alternative bytes=1648 desc="Rechnungsdaten im Format Factur-X"
+  attachment "rechnungsdaten.xml" mime=text/xml rel=Alternative bytes=357 desc="Rechnungsdaten als XML"
   page 1 595.276x841.89
     region 70.866,283.465 467.717x459.212 src=fo:region-body@6:7
       block 70.866,283.465 467.717x18.2 src=fo:block@34:7
@@ -184,8 +184,8 @@ document title="Rechnung RE-2026-0001" author="Beispiel GmbH" subject="Rechnung 
           text 70.866,545.188 font=1 size=10 color=gray(0) asc=7.28 desc=2.104 "Zahlbar innerhalb von 14 Tagen ohne Abzug. Die Rechnungsdaten liegen dieser Datei zusätzlich"
             glyphs 61:6.108 68:5.562 75:5.562 79:2.222 69:5.562 68:5.562 85:3.33 3:2.778 76:2.222 81:5.562 81:5.562 72:5.562 85:3.33 75:5.562 68:5.562 79:2.222 69:5.562 3:2.778 89:5 82:5.562 81:5.562 3:2.778 20:5.562 23:5.562 3:2.778 55:5 68:5.562 74:5.562 72:5.562 81:5.562 3:2.778 82:5.562 75:5.562 81:5.562 72:5.562 3:2.778 36:6.67 69:5.562 93:5 88:5.562 74:5.562 17:2.778 3:2.778 39:7.222 76:2.222 72:5.562 3:2.778 53:7.222 72:5.562 70:5 75:5.562 81:5.562 88:5.562 81:5.562 74:5.562 86:5 71:5.562 68:5.562 87:2.778 72:5.562 81:5.562 3:2.778 79:2.222 76:2.222 72:5.562 74:5.562 72:5.562 81:5.562 3:2.778 71:5.562 76:2.222 72:5.562 86:5 72:5.562 85:3.33 3:2.778 39:7.222 68:5.562 87:2.778 72:5.562 76:2.222 3:2.778 93:5 88:5.562 86:5 166:5.562 87:2.778 93:5 79:2.222 76:2.222 70:5 75:5.562
         line 70.866,549.1 467.717x13
-          text 70.866,558.188 font=1 size=10 color=gray(0) asc=7.28 desc=2.104 "maschinenlesbar als factur-x.xml bei."
-            glyphs 80:8.33 68:5.562 86:5 70:5 75:5.562 76:2.222 81:5.562 72:5.562 81:5.562 79:2.222 72:5.562 86:5 69:5.562 68:5.562 85:3.33 3:2.778 68:5.562 79:2.222 86:5 3:2.778 73:2.778 68:5.562 70:5 87:2.778 88:5.562 85:3.33 16:3.33 91:5 17:2.778 91:5 80:8.33 79:2.222 3:2.778 69:5.562 72:5.562 76:2.222 17:2.778
+          text 70.866,558.188 font=1 size=10 color=gray(0) asc=7.28 desc=2.104 "maschinenlesbar als rechnungsdaten.xml bei."
+            glyphs 80:8.33 68:5.562 86:5 70:5 75:5.562 76:2.222 81:5.562 72:5.562 81:5.562 79:2.222 72:5.562 86:5 69:5.562 68:5.562 85:3.33 3:2.778 68:5.562 79:2.222 86:5 3:2.778 85:3.33 72:5.562 70:5 75:5.562 81:5.562 88:5.562 81:5.562 74:5.562 86:5 71:5.562 68:5.562 87:2.778 72:5.562 81:5.562 17:2.778 91:5 80:8.33 79:2.222 3:2.778 69:5.562 72:5.562 76:2.222 17:2.778
     region 70.866,42.52 467.717x226.772 src=fo:region-before@7:7
       block 70.866,42.52 467.717x26 static src=fo:block@17:7
         line 70.866,42.52 467.717x26

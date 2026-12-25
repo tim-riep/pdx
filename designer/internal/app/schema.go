@@ -3,7 +3,6 @@ package app
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -13,6 +12,7 @@ import (
 	"github.com/tim-riep/pdx/dataschema"
 	"github.com/tim-riep/pdx/designer/internal/model"
 	"github.com/tim-riep/pdx/designer/internal/schema"
+	"github.com/tim-riep/pdx/msg"
 	"github.com/tim-riep/pdx/template"
 )
 
@@ -27,7 +27,7 @@ func (s *SchemaService) Tree() (*schema.Schema, error) {
 	s.c.mu.Lock()
 	defer s.c.mu.Unlock()
 	if s.c.doc == nil {
-		return nil, errors.New("keine Vorlage geöffnet")
+		return nil, msg.New("PDX-DES-105", "no template open")
 	}
 	return s.c.schemaLocked()
 }
@@ -75,7 +75,7 @@ func (s *SchemaService) Import(path, root string) (Result, error) {
 	}
 	ts := NewTemplateService(s.c)
 	return ts.change(func(d *model.Document) (string, error) {
-		return "", d.Apply("Daten-XSD laden", model.Command{Op: "batch", Cmds: x.commands(d.Pkg.Template)})
+		return "", d.Apply("Load data XSD", model.Command{Op: "batch", Cmds: x.commands(d.Pkg.Template)})
 	})
 }
 
@@ -91,7 +91,7 @@ type xsdImport struct {
 func readXSD(path, root string) (*xsdImport, error) {
 	main, err := os.ReadFile(path)
 	if err != nil {
-		return nil, fmt.Errorf("XSD %s nicht lesbar: %v", path, err)
+		return nil, msg.Errorf("PDX-DES-119", "XSD %s not readable: %v", path, err)
 	}
 	files := map[string][]byte{"schema/" + filepath.Base(path): main}
 	others, _ := filepath.Glob(filepath.Join(filepath.Dir(path), "*.xsd"))
@@ -120,7 +120,7 @@ func readXSD(path, root string) (*xsdImport, error) {
 		for _, r := range roots {
 			names = append(names, r.Name.Local)
 		}
-		return nil, fmt.Errorf("Datenwurzel wählen: %s", strings.Join(names, ", "))
+		return nil, msg.Errorf("PDX-DES-120", "Choose data root: %s", strings.Join(names, ", "))
 	}
 	return &xsdImport{main: mainName, files: files, root: rootDecl}, nil
 }
@@ -186,7 +186,7 @@ func (s *SchemaService) ImportDialog(root string) (Result, error) {
 	if s.c.dialogs == nil {
 		return Result{}, ErrNoDialogs
 	}
-	path, err := s.c.dialogs.OpenFile("Daten-XSD laden", []Filter{{Name: "XML Schema (*.xsd)", Pattern: "*.xsd"}}, false)
+	path, err := s.c.dialogs.OpenFile("Load data XSD", []Filter{{Name: "XML Schema (*.xsd)", Pattern: "*.xsd"}}, false)
 	if err != nil || path == "" {
 		return Result{}, err
 	}

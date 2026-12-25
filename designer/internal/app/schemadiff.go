@@ -1,7 +1,6 @@
 package app
 
 import (
-	"errors"
 	"fmt"
 	"maps"
 	"sort"
@@ -10,6 +9,7 @@ import (
 	"github.com/tim-riep/pdx/designer/internal/model"
 	"github.com/tim-riep/pdx/designer/internal/schema"
 	"github.com/tim-riep/pdx/designer/internal/xpath"
+	"github.com/tim-riep/pdx/msg"
 	"github.com/tim-riep/pdx/template"
 	"github.com/tim-riep/pdx/template/pkg"
 )
@@ -49,7 +49,7 @@ func (s *SchemaService) Diff(path string) (SchemaDiff, error) {
 	s.c.mu.Lock()
 	if s.c.doc == nil {
 		s.c.mu.Unlock()
-		return SchemaDiff{}, errors.New("keine Vorlage geöffnet")
+		return SchemaDiff{}, msg.New("PDX-DES-105", "no template open")
 	}
 	t := s.c.doc.Pkg.Template
 	oldSc, err := s.c.schemaLocked()
@@ -60,7 +60,7 @@ func (s *SchemaService) Diff(path string) (SchemaDiff, error) {
 		return SchemaDiff{}, err
 	}
 	if oldSc == nil {
-		return SchemaDiff{}, errors.New("die Vorlage hat noch kein Daten-XSD, es lässt sich direkt laden")
+		return SchemaDiff{}, msg.New("PDX-DES-121", "the template has no data XSD yet, load it directly")
 	}
 	x, err := readXSD(path, rootLocal(t))
 	if err != nil {
@@ -88,7 +88,7 @@ func (s *SchemaService) Replace(path string, renames []Rename) (Result, error) {
 	s.c.mu.Lock()
 	if s.c.doc == nil {
 		s.c.mu.Unlock()
-		return Result{}, errors.New("keine Vorlage geöffnet")
+		return Result{}, msg.New("PDX-DES-105", "no template open")
 	}
 	root := rootLocal(s.c.doc.Pkg.Template)
 	oldSc, err := s.c.schemaLocked()
@@ -117,7 +117,7 @@ func (s *SchemaService) Replace(path string, renames []Rename) (Result, error) {
 			prefix, _ := ensurePrefix(t, x.root.Name.Space)
 			cmds = append(cmds, rewriteBindings(cat, t, oldSc, x.rootName(prefix), renames)...)
 		}
-		return "", d.Apply("Daten-XSD ersetzen", model.Command{Op: "batch", Cmds: cmds})
+		return "", d.Apply("Replace data XSD", model.Command{Op: "batch", Cmds: cmds})
 	})
 }
 
@@ -236,13 +236,13 @@ func compareSchemas(oldSc, newSc *schema.Schema, used map[string][]string) []Sch
 			o, n := oldIdx[p], newIdx[p]
 			var d []string
 			if o.Type != n.Type {
-				d = append(d, fmt.Sprintf("Typ %s statt %s", typeName(n.Type), typeName(o.Type)))
+				d = append(d, fmt.Sprintf("type %s instead of %s", typeName(n.Type), typeName(o.Type)))
 			}
 			if o.Repeated() != n.Repeated() {
-				d = append(d, map[bool]string{true: "jetzt wiederholt", false: "nicht mehr wiederholt"}[n.Repeated()])
+				d = append(d, map[bool]string{true: "now repeated", false: "no longer repeated"}[n.Repeated()])
 			}
 			if (o.Min == 0) != (n.Min == 0) {
-				d = append(d, map[bool]string{true: "jetzt optional", false: "jetzt Pflicht"}[n.Min == 0])
+				d = append(d, map[bool]string{true: "now optional", false: "now required"}[n.Min == 0])
 			}
 			if len(d) > 0 {
 				changes = append(changes, SchemaChange{Kind: "changed", Path: p, Detail: strings.Join(d, ", "), Refs: refs(p)})

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- text-decoration, letter-spacing, word-spacing, text-transform and baseline-shift. -->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:pdx="https://github.com/tim-riep/pdx/ns/fo/1" xml:lang="de">
+
+  <fo:layout-master-set>
+    <fo:simple-page-master master-name="a" page-width="120mm" page-height="110mm" margin="10mm">
+      <fo:region-body margin-bottom="8mm"/>
+      <fo:region-after extent="5mm"/>
+    </fo:simple-page-master>
+  </fo:layout-master-set>
+  <fo:declarations>
+    <pdx:metadata title="Text styling" author="Beispiel GmbH" creator="pdx-Korpus"/>
+  </fo:declarations>
+  <fo:page-sequence master-reference="a" language="de">
+    <fo:static-content flow-name="xsl-region-after">
+      <fo:block text-align="end" font-size="8pt">Seite <fo:inline background-color="#ddeeff" text-decoration="underline"><fo:page-number/></fo:inline> von <fo:page-number-citation ref-id="end"/></fo:block>
+    </fo:static-content>
+    <fo:flow flow-name="xsl-region-body" font-size="11pt">
+      <fo:block text-decoration="underline" space-after="6pt">A heading, underlined through <fo:inline font-size="16pt">larger</fo:inline> text and H<fo:inline baseline-shift="sub" font-size="70%">2</fo:inline>O</fo:block>
+      <fo:block text-align="justify" space-after="6pt">Price <fo:inline text-decoration="line-through" color="#aa0000">120,00 €</fo:inline> now <fo:inline font-weight="bold" text-decoration="underline line-through overline">98,00 €</fo:inline>, valid until the end of the month as long as stocks last<fo:inline baseline-shift="super" font-size="65%">1)</fo:inline>. E = mc<fo:inline vertical-align="super" font-size="7pt">2</fo:inline> and x<fo:inline baseline-shift="sub" font-size="7pt">i<fo:inline baseline-shift="sub" font-size="5pt">j</fo:inline></fo:inline>.</fo:block>
+      <fo:block letter-spacing="2pt" space-after="6pt">Letter spacing office fi</fo:block>
+      <fo:block letter-spacing="-0.3pt" word-spacing="4pt" space-after="6pt">Tight letters and wide words</fo:block>
+      <fo:block text-transform="uppercase" space-after="3pt">Straße und Größe</fo:block>
+      <fo:block text-transform="lowercase" space-after="3pt">Straße und GRÖSSE</fo:block>
+      <fo:block text-transform="capitalize" space-after="3pt">e-mail ad<fo:inline font-weight="bold">dress</fo:inline> don't "quote" 2nd</fo:block>
+      <fo:block text-decoration="underline" id="end" hyphenate="true" space-after="3pt">Underlined <fo:inline text-decoration="no-underline">not here</fo:inline> and across the end of the line with a leader <fo:leader leader-length="20mm"/> end</fo:block>
+      <fo:block text-align-last="justify">Total<fo:leader leader-pattern="dots"/><fo:inline baseline-shift="3pt">raised by 3pt</fo:inline></fo:block>
+    </fo:flow>
+  </fo:page-sequence>
+</fo:root>

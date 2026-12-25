@@ -367,71 +367,6 @@ export class Drop {
 }
 
 /**
- * EInvoice describes the e-invoice of a template with the preview
- * data: detected level, file name, relationship and whether the profile fits.
- */
-export class EInvoice {
-    "present": boolean;
-    "level": string;
-    "guideline": string;
-    "fileName": string;
-    "relationship": string;
-
-    /**
-     * Overridden reports that the template sets the relationship.
-     */
-    "overridden": boolean;
-    "sample": string;
-    "error": string;
-
-    /**
-     * ProfileError is set if the output profile is not PDF/A-3.
-     */
-    "profileError": string;
-
-    /** Creates a new EInvoice instance. */
-    constructor($$source: Partial<EInvoice> = {}) {
-        if (!("present" in $$source)) {
-            this["present"] = false;
-        }
-        if (!("level" in $$source)) {
-            this["level"] = "";
-        }
-        if (!("guideline" in $$source)) {
-            this["guideline"] = "";
-        }
-        if (!("fileName" in $$source)) {
-            this["fileName"] = "";
-        }
-        if (!("relationship" in $$source)) {
-            this["relationship"] = "";
-        }
-        if (!("overridden" in $$source)) {
-            this["overridden"] = false;
-        }
-        if (!("sample" in $$source)) {
-            this["sample"] = "";
-        }
-        if (!("error" in $$source)) {
-            this["error"] = "";
-        }
-        if (!("profileError" in $$source)) {
-            this["profileError"] = "";
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new EInvoice instance from a string or object.
-     */
-    static createFrom($$source: any = {}): EInvoice {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new EInvoice($$parsedSource as Partial<EInvoice>);
-    }
-}
-
-/**
  * Field is a data node, relative to the context of an element.
  */
 export class Field {
@@ -715,13 +650,13 @@ export class Manifest {
  */
 export class Problem {
     /**
-     * Level is error or hint.
+     * Level is error or warning.
      */
     "level": string;
 
     /**
-     * Source is vorlage (template, references, compilation, bindings) or
-     * beispiel (sample data against the data XSD).
+     * Source is template (template, references, compilation, bindings) or
+     * sample (sample data against the data XSD).
      */
     "source": string;
 
@@ -734,6 +669,11 @@ export class Problem {
      * File is the file in the package for sample data.
      */
     "file": string;
+
+    /**
+     * Code is the message code, see docs/messages.md.
+     */
+    "code": string;
     "msg": string;
 
     /** Creates a new Problem instance. */
@@ -749,6 +689,9 @@ export class Problem {
         }
         if (!("file" in $$source)) {
             this["file"] = "";
+        }
+        if (!("code" in $$source)) {
+            this["code"] = "";
         }
         if (!("msg" in $$source)) {
             this["msg"] = "";

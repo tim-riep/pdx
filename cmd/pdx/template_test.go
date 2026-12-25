@@ -21,7 +21,7 @@ func TestTemplateCLI(t *testing.T) {
 	if code := run([]string{"check", zip}, &so, &se); code != 0 {
 		t.Fatalf("check: %d %s %s", code, so.String(), se.String())
 	}
-	if !strings.Contains(so.String(), "keine Befunde") {
+	if !strings.Contains(so.String(), "no findings") {
 		t.Errorf("check meldet %q", so.String())
 	}
 	xsl := filepath.Join(dir, "rechnung.xsl")
@@ -100,7 +100,7 @@ func TestCheckFindings(t *testing.T) {
 	}
 	want := map[string]bool{"briefkopf-firma-name": false, "z-leistung-f": false, "rechnungsnummer-wert": false}
 	for _, f := range fs {
-		if _, ok := want[f.ID]; ok && f.Level == "Fehler" {
+		if _, ok := want[f.ID]; ok && f.Level == "error" {
 			want[f.ID] = true
 		}
 	}

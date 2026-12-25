@@ -15,7 +15,7 @@
   See the License for the specific language governing permissions and
   limitations under the License.
 -->
-<!-- Aus Apache FOP 2.11, test/layoutengine/standard-testcases/flow_changing-ipd_6.xml -->
+<!-- From Apache FOP 2.11, test/layoutengine/standard-testcases/flow_changing-ipd_6.xml -->
 <fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
   <fo:layout-master-set>
     <fo:simple-page-master master-name="PageFront" page-width="8.5in" page-height="11in" margin-bottom="4mm" margin-right="6mm" margin-top="5mm" margin-left="7mm">

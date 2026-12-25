@@ -99,12 +99,12 @@ func NewForHost(t testing.TB, host string) *PKI {
 	now := time.Now().Add(-time.Minute)
 
 	p.Root = p.issue(t, nil, &x509.Certificate{
-		Subject:   pkix.Name{CommonName: "pdx Test Wurzel", Organization: []string{"pdx Test"}, Country: []string{"DE"}},
+		Subject:   pkix.Name{CommonName: "pdx Test Root", Organization: []string{"pdx Test"}, Country: []string{"DE"}},
 		NotBefore: now.Add(-24 * time.Hour), NotAfter: now.Add(10 * 365 * 24 * time.Hour),
 		IsCA: true, BasicConstraintsValid: true, KeyUsage: x509.KeyUsageCertSign | x509.KeyUsageCRLSign,
 	})
 	p.Inter = p.issue(t, &p.Root, &x509.Certificate{
-		Subject:   pkix.Name{CommonName: "pdx Test Zwischen-CA", Organization: []string{"pdx Test"}, Country: []string{"DE"}},
+		Subject:   pkix.Name{CommonName: "pdx Test Intermediate CA", Organization: []string{"pdx Test"}, Country: []string{"DE"}},
 		NotBefore: now.Add(-24 * time.Hour), NotAfter: now.Add(5 * 365 * 24 * time.Hour),
 		IsCA: true, BasicConstraintsValid: true, MaxPathLen: 0, MaxPathLenZero: true,
 		KeyUsage:              x509.KeyUsageCertSign | x509.KeyUsageCRLSign,
@@ -130,7 +130,7 @@ func NewForHost(t testing.TB, host string) *PKI {
 	// The timestamp service needs the critical extension
 	// timeStamping (RFC 3161 2.3), crypto/x509 does not mark it critical.
 	ekuTS, _ := asn1.Marshal([]asn1.ObjectIdentifier{{1, 3, 6, 1, 5, 5, 7, 3, 8}})
-	p.TSA = leaf("pdx Test Zeitstempel", now.Add(-time.Hour), now.Add(365*24*time.Hour), nil,
+	p.TSA = leaf("pdx Test Time Stamp", now.Add(-time.Hour), now.Add(365*24*time.Hour), nil,
 		[]pkix.Extension{{Id: asn1.ObjectIdentifier{2, 5, 29, 37}, Critical: true, Value: ekuTS}})
 
 	der := func(c *x509.Certificate) http.HandlerFunc {

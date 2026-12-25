@@ -5,14 +5,14 @@ import { openMuster } from "./helpers";
 // leads to the element, a missing alternative text appears as a finding.
 test("Barrierefreiheit: Strukturbaum und Vorprüfung", async ({ page }) => {
   await openMuster(page, true);
-  await page.getByRole("tab", { name: "Barrierefreiheit" }).click();
+  await page.getByRole("tab", { name: "Accessibility" }).click();
   const panel = page.getByTestId("access");
-  await expect(panel.getByTestId("access-verdict")).toContainText("Keine Befunde der Vorprüfung");
-  await expect(panel).toContainText("Geprüft wird zur Vorschau nach PDF/A-3a + PDF/UA-1");
+  await expect(panel.getByTestId("access-verdict")).toContainText("No findings of the pre-check");
+  await expect(panel).toContainText("As a preview it is checked against PDF/A-3a + PDF/UA-1");
 
   const tree = panel.getByTestId("access-tree");
   const h1 = tree.locator('[data-struct="H1"]');
-  await expect(h1).toContainText("Überschrift 1");
+  await expect(h1).toContainText("Heading 1");
   await expect(h1).toContainText("Rechnung");
   await expect(tree.locator('[data-struct="Figure"]')).toContainText("GiroCode zur Überweisung");
   await h1.click();
@@ -27,10 +27,10 @@ test("Barrierefreiheit: Strukturbaum und Vorprüfung", async ({ page }) => {
   await page.keyboard.press(process.platform === "darwin" ? "Meta+A" : "Control+A");
   await page.keyboard.press("Backspace");
   await page.keyboard.press("Enter");
-  await expect(panel.getByTestId("access-verdict")).toContainText("1 Befunde der Vorprüfung", { timeout: 10_000 });
-  await expect(panel.locator('button.item[data-ref="girocode"]')).toContainText("Abbildung ohne Alternativtext");
-  await page.getByRole("button", { name: "Rückgängig", exact: true }).click();
-  await expect(panel.getByTestId("access-verdict")).toContainText("Keine Befunde der Vorprüfung", { timeout: 10_000 });
+  await expect(panel.getByTestId("access-verdict")).toContainText("Findings of the pre-check: 1", { timeout: 10_000 });
+  await expect(panel.locator('button.item[data-ref="girocode"]')).toContainText("figure without alternative text");
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(panel.getByTestId("access-verdict")).toContainText("No findings of the pre-check", { timeout: 10_000 });
 
   // Reading order on the page: letterhead first, heading after it.
   await panel.getByTestId("access-order").check();
@@ -46,15 +46,15 @@ test("Barrierefreiheit: Strukturbaum und Vorprüfung", async ({ page }) => {
   expect(await num("absenderzeile")).toBeLessThan(await num("rechnungsnummer"));
   await tree.locator('[data-up="rechnungsdaten"]').click();
   await expect.poll(async () => (await num("rechnungsnummer")) < (await num("absenderzeile")), { timeout: 10_000 }).toBe(true);
-  await page.getByRole("button", { name: "Rückgängig", exact: true }).click();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect.poll(async () => (await num("absenderzeile")) < (await num("rechnungsnummer")), { timeout: 10_000 }).toBe(true);
 
   // Manual check: progress counts only applicable items.
   const mh = panel.getByTestId("matterhorn");
-  await mh.getByRole("button", { name: /Manuelle Prüfung/ }).click();
-  await expect(mh.getByTestId("matterhorn-progress")).toHaveText("0 von 34 geprüft");
+  await mh.getByRole("button", { name: /Manual check/ }).click();
+  await expect(mh.getByTestId("matterhorn-progress")).toHaveText("0 of 34 checked");
   await expect(mh.locator('[data-check="03-003"]')).toBeDisabled();
   await mh.locator('[data-check="09-001"]').check();
-  await expect(mh.getByTestId("matterhorn-progress")).toHaveText("1 von 34 geprüft");
+  await expect(mh.getByTestId("matterhorn-progress")).toHaveText("1 of 34 checked");
   await mh.locator('[data-check="09-001"]').uncheck();
 });

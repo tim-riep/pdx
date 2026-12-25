@@ -4,12 +4,12 @@ import { openMuster, selectInTree } from "./helpers";
 // Runs with the veraPDF stand-in from e2e/fixtures (see playwright.config.ts).
 test("Konformität: Befunde nach Regeln, Klick führt zum Element", async ({ page }) => {
   await openMuster(page, true);
-  await page.getByRole("tab", { name: "Konformität" }).click();
+  await page.getByRole("tab", { name: "Conformance" }).click();
   const panel = page.getByTestId("conformance");
-  await panel.getByRole("button", { name: "Konformität prüfen" }).click();
+  await panel.getByRole("button", { name: "Check conformance" }).click();
   const verdict = panel.getByTestId("conformance-verdict");
-  await expect(verdict).toContainText("Nicht konform, 2 Regeln verletzt");
-  await expect(verdict).toContainText("veraPDF lokal");
+  await expect(verdict).toContainText("Not conformant, violated rules: 2");
+  await expect(verdict).toContainText("local veraPDF");
   await expect(verdict).toContainText("rechnung.xml");
 
   // Expand a rule, findings with element and without page.
@@ -22,15 +22,15 @@ test("Konformität: Befunde nach Regeln, Klick führt zum Element", async ({ pag
   await expect(page.getByTestId("inspector").locator("header code")).toHaveText(ref!);
 
   await panel.getByRole("button", { name: /Attrappe: Metadaten/ }).click();
-  await expect(panel.locator("button.item", { hasText: "Attrappe ohne Seitenbezug" })).toContainText("Dokument");
+  await expect(panel.locator("button.item", { hasText: "Attrappe ohne Seitenbezug" })).toContainText("Document");
 
   // After a change the result is outdated.
   await selectInTree(page, ["inhalt", "titel"]);
   const space = page.getByTestId("inspector").locator('[data-prop="spaceAfter"] input');
   await space.fill("6mm");
   await space.press("Enter");
-  await expect(panel).toContainText("Veraltet, die Vorlage hat sich seitdem geändert.");
-  await page.getByRole("button", { name: "Rückgängig", exact: true }).click();
+  await expect(panel).toContainText("Out of date, the template has changed since.");
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
 });
 
 // The veraPDF setting shows the program found, accepts a valid
@@ -38,10 +38,10 @@ test("Konformität: Befunde nach Regeln, Klick führt zum Element", async ({ pag
 test("veraPDF-Pfad einstellen", async ({ page }) => {
   test.skip(!process.env.PDX_E2E_VERAPDF, "nur mit Attrappe oder Pfad");
   await openMuster(page);
-  await page.getByRole("tab", { name: "Konformität" }).click();
+  await page.getByRole("tab", { name: "Conformance" }).click();
   const box = page.getByTestId("verapdf-settings");
   await box.locator("summary").click();
-  await expect(box.getByTestId("verapdf-status")).toContainText("veraPDF lokal");
+  await expect(box.getByTestId("verapdf-status")).toContainText("local veraPDF");
   const stub = process.env.PDX_E2E_VERAPDF!;
   await box.getByTestId("verapdf-path").fill(stub);
   await box.getByTestId("verapdf-apply").click();
@@ -51,5 +51,5 @@ test("veraPDF-Pfad einstellen", async ({ page }) => {
   await expect(box.getByRole("alert")).toBeVisible();
   await box.getByTestId("verapdf-auto").click();
   await expect(box.getByTestId("verapdf-path")).toHaveValue("");
-  await expect(box.getByTestId("verapdf-status")).toContainText("veraPDF lokal");
+  await expect(box.getByTestId("verapdf-status")).toContainText("local veraPDF");
 });

@@ -134,7 +134,7 @@ func TestSignPDF(t *testing.T) {
 					t.Fatal(err)
 				}
 				sigs := sigDicts(t, f)
-				d := sigs["Signatur1"]
+				d := sigs["Signature1"]
 				if d == nil {
 					t.Fatalf("Signatur1 fehlt, gefunden %v", sigs)
 				}
@@ -168,7 +168,7 @@ func TestSignPDF(t *testing.T) {
 						t.Error("VRI sollte nicht verwendet werden")
 					}
 				}
-				ts := sigs["Zeitstempel1"]
+				ts := sigs["Timestamp1"]
 				if (ts != nil) != (lvl == sign.LevelLTA) {
 					t.Fatalf("Dokument-Zeitstempel vorhanden: %v", ts != nil)
 				}
@@ -243,7 +243,7 @@ func TestSignFormField(t *testing.T) {
 					widget = w
 				}
 			}
-			want := "Digital signiert von Erika Musterfrau, Datum: " + now.Format("2006-01-02 15:04") + " UTC, Grund: Antrag geprüft"
+			want := "Digitally signed by Erika Musterfrau, Date: " + now.Format("2006-01-02 15:04") + " UTC, Reason: Antrag geprüft"
 			if c, _ := f.Resolve(widget["Contents"]).(reader.String); reader.TextString(c) != want {
 				t.Errorf("Contents %q", reader.TextString(c))
 			}
@@ -256,7 +256,7 @@ func TestSignFormField(t *testing.T) {
 				t.Errorf("Erscheinungsbild ohne Hintergrund oder Text: %s", raw)
 			}
 			testutil.Conform(t, "formular-signiert.pdf", out, prof)
-			if _, err := sign.SignPDF(context.Background(), out, pki.KeySigner(t, pki.Signer), sign.PDFOptions{Field: name}); err == nil || !strings.Contains(err.Error(), "bereits signiert") {
+			if _, err := sign.SignPDF(context.Background(), out, pki.KeySigner(t, pki.Signer), sign.PDFOptions{Field: name}); err == nil || !strings.Contains(err.Error(), "already signed") {
 				t.Errorf("zweites Signieren: %v", err)
 			}
 			if _, err := sign.SignPDF(context.Background(), out, pki.KeySigner(t, pki.Signer), sign.PDFOptions{Field: "gibtsnicht"}); err == nil {
@@ -283,12 +283,12 @@ func TestSignPDFRejects(t *testing.T) {
 		opt  sign.PDFOptions
 		want string
 	}{
-		{"abgelaufen", pki.Expired, sign.PDFOptions{}, "abgelaufen"},
-		{"gesperrt", pki.Revoked, sign.PDFOptions{Level: sign.LevelLT, TSA: tsa}, "gesperrt"},
-		{"ohne TSA", pki.Signer, sign.PDFOptions{Level: sign.LevelT}, "Zeitstempeldienst"},
-		{"Stufe", pki.Signer, sign.PDFOptions{Level: "B-X"}, "unbekannt"},
-		{"zu klein", pki.Signer, sign.PDFOptions{Reserve: 64}, "reserviert"},
-		{"Zukunft", pki.Signer, sign.PDFOptions{Time: time.Now().Add(-72 * time.Hour)}, "gilt erst"},
+		{"abgelaufen", pki.Expired, sign.PDFOptions{}, "expired"},
+		{"gesperrt", pki.Revoked, sign.PDFOptions{Level: sign.LevelLT, TSA: tsa}, "revoked"},
+		{"ohne TSA", pki.Signer, sign.PDFOptions{Level: sign.LevelT}, "time stamp service"},
+		{"Stufe", pki.Signer, sign.PDFOptions{Level: "B-X"}, "unknown level"},
+		{"zu klein", pki.Signer, sign.PDFOptions{Reserve: 64}, "reserved"},
+		{"Zukunft", pki.Signer, sign.PDFOptions{Time: time.Now().Add(-72 * time.Hour)}, "only valid from"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -368,7 +368,7 @@ func TestSignInvisibleUA(t *testing.T) {
 				t.Fatal(err)
 			}
 			f, _ := reader.Open(out)
-			checkSig(t, out, sigDicts(t, f)["Signatur1"], pki.Signer.Cert)
+			checkSig(t, out, sigDicts(t, f)["Signature1"], pki.Signer.Cert)
 			testutil.Conform(t, "unsichtbar.pdf", out, prof)
 		})
 	}

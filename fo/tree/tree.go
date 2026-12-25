@@ -4,18 +4,21 @@
 // skipping it.
 //
 // Elements of foreign namespaces in fo:declarations are kept so that
-// the layout can read the pdx extensions (namespace NSPDX). Other foreign elements are ignored, as XSL 1.1 allows.
+// the layout can read the pdx extensions (namespace NSPDX). Other
+// foreign elements are ignored, as XSL 1.1 allows, and recorded in
+// Node.Ignored.
 package tree
 
 import (
-	"golang.org/x/text/encoding/charmap"
-
 	"bytes"
 	"encoding/xml"
 	"errors"
 	"fmt"
 	"io"
 	"strings"
+
+	"github.com/tim-riep/pdx/msg"
+	"golang.org/x/text/encoding/charmap"
 )
 
 const (
@@ -54,6 +57,9 @@ type Node struct {
 	Data string
 	// Line and Col give the position in the source (from 1).
 	Line, Col int
+	// Ignored holds child elements of foreign namespaces in places where
+	// they have no effect, without their content.
+	Ignored []*Node
 }
 
 // Pos returns the position as "line:column".
@@ -101,14 +107,56 @@ func (n *Node) Label() string {
 // Error is an error with position in the source.
 type Error struct {
 	Line, Col int
+	Code      string
 	Msg       string
 }
 
-func (e *Error) Error() string { return fmt.Sprintf("%d:%d: %s", e.Line, e.Col, e.Msg) }
+func (e *Error) Error() string {
+	return fmt.Sprintf("%d:%d: %s", e.Line, e.Col, msg.Join(e.Code, e.Msg))
+}
 
-// Errorf builds an error at the position of a node.
-func Errorf(n *Node, format string, args ...any) error {
-	return &Error{Line: n.Line, Col: n.Col, Msg: fmt.Sprintf(format, args...)}
+// MessageCode implements msg.Coded.
+func (e *Error) MessageCode() string { return e.Code }
+
+// MessageText implements msg.Coded.
+func (e *Error) MessageText() string { return fmt.Sprintf("%d:%d: %s", e.Line, e.Col, e.Msg) }
+
+// Warnings are findings that do not prevent typesetting. As an error (with
+// pdx.Options.FailOnWarnings) they are printed one per line.
+type Warnings []*Error
+
+func (w Warnings) Error() string {
+	lines := make([]string, len(w))
+	for i, e := range w {
+		lines[i] = e.Error()
+	}
+	return strings.Join(lines, "\n")
+}
+
+// Unwrap returns the first finding, so that errors.As finds a position.
+func (w Warnings) Unwrap() error {
+	if len(w) == 0 {
+		return nil
+	}
+	return w[0]
+}
+
+// Errorf builds an error with a message code at the position of a node. The
+// code of a wrapped error takes precedence, see msg.Errorf.
+func Errorf(n *Node, code, format string, args ...any) error {
+	code, text := msg.Format(code, format, args...)
+	return &Error{Line: n.Line, Col: n.Col, Code: code, Msg: text}
+}
+
+// checkDirection refuses text from right to left. Ignoring the property would
+// set the text in the wrong order.
+func checkDirection(n *Node) error {
+	for _, a := range [][2]string{{"writing-mode", "rl"}, {"direction", "rtl"}} {
+		if v, ok := n.Attr(a[0]); ok && strings.HasPrefix(strings.TrimSpace(v), a[1]) {
+			return Errorf(n, "PDX-FO-113", "%s=%q: text from right to left is not supported", a[0], v)
+		}
+	}
+	return nil
 }
 
 // Elements of the supported subset and their allowed FO children. "#text"
@@ -128,10 +176,12 @@ var allowed = map[string][]string{
 	"repeatable-page-master-alternatives": {"conditional-page-master-reference"},
 	"conditional-page-master-reference":   {},
 	"declarations":                        {},
-	"simple-page-master":                  {"region-body", "region-before", "region-after"},
+	"simple-page-master":                  {"region-body", "region-before", "region-after", "region-start", "region-end"},
 	"region-body":                         {},
 	"region-before":                       {},
 	"region-after":                        {},
+	"region-start":                        {},
+	"region-end":                          {},
 	"page-sequence":                       {"flow", "static-content"},
 	"flow":                                {"#block"},
 	"static-content":                      {"#block"},
@@ -139,6 +189,9 @@ var allowed = map[string][]string{
 	"block-container":                     {"#block"},
 	"inline":                              {"#inline", "#text"},
 	"external-graphic":                    {},
+	"wrapper":                             {}, // the content of its parent, see context
+	"footnote":                            {"inline", "footnote-body"},
+	"footnote-body":                       {"#block"},
 	"table":                               {"table-column", "table-header", "table-footer", "table-body"},
 	"table-column":                        {},
 	"table-header":                        {"table-row", "table-cell"},
@@ -158,15 +211,15 @@ var allowed = map[string][]string{
 	"page-number-citation-last":           {},
 }
 
-var blockLevel = map[string]bool{"block": true, "block-container": true, "table": true, "list-block": true,
+var blockLevel = map[string]bool{"wrapper": true, "block": true, "block-container": true, "table": true, "list-block": true,
 	"retrieve-marker": true, "retrieve-table-marker": true}
-var inlineLevel = map[string]bool{"inline": true, "external-graphic": true, "page-number": true,
+var inlineLevel = map[string]bool{"wrapper": true, "footnote": true, "inline": true, "external-graphic": true, "page-number": true,
 	"page-number-citation": true, "page-number-citation-last": true,
 	"retrieve-marker": true, "retrieve-table-marker": true, "leader": true, "basic-link": true, "instream-foreign-object": true}
 
 // markerParents may have fo:marker as children.
 var markerParents = map[string]bool{"block": true, "block-container": true, "inline": true, "table-row": true,
-	"table-cell": true, "list-item": true, "list-item-label": true, "list-item-body": true}
+	"table-cell": true, "list-item": true, "list-item-label": true, "list-item-body": true, "wrapper": true}
 
 // Limits protect against degenerate input.
 const (
@@ -200,11 +253,11 @@ func ParseBytes(data []byte) (*Node, error) {
 			break
 		}
 		if err != nil {
-			return nil, &Error{Line: line, Col: col, Msg: "XML nicht wohlgeformt: " + xmlMsg(err)}
+			return nil, &Error{Line: line, Col: col, Code: "PDX-FO-101", Msg: "XML not well-formed: " + xmlMsg(err)}
 		}
 		nodes++
 		if nodes > maxNodes {
-			return nil, &Error{Line: line, Col: col, Msg: "Dokument hat zu viele Knoten"}
+			return nil, &Error{Line: line, Col: col, Code: "PDX-FO-102", Msg: "the document has too many nodes"}
 		}
 		switch t := tok.(type) {
 		case xml.StartElement:
@@ -223,7 +276,10 @@ func ParseBytes(data []byte) (*Node, error) {
 				case a.Name.Space == "":
 					n.Attrs[a.Name.Local] = a.Value
 				case a.Name.Space == NSXML || a.Name.Space == "xml":
-					n.Attrs["xml:lang"] = a.Value
+					// xml:space, xml:id and xml:base have no meaning in XSL-FO.
+					if a.Name.Local == "lang" {
+						n.Attrs["xml:lang"] = a.Value
+					}
 				default:
 					ns := a.Name.Space
 					if ns == NSPDXLegacy {
@@ -234,10 +290,10 @@ func ParseBytes(data []byte) (*Node, error) {
 			}
 			if len(stack) == 0 {
 				if root != nil {
-					return nil, Errorf(n, "mehr als ein Wurzelelement")
+					return nil, Errorf(n, "PDX-FO-103", "more than one root element")
 				}
 				if !n.IsFO("root") {
-					return nil, Errorf(n, "Wurzelelement muss fo:root sein, gefunden %s", t.Name.Local)
+					return nil, Errorf(n, "PDX-FO-104", "the root element must be fo:root, found %s", t.Name.Local)
 				}
 				root = n
 				stack = append(stack, n)
@@ -245,7 +301,12 @@ func ParseBytes(data []byte) (*Node, error) {
 			}
 			parent := stack[len(stack)-1]
 			if len(stack) >= maxDepth {
-				return nil, Errorf(n, "Verschachtelung tiefer als %d Ebenen", maxDepth)
+				return nil, Errorf(n, "PDX-FO-105", "nested deeper than %d levels", maxDepth)
+			}
+			if n.Space == NSFO {
+				if err := checkDirection(n); err != nil {
+					return nil, err
+				}
 			}
 			if n.Space != NSFO {
 				// Foreign elements: keep in fo:declarations, else ignore.
@@ -254,12 +315,13 @@ func ParseBytes(data []byte) (*Node, error) {
 					parent.Children = append(parent.Children, n)
 					stack = append(stack, n)
 				} else {
+					parent.Ignored = append(parent.Ignored, n)
 					ignoreDepth = 1
 				}
 				continue
 			}
 			if parent.Space != NSFO {
-				return nil, Errorf(n, "fo:%s darf nicht in einem fremden Element stehen", n.Name)
+				return nil, Errorf(n, "PDX-FO-106", "fo:%s must not be inside a foreign element", n.Name)
 			}
 			if err := checkChild(parent, n); err != nil {
 				return nil, err
@@ -284,9 +346,9 @@ func ParseBytes(data []byte) (*Node, error) {
 				parent.Children = append(parent.Children, &Node{Kind: Text, Data: s, Parent: parent, Line: line, Col: col})
 				continue
 			}
-			if !acceptsText(parent.Name) {
+			if ctx := Context(parent); !acceptsText(ctx.Name) {
 				if strings.TrimSpace(s) != "" {
-					return nil, &Error{Line: line, Col: col, Msg: fmt.Sprintf("fo:%s darf keinen Text enthalten", parent.Name)}
+					return nil, &Error{Line: line, Col: col, Code: "PDX-FO-107", Msg: fmt.Sprintf("fo:%s must not contain text", ctx.Name)}
 				}
 				continue
 			}
@@ -298,7 +360,7 @@ func ParseBytes(data []byte) (*Node, error) {
 		}
 	}
 	if root == nil {
-		return nil, &Error{Line: 1, Col: 1, Msg: "Dokument ist leer"}
+		return nil, &Error{Line: 1, Col: 1, Code: "PDX-FO-108", Msg: "the document is empty"}
 	}
 	resolveInherit(root)
 	return root, nil
@@ -315,7 +377,7 @@ func charsetReader(label string, in io.Reader) (io.Reader, error) {
 	case "us-ascii", "ascii":
 		return in, nil
 	}
-	return nil, fmt.Errorf("Zeichenkodierung %q wird nicht unterstützt, erlaubt sind UTF-8, UTF-16, ISO-8859-1 und windows-1252", label)
+	return nil, msg.Errorf("PDX-FO-109", "character encoding %q is not supported, allowed are UTF-8, UTF-16, ISO-8859-1 and windows-1252", label)
 }
 
 // resolveInherit replaces the value inherit, which XSL 1.1 5.1.4 allows for
@@ -361,6 +423,15 @@ func resolveInherit(n *Node) {
 	}
 }
 
+// Context returns the element whose content model applies to the children of
+// n: n itself or, for an fo:wrapper, its nearest ancestor that is none.
+func Context(n *Node) *Node {
+	for n.IsFO("wrapper") && n.Parent != nil {
+		n = n.Parent
+	}
+	return n
+}
+
 func acceptsText(name string) bool {
 	for _, c := range allowed[name] {
 		if c == "#text" {
@@ -375,10 +446,11 @@ func checkChild(parent, n *Node) error {
 		if markerParents[parent.Name] {
 			return nil
 		}
-		return Errorf(n, "fo:marker ist in fo:%s nicht erlaubt", parent.Name)
+		return Errorf(n, "PDX-FO-110", "fo:marker is not allowed in fo:%s", parent.Name)
 	}
+	parent = Context(parent)
 	if _, known := allowed[n.Name]; !known {
-		return Errorf(n, "fo:%s wird noch nicht unterstützt", n.Name)
+		return Errorf(n, "PDX-FO-111", "fo:%s is not supported", n.Name)
 	}
 	for _, c := range allowed[parent.Name] {
 		switch {
@@ -390,7 +462,7 @@ func checkChild(parent, n *Node) error {
 			return nil
 		}
 	}
-	return Errorf(n, "fo:%s ist in fo:%s nicht erlaubt", n.Name, parent.Name)
+	return Errorf(n, "PDX-FO-112", "fo:%s is not allowed in fo:%s", n.Name, parent.Name)
 }
 
 func xmlMsg(err error) string {

@@ -29,10 +29,10 @@ func Golden(t testing.TB, path string, got []byte) {
 	}
 	want, err := os.ReadFile(path)
 	if err != nil {
-		t.Fatalf("Golden File fehlt (UPDATE_GOLDEN=1 erzeugt es): %v", err)
+		t.Fatalf("golden file is missing (UPDATE_GOLDEN=1 creates it): %v", err)
 	}
 	if !bytes.Equal(got, want) {
-		t.Errorf("Ausgabe weicht von %s ab (%d statt %d Bytes, erste Abweichung bei Byte %d)",
+		t.Errorf("output deviates from %s (%d instead of %d bytes, first deviation at byte %d)",
 			path, len(got), len(want), firstDiff(got, want))
 	}
 }

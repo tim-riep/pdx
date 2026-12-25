@@ -15,7 +15,7 @@
   See the License for the specific language governing permissions and
   limitations under the License.
 -->
-<!-- Aus Apache FOP 2.11, test/layoutengine/standard-testcases/page-position_only_too-small.xml -->
+<!-- From Apache FOP 2.11, test/layoutengine/standard-testcases/page-position_only_too-small.xml -->
 <fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" font-size="8pt" line-height="10pt">
       <fo:layout-master-set>
         <fo:simple-page-master master-name="default" page-height="120pt" page-width="220pt" margin="10pt">

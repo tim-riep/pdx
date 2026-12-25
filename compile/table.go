@@ -113,13 +113,13 @@ func (c *compiler) collectSums(n *node) {
 				continue // separate table with its own sums
 			case "carryOver":
 				if section != "header" {
-					c.errorf(ch, "carryOver ist nur im Tabellenkopf erlaubt")
+					c.errorf(ch, "PDX-TPL-314", "carryOver is only allowed in the table header")
 				}
 				tc.sumIndex(ch.Get("of", ""))
 				tc.carries = append(tc.carries, ch)
 			case "subtotal":
 				if section != "footer" {
-					c.errorf(ch, "subtotal ist nur im Tabellenfuß erlaubt")
+					c.errorf(ch, "PDX-TPL-315", "subtotal is only allowed in the table footer")
 				}
 				tc.sumIndex(ch.Get("of", ""))
 				tc.subtotals = append(tc.subtotals, ch)
@@ -284,7 +284,7 @@ func (c *compiler) sumValue(s *node, arg string) string {
 	if f, ok := s.Attr("format"); ok {
 		if p := c.pattern(s, f); p != nil {
 			if p.Get("kind", "") != "number" {
-				c.errorf(s, "Formatmuster %q ist kein Zahlenformat", f)
+				c.errorf(s, "PDX-TPL-316", "format pattern %q is not a number format", f)
 				return arg
 			}
 			return c.formatCall(p, arg)
@@ -376,7 +376,7 @@ func (c *compiler) labelContent(cell *node) {
 				c.w.empty("xsl:value-of", "select", c.fieldExpr(k))
 				c.w.end()
 			default:
-				c.errorf(k, "in einer Übertragszeile sind neben carryOver nur text und field erlaubt")
+				c.errorf(k, "PDX-TPL-317", "next to carryOver a carry-over row may only contain text and field")
 			}
 		})
 		c.w.leave(i)

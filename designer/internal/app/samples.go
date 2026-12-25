@@ -1,8 +1,6 @@
 package app
 
 import (
-	"errors"
-	"fmt"
 	"os"
 	"path"
 	"path/filepath"
@@ -10,6 +8,7 @@ import (
 
 	"github.com/tim-riep/pdx/designer/internal/model"
 	"github.com/tim-riep/pdx/designer/internal/schema"
+	"github.com/tim-riep/pdx/msg"
 )
 
 // SampleDataService manages the sample data under samples/: selection for
@@ -41,9 +40,9 @@ var edgeCases = map[string]struct {
 	file string
 	gen  schema.Gen
 }{
-	"minimal": {"samples/rand-minimal.xml", schema.Gen{Repeat: 0, Optional: false}},
-	"maximal": {"samples/rand-maximal.xml", schema.Gen{Repeat: 60, Optional: true}},
-	"lang":    {"samples/rand-lange-texte.xml", schema.Gen{Repeat: 3, Optional: true, LongText: true}},
+	"minimal": {"samples/edge-minimal.xml", schema.Gen{Repeat: 0, Optional: false}},
+	"maximal": {"samples/edge-maximal.xml", schema.Gen{Repeat: 60, Optional: true}},
+	"lang":    {"samples/edge-long-texts.xml", schema.Gen{Repeat: 3, Optional: true, LongText: true}},
 }
 
 // List returns the data sets.
@@ -51,7 +50,7 @@ func (s *SampleDataService) List() (Samples, error) {
 	s.c.mu.Lock()
 	defer s.c.mu.Unlock()
 	if s.c.doc == nil {
-		return Samples{}, errors.New("keine Vorlage geöffnet")
+		return Samples{}, msg.New("PDX-DES-105", "no template open")
 	}
 	_, current := s.c.previewDataLocked()
 	out := Samples{Items: []Sample{}, Placeholder: current == ""}
@@ -66,10 +65,10 @@ func (s *SampleDataService) Select(p string) error {
 	s.c.mu.Lock()
 	defer s.c.mu.Unlock()
 	if s.c.doc == nil {
-		return errors.New("keine Vorlage geöffnet")
+		return msg.New("PDX-DES-105", "no template open")
 	}
 	if _, ok := s.c.doc.Pkg.Files[p]; !ok {
-		return fmt.Errorf("Beispieldaten %s gibt es nicht", p)
+		return msg.Errorf("PDX-DES-114", "there is no sample data %s", p)
 	}
 	s.c.r.sample = p
 	s.c.scheduleLocked(0)
@@ -81,12 +80,12 @@ func (s *SampleDataService) Import(file string) (Result, error) {
 	b, err := os.ReadFile(file)
 	if err != nil {
 		if os.IsNotExist(err) {
-			return Result{}, fmt.Errorf("Datei %s nicht gefunden", file)
+			return Result{}, msg.Errorf("PDX-DES-115", "file %s not found", file)
 		}
 		return Result{}, err
 	}
 	name := sampleName(filepath.Base(file))
-	return s.add(name, b, "Beispieldaten importieren")
+	return s.add(name, b, "Import sample data")
 }
 
 // ImportDialog asks for the file.
@@ -94,7 +93,7 @@ func (s *SampleDataService) ImportDialog() (Result, error) {
 	if s.c.dialogs == nil {
 		return Result{}, ErrNoDialogs
 	}
-	p, err := s.c.dialogs.OpenFile("Beispieldaten importieren", []Filter{{Name: "XML (*.xml)", Pattern: "*.xml"}}, false)
+	p, err := s.c.dialogs.OpenFile("Import sample data", []Filter{{Name: "XML (*.xml)", Pattern: "*.xml"}}, false)
 	if err != nil || p == "" {
 		return Result{}, err
 	}
@@ -107,12 +106,12 @@ func (s *SampleDataService) ImportDialog() (Result, error) {
 func (s *SampleDataService) Generate(kind string) (Result, error) {
 	ec, ok := edgeCases[kind]
 	if !ok {
-		return Result{}, fmt.Errorf("Randfall %q unbekannt", kind)
+		return Result{}, msg.Errorf("PDX-DES-116", "unknown edge case %q", kind)
 	}
 	s.c.mu.Lock()
 	if s.c.doc == nil {
 		s.c.mu.Unlock()
-		return Result{}, errors.New("keine Vorlage geöffnet")
+		return Result{}, msg.New("PDX-DES-105", "no template open")
 	}
 	sc, err := s.c.schemaLocked()
 	s.c.mu.Unlock()
@@ -120,21 +119,21 @@ func (s *SampleDataService) Generate(kind string) (Result, error) {
 		return Result{}, err
 	}
 	if sc == nil {
-		return Result{}, errors.New("die Vorlage hat noch kein Daten-XSD")
+		return Result{}, msg.New("PDX-DES-117", "the template has no data XSD yet")
 	}
-	return s.add(ec.file, sc.Generate(ec.gen), "Randfall erzeugen")
+	return s.add(ec.file, sc.Generate(ec.gen), "Create edge case")
 }
 
 // Remove removes sample data from the package.
 func (s *SampleDataService) Remove(p string) (Result, error) {
 	if !strings.HasPrefix(p, "samples/") {
-		return Result{}, fmt.Errorf("%s liegt nicht unter samples/", p)
+		return Result{}, msg.Errorf("PDX-DES-118", "%s is not under samples/", p)
 	}
 	res, err := NewTemplateService(s.c).change(func(d *model.Document) (string, error) {
 		if _, ok := d.Pkg.Files[p]; !ok {
-			return "", fmt.Errorf("Beispieldaten %s gibt es nicht", p)
+			return "", msg.Errorf("PDX-DES-114", "there is no sample data %s", p)
 		}
-		return "", d.Apply("Beispieldaten entfernen", model.Command{Op: "setFile", Name: p})
+		return "", d.Apply("Remove sample data", model.Command{Op: "setFile", Name: p})
 	})
 	if err == nil {
 		s.c.mu.Lock()
@@ -176,7 +175,7 @@ func sampleName(base string) string {
 	}
 	name := strings.Trim(b.String(), "-.")
 	if name == "" {
-		name = "daten"
+		name = "data"
 	}
 	return "samples/" + name + ".xml"
 }
