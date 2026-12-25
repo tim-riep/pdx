@@ -186,7 +186,7 @@ func unzip(file, dst string) error {
 	defer zr.Close()
 	for _, f := range zr.File {
 		name := path.Clean(f.Name)
-		if strings.HasPrefix(name, "..") || strings.HasPrefix(name, "/") || strings.HasSuffix(f.Name, "/") ||
+		if strings.Contains(f.Name, "..") || !filepath.IsLocal(name) || strings.HasSuffix(f.Name, "/") ||
 			strings.Contains(name, "/CVS/") || strings.HasPrefix(name, "CVS/") {
 			continue
 		}

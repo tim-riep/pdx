@@ -243,7 +243,7 @@ func (f *File) ReadStructure() (*Structure, error) {
 			continue
 		}
 		arr := f.Array(parentTree[sp])
-		if k.mcid >= len(arr) {
+		if k.mcid < 0 || k.mcid >= len(arr) {
 			st.problem("PDX-PDF-414", "the ParentTree of page %d has no entry for MCID %d", k.page+1, k.mcid)
 		} else if r, _ := arr[k.mcid].(Ref); r != owner[k] {
 			st.problem("PDX-PDF-415", "the ParentTree of page %d points to another element for MCID %d", k.page+1, k.mcid)
@@ -284,10 +284,14 @@ func attrs(f *File, o Object) []Dict {
 // numberTree reads a number tree flat (ISO 32000-1 7.9.7).
 func (f *File) numberTree(o Object) map[int]Object {
 	out := map[int]Object{}
+	seen := map[Ref]bool{}
 	var walk func(o Object, depth int)
 	walk = func(o Object, depth int) {
+		if depth > 64 || again(seen, o) {
+			return
+		}
 		d := f.Dict(o)
-		if d == nil || depth > 64 {
+		if d == nil {
 			return
 		}
 		nums := f.Array(d["Nums"])

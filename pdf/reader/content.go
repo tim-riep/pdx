@@ -1,6 +1,7 @@
 package reader
 
 import (
+	"encoding/binary"
 	"strings"
 	"unicode/utf16"
 )
@@ -103,7 +104,7 @@ func code(b []byte) uint32 {
 func utf16be(b []byte) string {
 	u := make([]uint16, 0, len(b)/2)
 	for i := 0; i+1 < len(b); i += 2 {
-		u = append(u, uint16(b[i])<<8|uint16(b[i+1]))
+		u = append(u, binary.BigEndian.Uint16(b[i:]))
 	}
 	return string(utf16.Decode(u))
 }

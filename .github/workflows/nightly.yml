@@ -82,6 +82,7 @@ jobs:
           - { pkg: ./hyph, target: FuzzHyphenate }
           - { pkg: ./template, target: FuzzTemplateParse }
           - { pkg: ./compile, target: FuzzCompile }
+          - { pkg: ./pdf/reader, target: FuzzOpen }
           - { pkg: ., target: FuzzExtractData }
           - { pkg: ., target: FuzzSignPDF }
           - { pkg: ./server, target: FuzzUpload }

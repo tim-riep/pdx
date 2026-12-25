@@ -170,6 +170,8 @@ func (s *Server) logRequests(h *http.ServeMux) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
 		rec := &recorder{ResponseWriter: w}
+		// Browsers must not guess HTML from the content.
+		rec.Header().Set("X-Content-Type-Options", "nosniff")
 		s.metrics.inFlight.Add(1)
 		h.ServeHTTP(rec, r)
 		s.metrics.inFlight.Add(-1)

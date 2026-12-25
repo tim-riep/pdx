@@ -241,6 +241,8 @@ test("Musterrechnung von Grund auf nachbauen", async ({ page }) => {
   await expect(d.inspector.locator("header strong")).toHaveText("Cell");
   await tools.getByRole("spinbutton").fill("4");
   await tools.getByRole("spinbutton").press("Tab");
+  // The answer of the backend selects the cell, move on only after it.
+  await expect(d.inspector.locator('[data-prop="colspan"] input')).toHaveValue("4");
   await d.keys("ArrowDown");
   await tools.getByRole("button", { name: "Carry-over" }).click();
   await expect(d.inspector.locator("header strong")).toHaveText("Carry-over");
@@ -251,6 +253,8 @@ test("Musterrechnung von Grund auf nachbauen", async ({ page }) => {
   await expect(d.inspector.locator("header strong")).toHaveText("Cell");
   await tools.getByRole("spinbutton").fill("4");
   await tools.getByRole("spinbutton").press("Tab");
+  // The answer of the backend selects the cell, move on only after it.
+  await expect(d.inspector.locator('[data-prop="colspan"] input')).toHaveValue("4");
   await d.keys("ArrowDown");
   await tools.getByRole("button", { name: "Subtotal" }).click();
   await expect(d.inspector.locator("header strong")).toHaveText("Subtotal");
