@@ -27,6 +27,8 @@ type File struct {
 	// reports that it is an xref stream.
 	startxref int
 	newestStm bool
+	// seen are the xref sections already read.
+	seen map[int]bool
 }
 
 // MaxDecoded limits the decoded size of a stream so that
@@ -40,7 +42,7 @@ func Open(data []byte) (*File, error) {
 	if !bytes.HasPrefix(data, []byte("%PDF-")) {
 		return nil, msg.Errorf("PDX-PDF-301", "not a PDF file")
 	}
-	f := &File{data: data, offs: map[int]int{}, inStm: map[int][2]int{}, cache: map[int]Object{}, busy: map[int]bool{}}
+	f := &File{data: data, offs: map[int]int{}, inStm: map[int][2]int{}, cache: map[int]Object{}, busy: map[int]bool{}, seen: map[int]bool{}}
 	ms := reStartXref.FindAllSubmatch(data, -1)
 	if ms == nil {
 		return nil, msg.Errorf("PDX-PDF-302", "startxref is missing")
@@ -48,9 +50,7 @@ func Open(data []byte) (*File, error) {
 	off, _ := strconv.Atoi(string(ms[len(ms)-1][1]))
 	f.startxref = off
 	f.newestStm = !bytes.HasPrefix(bytes.TrimLeft(data[min(off, len(data)):], " \r\n\t"), []byte("xref"))
-	seen := map[int]bool{}
-	for off > 0 && !seen[off] {
-		seen[off] = true
+	for off > 0 && !f.seen[off] {
 		tr, err := f.xref(off)
 		if err != nil {
 			return nil, err
@@ -73,9 +73,10 @@ func Open(data []byte) (*File, error) {
 // xref reads an xref section. Older entries do not overwrite newer
 // ones.
 func (f *File) xref(off int) (Dict, error) {
-	if off >= len(f.data) {
+	if off < 0 || off >= len(f.data) {
 		return nil, msg.Errorf("PDX-PDF-304", "xref beyond the end of the file")
 	}
+	f.seen[off] = true
 	l := &lexer{b: f.data, pos: off}
 	t, err := l.token()
 	if err != nil {
@@ -113,7 +114,7 @@ func (f *File) xrefTable(l *lexer) (Dict, error) {
 				return nil, msg.Errorf("PDX-PDF-307", "the trailer is not a dictionary")
 			}
 			// Hybrid files additionally refer to an xref stream.
-			if xs, ok := d["XRefStm"].(int64); ok {
+			if xs, ok := d["XRefStm"].(int64); ok && !f.seen[int(xs)] {
 				if _, err := f.xref(int(xs)); err != nil {
 					return nil, err
 				}
@@ -134,11 +135,11 @@ func (f *File) xrefTable(l *lexer) (Dict, error) {
 				return nil, msg.Errorf("PDX-PDF-309", "xref table too short")
 			}
 			num := int(start) + i
-			off, ok := o.(int64)
-			if !ok || off < 0 {
-				return nil, msg.Errorf("PDX-PDF-308", "xref table damaged")
-			}
 			if k == Operator("n") {
+				off, ok := o.(int64)
+				if !ok || off < 0 {
+					return nil, msg.Errorf("PDX-PDF-308", "xref table damaged")
+				}
 				if _, dup := f.offs[num]; !dup {
 					if _, dup2 := f.inStm[num]; !dup2 {
 						f.offs[num] = int(off)
@@ -198,6 +199,9 @@ func (f *File) xrefStream(s *Stream) error {
 				typ = field(ws[0])
 			}
 			a, b := field(ws[1]), field(ws[2])
+			if a < 0 || b < 0 {
+				return msg.Errorf("PDX-PDF-311", "xref stream with an invalid /W")
+			}
 			num := int(start) + j
 			_, d1 := f.offs[num]
 			_, d2 := f.inStm[num]
@@ -255,7 +259,7 @@ func (f *File) indirect(l *lexer) (Object, error) {
 			}
 		}
 	}
-	if n < 0 || start+n > len(l.b) {
+	if n < 0 || n > len(l.b)-start {
 		// Length unusable, search up to endstream.
 		e := bytes.Index(l.b[start:], []byte("endstream"))
 		if e < 0 {
@@ -336,6 +340,9 @@ func (f *File) fromObjStm(num, idx int) (Object, error) {
 		off, _ = t.(int64)
 	}
 	l.pos = int(first + off)
+	if l.pos < 0 {
+		return nil, msg.Errorf("PDX-PDF-316", "index %d in object stream %d is missing", idx, num)
+	}
 	return l.object(true)
 }
 
@@ -381,9 +388,10 @@ func (f *File) Root() Dict { return f.Dict(f.Trailer["Root"]) }
 func (f *File) Pages() ([]Dict, []Ref) {
 	var ds []Dict
 	var rs []Ref
+	seen := map[Ref]bool{}
 	var walk func(o Object, depth int)
 	walk = func(o Object, depth int) {
-		if depth > 64 {
+		if depth > 64 || again(seen, o) {
 			return
 		}
 		d := f.Dict(o)
@@ -402,6 +410,18 @@ func (f *File) Pages() ([]Dict, []Ref) {
 	}
 	walk(f.Root()["Pages"], 0)
 	return ds, rs
+}
+
+// again reports whether a node of a tree was already visited. Without the
+// check, a tree that contains itself takes exponential time.
+func again(seen map[Ref]bool, o Object) bool {
+	r, ok := o.(Ref)
+	if !ok {
+		return false
+	}
+	was := seen[r]
+	seen[r] = true
+	return was
 }
 
 // Decode returns the decoded bytes of a stream. Supported are
@@ -459,6 +479,12 @@ func unpredict(b []byte, p Dict) ([]byte, error) {
 	cols := int64(1)
 	if c, ok := p["Columns"].(int64); ok {
 		cols = c
+	}
+	if cols < 1 {
+		return nil, msg.Errorf("PDX-PDF-325", "invalid number of columns %d for the predictor", cols)
+	}
+	if cols >= int64(len(b)) {
+		return nil, nil // not even one row
 	}
 	row := int(cols)
 	var out []byte

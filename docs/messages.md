@@ -425,6 +425,7 @@ it names the cause. An ellipsis (…) stands for a value.
 | PDX-PDF-322 | unexpected end of file |  |
 | PDX-PDF-323 | nested deeper than … at position … |  |
 | PDX-PDF-324 | key in the dictionary is not a name: … |  |
+| PDX-PDF-325 | invalid number of columns … for the predictor |  |
 | PDX-PDF-401 | page …: … |  |
 | PDX-PDF-402 | page …: MCID … is a duplicate |  |
 | PDX-PDF-403 | page …: … painting operators without marking | PDF/UA requires all content to be tagged or marked as an artifact. |

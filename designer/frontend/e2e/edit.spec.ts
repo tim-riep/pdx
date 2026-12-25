@@ -11,6 +11,9 @@ async function selectAddress(page: import("@playwright/test").Page) {
     await page.locator('[data-page="1"]').click({ position: { x: 62 * zoom, y: 248 * zoom } });
     await expect(page.locator("[data-sel]")).toHaveAttribute("data-sel", "adressfenster", { timeout: 1000 });
   }).toPass({ timeout: 15_000 });
+  // The canvas can appear before the template tree. Commands need the
+  // element in the tree, the inspector shows that it is there.
+  await expect(page.getByTestId("inspector").locator("header code")).toHaveText("adressfenster");
   return zoom;
 }
 

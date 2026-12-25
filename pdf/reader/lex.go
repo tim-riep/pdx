@@ -5,6 +5,7 @@ package reader
 
 import (
 	"bytes"
+	"math"
 	"strconv"
 
 	"github.com/tim-riep/pdx/msg"
@@ -129,7 +130,9 @@ func (l *lexer) token() (Object, error) {
 	}
 	if (w[0] >= '0' && w[0] <= '9') || w[0] == '-' || w[0] == '+' || w[0] == '.' {
 		if bytes.IndexByte(w, '.') < 0 {
-			if n, err := strconv.ParseInt(string(w), 10, 64); err == nil {
+			// Integers beyond 32 bits count as real numbers (ISO 32000-1
+			// annex C), so an int64 always fits into an int.
+			if n, err := strconv.ParseInt(string(w), 10, 64); err == nil && n >= math.MinInt32 && n <= math.MaxInt32 {
 				return n, nil
 			}
 		}

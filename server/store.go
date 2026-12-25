@@ -71,7 +71,7 @@ type DirStore struct {
 }
 
 func (d *DirStore) path(id string, parts ...string) (string, error) {
-	if !ValidID(id) {
+	if !reID.MatchString(id) {
 		return "", ErrNotFound
 	}
 	return filepath.Join(append([]string{d.Dir, id}, parts...)...), nil
@@ -112,9 +112,11 @@ func (d *DirStore) Get(_ context.Context, id, version string) ([]byte, string, e
 	if version == "" {
 		version = d.active(id)
 	}
-	if _, err := strconv.Atoi(version); err != nil {
+	n, err := strconv.Atoi(version)
+	if err != nil || n < 1 {
 		return nil, "", ErrNotFound
 	}
+	version = strconv.Itoa(n)
 	p, err := d.path(id, version+".zip")
 	if err != nil {
 		return nil, "", err

@@ -124,10 +124,14 @@ func (f *File) EmbeddedFiles() (map[string][]byte, error) {
 		return out, nil
 	}
 	var firstErr error
+	seen := map[Ref]bool{}
 	var walk func(o Object, depth int)
 	walk = func(o Object, depth int) {
+		if depth > 32 || again(seen, o) {
+			return
+		}
 		d := f.Dict(o)
-		if d == nil || depth > 32 {
+		if d == nil {
 			return
 		}
 		kv := f.Array(d["Names"])
