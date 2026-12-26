@@ -43,8 +43,10 @@ test("Struktur: Kinder einfügen, duplizieren, verschieben, löschen", async ({ 
   const first = (await style.first().locator(".id").textContent())!;
   await page.keyboard.press("ControlOrMeta+d");
   await expect(style).toHaveCount(2);
-  const copy = (await page.getByTestId("inspector").locator("header code").textContent())!;
-  expect(copy).not.toBe(first);
+  // The tree changes with the event, the selection only with the answer to the call.
+  const selected = page.getByTestId("inspector").locator("header code");
+  await expect(selected).not.toHaveText(first);
+  const copy = (await selected.textContent())!;
   await page.keyboard.press("Alt+ArrowUp");
   await expect(style.first().locator(".id")).toHaveText(copy);
   await page.keyboard.press("Delete");

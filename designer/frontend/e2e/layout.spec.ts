@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { dragData, openMuster } from "./helpers";
+import { dragData, openMuster, selectAddress } from "./helpers";
 
 // Point on page 1 in screen coordinates (values in points).
 async function at(page: Page, x: number, y: number): Promise<[number, number]> {
@@ -12,10 +12,8 @@ const inspector = (page: Page, prop: string) => page.getByTestId("inspector").lo
 
 test("Change Positioniertes Element verschieben und Größe", async ({ page }) => {
   await openMuster(page);
+  const zoom = await selectAddress(page);
   const [x, y] = await at(page, 62, 248);
-  await page.mouse.click(x, y);
-  await expect(page.locator("[data-sel]")).toHaveAttribute("data-sel", "adressfenster");
-  const zoom = parseFloat((await page.getByTestId("zoom").textContent())!) / 100;
   const mm = 72 / 25.4;
 
   // 12.3 mm to the right, 7.6 mm down, with the grid at whole mm.

@@ -1,21 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openMuster, selectInTree } from "./helpers";
-
-async function selectAddress(page: import("@playwright/test").Page) {
-  // Edge of the address window, outside the inner subform. The zoom
-  // can still change after opening (fit width), so read the zoom
-  // and click until the selection is set.
-  let zoom = 1;
-  await expect(async () => {
-    zoom = parseFloat((await page.getByTestId("zoom").textContent())!) / 100;
-    await page.locator('[data-page="1"]').click({ position: { x: 62 * zoom, y: 248 * zoom } });
-    await expect(page.locator("[data-sel]")).toHaveAttribute("data-sel", "adressfenster", { timeout: 1000 });
-  }).toPass({ timeout: 15_000 });
-  // The canvas can appear before the template tree. Commands need the
-  // element in the tree, the inspector shows that it is there.
-  await expect(page.getByTestId("inspector").locator("header code")).toHaveText("adressfenster");
-  return zoom;
-}
+import { openMuster, selectAddress, selectInTree } from "./helpers";
 
 test("Eigenschaft ändern, rückgängig machen und wiederholen", async ({ page }) => {
   await openMuster(page);
