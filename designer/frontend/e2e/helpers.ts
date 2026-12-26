@@ -27,6 +27,24 @@ export async function openMuster(page: Page, preview = false) {
   await expect(page.locator('[data-page="1"] canvas')).toBeVisible();
 }
 
+// selectAddress selects the address window of the sample invoice in the canvas
+// and returns the zoom.
+export async function selectAddress(page: Page) {
+  // Edge of the address window, outside the inner subform. The zoom
+  // can still change after opening (fit width), so read the zoom
+  // and click until the selection is set.
+  let zoom = 1;
+  await expect(async () => {
+    zoom = parseFloat((await page.getByTestId("zoom").textContent())!) / 100;
+    await page.locator('[data-page="1"]').click({ position: { x: 62 * zoom, y: 248 * zoom } });
+    await expect(page.locator("[data-sel]")).toHaveAttribute("data-sel", "adressfenster", { timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
+  // The canvas can appear before the template tree. Commands need the
+  // element in the tree, the inspector shows that it is there.
+  await expect(page.getByTestId("inspector").locator("header code")).toHaveText("adressfenster");
+  return zoom;
+}
+
 // dragData drags an element with HTML5 drag and drop onto a point of a
 // target. The events are sent manually with a shared DataTransfer,
 // because not every Playwright browser fires them.
